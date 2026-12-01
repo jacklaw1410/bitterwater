@@ -71,8 +71,8 @@ This phase focuses on updating the SvelteKit project configuration to generate a
 **`svelte.config.js` changes**:
 
 ```javascript
-import { mdsvex } from 'mdsvex';
 import adapter from '@sveltejs/adapter-static';
+import { mdsvex } from 'mdsvex';
 
 /** @type {import('@sveltejs/kit').Config} */
 const config = {

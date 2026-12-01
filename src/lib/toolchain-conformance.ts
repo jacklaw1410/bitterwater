@@ -15,8 +15,9 @@ export const TOOLCHAIN_ROLES = ['vite', 'vitest', 'vite-plus'] as const;
 export type ToolchainRole = (typeof TOOLCHAIN_ROLES)[number];
 
 /**
- * The package each role must resolve to. `vite` is an npm: alias to the core package; 0.2.x bundles
- * vitest directly, so the `vitest` role is the plain package (the
+ * The package each role must resolve to. `vite` is an npm: alias to the core package; vitest is the
+ * plain package. Since 1.x, vite-plus pins the core at its own version (not the vite-plus version),
+ * so both `vite` and `vitest` expectations come from the installed vite-plus manifest.
  *
  * Legacy vite-plus-test wrapper track ended at 0.1.x).
  */
@@ -42,10 +43,14 @@ export interface ToolchainInput {
   ciPins: string[];
   /**
    * The vitest version the installed vite-plus declares (dependencies.vitest). The `vitest` role
-   * must match this rather than the vite-plus anchor: 0.2.x bundles vitest directly, and mixed
-   * vitest versions are the crash class.
+   * must match this rather than the vite-plus anchor: mixed vitest versions are the crash class.
    */
   vitestExpected: string;
+  /**
+   * The vite core version the installed vite-plus declares (dependencies.vite, an npm: alias). The
+   * `vite` role must match it: since 1.x the core version no longer equals the vite-plus version.
+   */
+  viteExpected: string;
 }
 
 export interface Verdict {
@@ -97,6 +102,11 @@ export function checkToolchain(input: ToolchainInput): Verdict {
     );
   }
 
+  if (input.viteExpected === '') {
+    errors.push(
+      "no expected vite version supplied — vite-plus's own dependency on vite is the source of truth for the vite role; run bun install and re-check",
+    );
+  }
   if (input.vitestExpected === '') {
     errors.push(
       "no expected vitest version supplied — vite-plus's own dependency on vitest is the source of truth for the vitest role; run bun install and re-check",
@@ -104,16 +114,18 @@ export function checkToolchain(input: ToolchainInput): Verdict {
   }
 
   /**
-   * Version each role must pin: vite/vite-plus follow the anchor; vitest follows vite-plus's own
-   * dependency.
+   * Version each role must pin: vite-plus is the anchor; vite and vitest follow the core and test
+   * versions declared by the installed vite-plus.
    */
   const expectedVersion = (role: ToolchainRole): string =>
-    role === 'vitest' ? input.vitestExpected : (anchor.version ?? '');
+    role === 'vitest'
+      ? input.vitestExpected
+      : role === 'vite'
+        ? input.viteExpected
+        : (anchor.version ?? '');
 
   const expectedPhrase = (role: ToolchainRole, version: string): string =>
-    role === 'vitest'
-      ? `'vite-plus' ${anchor.version === null ? '(unpinned)' : anchor.version} declares vitest ${version}`
-      : `'vite-plus' pins ${version}`;
+    `'vite-plus' ${anchor.version === null ? '(unpinned)' : anchor.version} declares ${role} ${version}`;
 
   for (const role of TOOLCHAIN_ROLES) {
     const spec = input.declared[role];

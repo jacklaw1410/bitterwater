@@ -78,6 +78,7 @@ export function updateParticles(particles: Particle[], width: number, height: nu
 
 ```typescript
 import { describe, it, expect } from 'vitest';
+
 import { createParticle, updateParticles } from './brownian-motion';
 
 describe('brownian-motion logic', () => {
@@ -250,9 +251,10 @@ Develop a separate, testable Svelte component for all UI controls.
 
 ```typescript
 import { render, screen } from '@testing-library/svelte';
-import { describe, it, expect, vi } from 'vitest';
-import Controls from './Controls.svelte';
 import userEvent from '@testing-library/user-event';
+import { describe, it, expect, vi } from 'vitest';
+
+import Controls from './Controls.svelte';
 
 describe('Controls.svelte', () => {
   it('renders controls with default values', () => {

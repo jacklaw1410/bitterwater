@@ -40,3 +40,4 @@ storybook-static
 # vitest browser-mode artifacts
 __screenshots__/
 .vitest-attachments/
+.vitest/

@@ -52,10 +52,11 @@ This phase involves creating the necessary file structure and adding the basic c
 **Changes**: Create a new Playwright script file to house the thumbnail generation logic. This will not be a Playwright test file.
 
 ```typescript
-// scripts/generate-thumbnails.ts
-import { chromium } from '@playwright/test';
 import { readdir, mkdir } from 'fs/promises';
 import { join } from 'path';
+
+// scripts/generate-thumbnails.ts
+import { chromium } from '@playwright/test';
 
 const THUMBNAIL_DIR = './static/thumbnails';
 const GALLERY_BUILD_DIR = './build/gallery';
@@ -235,10 +236,12 @@ This phase involves modifying the `src/routes/gallery/+page.ts` file to include 
 **Changes**: Modify the `PageLoad` function to dynamically assign the `thumbnail` property to each `FeatureMetadata` object based on the generated JPEG files.
 
 ```typescript
-import type { RouteId } from '$app/types';
-import type { PageLoad } from './$types';
 import { readdir } from 'fs/promises';
 import { join } from 'path';
+
+import type { RouteId } from '$app/types';
+
+import type { PageLoad } from './$types';
 
 export type FeatureMetadata = {
   title: string;

@@ -15,18 +15,20 @@ export default defineConfig({
     tasks: {
       'docker:build': {
         command: 'DOCKER_BUILDKIT=1 docker build -t bitterwater-e2e . --progress=plain',
-        input: [
-          'Dockerfile',
-          'package.json',
-          'bun.lock',
-          'src/lib/**',
-          'src/routes/**',
-          'src/app.d.ts',
-          'src/app.html',
-          'e2e/**',
-          'playwright.config.ts',
-          'vite.config.ts',
-        ],
+        cache: {
+          input: [
+            'Dockerfile',
+            'package.json',
+            'bun.lock',
+            'src/lib/**',
+            'src/routes/**',
+            'src/app.d.ts',
+            'src/app.html',
+            'e2e/**',
+            'playwright.config.ts',
+            'vite.config.ts',
+          ],
+        },
       },
       'docker:run': {
         command:
@@ -278,6 +280,7 @@ export default defineConfig({
           name: 'client',
           browser: {
             enabled: true,
+            viewport: { width: 1280, height: 720 },
             provider: playwright(),
             instances: [
               {
@@ -318,6 +321,7 @@ export default defineConfig({
           name: 'storybook',
           browser: {
             enabled: true,
+            viewport: { width: 1280, height: 720 },
             headless: true,
             provider: playwright({}),
             instances: [
