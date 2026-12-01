@@ -3,9 +3,12 @@
 ## First-time Setup
 
 ```bash
+bun upgrade --canary
 bun install
 bunx playwright install --with-deps
 ```
+
+`bun fmt`, `bun lint`, and `bun check` are canary-only built-ins, so Bun canary (1.4.6+) is required.
 
 ## Build Commands
 
@@ -14,12 +17,14 @@ bun run dev                    # Start dev server
 bun run dev --port 3000        # Dev server on specific port
 bun run build                  # Production build
 bun run preview                # Preview production build
-bun run check                  # Format, lint, type checks
-bun run lint                   # Linter
-bun run format                 # Auto-format code
+bun run check                  # Svelte + TypeScript type checks
+bun run lint                   # Lint (bun lint)
+bun run lint:fix               # Lint and apply safe fixes (bun lint --fix)
+bun run format                 # Auto-format code (bun fmt)
+bun run format:check           # Check formatting without writing (bun fmt --check)
 bun run test:all               # Run all tests (unit + e2e)
 bun run test:e2e               # E2E tests (Playwright)
-bun run verify                 # The CI-equivalent gate: toolchain conformance + check + unit tests + build
+bun run verify                 # The CI-equivalent gate: toolchain conformance + format + lint + unit tests + build
 bun run storybook              # Storybook on port 6006
 bun run build-storybook        # Build Storybook static site
 ```
@@ -35,7 +40,7 @@ bun run verify
 `bun run verify` runs, in order:
 
 1. **Toolchain conformance** — `scripts/check-toolchain.ts` fails fast if the pinned `vite` / `vitest` / `vite-plus` triad (manifest + overrides), the lockfile resolutions, and the CI workflow's global `vite-plus` pin disagree, or if a floating `latest`/range spec was reintroduced. The expected `vite` and `vitest` versions come from the installed `vite-plus` manifest, so the triad can move together even when the core version differs from the `vite-plus` version. This is the July-outage guard: the triad must move as one unit, pinned exactly, everywhere.
-2. **`vp check`** (format + lint) with `CI=1`.
+2. **`bun fmt --check` + `bun lint`** (format + lint) with `CI=1`.
 
 ### Dependency notes
 
