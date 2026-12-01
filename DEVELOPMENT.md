@@ -24,7 +24,7 @@ bun run format                 # Auto-format code (bun fmt)
 bun run format:check           # Check formatting without writing (bun fmt --check)
 bun run test:all               # Run all tests (unit + e2e)
 bun run test:e2e               # E2E tests (Playwright)
-bun run verify                 # The CI-equivalent gate: toolchain conformance + format + lint + unit tests + build
+bun run verify                 # The CI-equivalent gate: toolchain conformance + format + lint + unit tests + build + storybook
 bun run storybook              # Storybook on port 6006
 bun run build-storybook        # Build Storybook static site
 ```
@@ -45,9 +45,11 @@ bun run verify
 ### Dependency notes
 
 - **opencv-js (`@techstark/opencv-js`): 4.x and 5.x are both supported.** OpenCV 5.0 changed the `HoughLinesP` output layout from one row per line (`N×4`) to a single flat row (`1×4N`); the pixelation mesh reader counts lines from the data length, which is layout-agnostic (issue #36). The mesh-sanity canary and the mesh probe (browser test project, real wasm) are the upgrade gates: they must pass with whichever major is installed.
+- **TypeScript: keep below 7.** The project pins `typescript` to `~6.0.3` and Renovate caps it at `<7`. TypeScript 7's JS API shim exposes no `ScriptTarget`, which breaks svelte2tsx's docgen transform and fails the storybook build (issue #54). Do not bump to 7 until svelte2tsx supports it.
 
 3. **Unit tests** (`vp test --run`) with `CI=1`.
 4. **Production build** (`vp build`) with `CI=1`.
+5. **Storybook build** (`bun run build-storybook`) with `CI=1`.
 
 So "verified locally" always means "verified like CI". A drifted toolchain fails at step 1 with a message naming expected vs actual versions and the file to fix.
 
@@ -56,8 +58,6 @@ So "verified locally" always means "verified like CI". A drifted toolchain fails
 **Pin policy.** Toolchain entries (`vite`, `vitest`, `vite-plus`) must be exact pins in `devDependencies` and `overrides` — no `latest`, no ranges. The conformance check enforces this; CI runs it in every job.
 
 **Toolchain shape (1.x).** `vite-plus` is the anchor (1.8.0) and pins `@voidzero-dev/vite-plus-core` (the `vite` alias) at 8.3.8001 — the core version no longer equals the `vite-plus` version as it did in 0.2.x. `vite-plus` bundles `vitest` directly at 5.1.1, so `vitest` stays the plain package at the version `vite-plus` declares, not an alias to a wrapper (the `@voidzero-dev/vite-plus-test` track ended at 0.1.x). `vite-plus/test/browser-playwright` re-exports `@vitest/browser-playwright`, which must be installed at the same version. The conformance check derives both expected versions from the installed `vite-plus` manifest, so mixed core or vitest versions stay hard errors. CI installs the same `vite-plus` pin globally in every job.
-
-**`build-storybook` is excluded from `verify`.** It is currently broken upstream (svelte2tsx has no TS 7 support) — do not treat it as a regression of your change.
 
 ### Running Single Test
 
