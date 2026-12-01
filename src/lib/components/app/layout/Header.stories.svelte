@@ -15,7 +15,7 @@
   play={async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
-    const logo = canvas.getByRole('link', { name: 'Bitter Water' });
+    const logo = canvas.getByRole('link', { name: 'Bitter Water, home' });
     await expect(logo).toBeInTheDocument();
     await expect(logo).toHaveAttribute('href', '/');
 
@@ -27,17 +27,19 @@
     await expect(gallery).toBeInTheDocument();
     await expect(gallery).toHaveAttribute('href', '/gallery');
 
-    const toggle = canvas.getByRole('button', { name: /toggle theme/i });
+    const toggle = canvas.getByRole('button', { name: /switch to (light|dark) theme/i });
     await expect(toggle).toBeInTheDocument();
 
     const isDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const initialIcon = isDarkMode ? '🌙' : '☀️';
-    const toggledIcon = isDarkMode ? '☀️' : '🌙';
+    const initialLabel = isDarkMode ? 'Switch to light theme' : 'Switch to dark theme';
+    const toggledLabel = isDarkMode ? 'Switch to dark theme' : 'Switch to light theme';
 
-    await expect(toggle).toHaveTextContent(initialIcon);
+    await expect(toggle).toHaveAccessibleName(initialLabel);
+    await expect(toggle.querySelector('svg')).toBeInTheDocument();
     await userEvent.click(toggle);
-    await expect(toggle).toHaveTextContent(toggledIcon);
+    await expect(toggle).toHaveAccessibleName(toggledLabel);
+    await expect(toggle.querySelector('svg')).toBeInTheDocument();
     await userEvent.click(toggle);
-    await expect(toggle).toHaveTextContent(initialIcon);
+    await expect(toggle).toHaveAccessibleName(initialLabel);
   }}
 />
