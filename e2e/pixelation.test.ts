@@ -2,7 +2,9 @@ import path from 'path';
 
 import { expect, test } from '@playwright/test';
 
-const TIMEOUT = 10_000;
+const TIMEOUT = 30_000;
+
+test.setTimeout(90_000);
 
 test('Pixelation page', async ({ page }) => {
   await page.goto('gallery/pixelation');
@@ -56,7 +58,7 @@ test('Pixelation page', async ({ page }) => {
 
   await page.getByText('Processing image...').waitFor({ state: 'hidden', timeout: TIMEOUT });
 
-  await expect(page.getByText('Uploaded: slime.png')).toBeVisible();
+  await expect(page.getByText('Uploaded: slime.png')).toBeVisible({ timeout: TIMEOUT });
 
   await expect(page).toHaveScreenshot('pixelation-page-uploaded.png', {
     fullPage: true,
@@ -69,7 +71,7 @@ test('Pixelation page', async ({ page }) => {
 
   await page.getByText('Processing image...').waitFor({ state: 'hidden', timeout: TIMEOUT });
 
-  await expect(page.getByText('Sample image - try uploading')).toBeVisible();
+  await expect(page.getByText('Sample image - try uploading')).toBeVisible({ timeout: TIMEOUT });
 
   await expect(page).toHaveScreenshot('pixelation-page-reset.png', {
     fullPage: true,

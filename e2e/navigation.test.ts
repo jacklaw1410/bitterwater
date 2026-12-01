@@ -23,7 +23,7 @@ test('navigation header', async ({ page }) => {
   await expect(header).toHaveScreenshot('navigation-header-gallery.png');
 
   // Test navigate back to home page
-  await page.getByRole('link', { name: 'Home' }).click();
+  await page.getByRole('link', { name: 'Home', exact: true }).click();
   await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveURL(/(\/bitterwater|)\//);
   await expect(page).toHaveTitle('Bitter Water - Home');
