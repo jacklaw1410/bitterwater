@@ -253,7 +253,6 @@ body {
     radial-gradient(circle at 12px 12px, var(--rule-color) 0 1px, transparent 1.6px),
     repeating-linear-gradient(0deg, transparent 0 31px, var(--rule-color) 31px 32px);
   background-size: 24px 24px, auto;
-  background-attachment: fixed;
   color: var(--text-primary);
   min-height: 100vh;
   caret-color: var(--action-primary-bg);
