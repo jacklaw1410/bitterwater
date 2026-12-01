@@ -24,7 +24,7 @@ bun run format                 # Auto-format code (bun fmt)
 bun run format:check           # Check formatting without writing (bun fmt --check)
 bun run test:all               # Run all tests (unit + e2e)
 bun run test:e2e               # E2E tests (Playwright)
-bun run verify                 # The CI-equivalent gate: toolchain conformance + format + lint + unit tests + build + storybook
+bun run verify                 # The CI-equivalent gate: toolchain conformance + format + lint + check + unit tests + build + storybook
 bun run storybook              # Storybook on port 6006
 bun run build-storybook        # Build Storybook static site
 ```
@@ -41,15 +41,15 @@ bun run verify
 
 1. **Toolchain conformance** — `scripts/check-toolchain.ts` fails fast if the pinned `vite` / `vitest` / `vite-plus` triad (manifest + overrides), the lockfile resolutions, and the CI workflow's global `vite-plus` pin disagree, or if a floating `latest`/range spec was reintroduced. The expected `vite` and `vitest` versions come from the installed `vite-plus` manifest, so the triad can move together even when the core version differs from the `vite-plus` version. This is the July-outage guard: the triad must move as one unit, pinned exactly, everywhere.
 2. **`bun fmt --check` + `bun lint`** (format + lint) with `CI=1`.
+3. **Type check** (`bun run check`) with `CI=1`.
+4. **Unit tests** (`vp test --run`) with `CI=1`.
+5. **Production build** (`vp build`) with `CI=1`.
+6. **Storybook build** (`bun run build-storybook`) with `CI=1`.
 
 ### Dependency notes
 
 - **opencv-js (`@techstark/opencv-js`): 4.x and 5.x are both supported.** OpenCV 5.0 changed the `HoughLinesP` output layout from one row per line (`N×4`) to a single flat row (`1×4N`); the pixelation mesh reader counts lines from the data length, which is layout-agnostic (issue #36). The mesh-sanity canary and the mesh probe (browser test project, real wasm) are the upgrade gates: they must pass with whichever major is installed.
 - **TypeScript: keep below 7.** The project pins `typescript` to `~6.0.3` and Renovate caps it at `<7`. TypeScript 7's JS API shim exposes no `ScriptTarget`, which breaks svelte2tsx's docgen transform and fails the storybook build (issue #54). Do not bump to 7 until svelte2tsx supports it.
-
-3. **Unit tests** (`vp test --run`) with `CI=1`.
-4. **Production build** (`vp build`) with `CI=1`.
-5. **Storybook build** (`bun run build-storybook`) with `CI=1`.
 
 So "verified locally" always means "verified like CI". A drifted toolchain fails at step 1 with a message naming expected vs actual versions and the file to fix.
 
