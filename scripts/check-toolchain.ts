@@ -92,7 +92,22 @@ const readLock = () => {
 };
 
 /**
- * The vitest version the installed vite-plus declares. 0.2.x bundles vitest directly and the
+ * The vite core version the installed vite-plus declares via its `vite` npm: alias. Since 1.x the
+ * core version no longer equals the vite-plus version, so this is the source of truth for `vite`.
+ * Returns null when vite-plus is not installed (fresh clone before bun install).
+ */
+const readVitePlusVite = (): string | null => {
+  try {
+    const manifest = readJson('node_modules/vite-plus/package.json');
+    const vite = (manifest.dependencies as Record<string, string> | undefined)?.vite;
+    return typeof vite === 'string' ? parseSpec(vite).version : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * The vitest version the installed vite-plus declares. vite-plus bundles vitest directly and the
  * wrapper track is dead, so vite-plus's own dependency is the single source of truth. Returns null
  * when vite-plus is not installed (fresh clone before bun install).
  */
@@ -193,6 +208,12 @@ const main = () => {
   const { resolvedByRole, resolvedByPackage } = readLock();
   warnOnEngines(pkg, notes);
 
+  const viteExpected = readVitePlusVite();
+  if (viteExpected === null) {
+    notes.push(
+      'cannot read node_modules/vite-plus/package.json — run bun install so the expected vite version can be derived from vite-plus itself',
+    );
+  }
   const vitestExpected = readVitePlusVitest();
   if (vitestExpected === null) {
     notes.push(
@@ -206,6 +227,7 @@ const main = () => {
     resolvedByRole,
     resolvedByPackage,
     ciPins: readCiPins(),
+    viteExpected: viteExpected ?? '',
     vitestExpected: vitestExpected ?? '',
   };
   const verdict = checkToolchain(input);

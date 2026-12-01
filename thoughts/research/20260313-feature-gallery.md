@@ -59,7 +59,7 @@ Each feature page is implemented as a standard SvelteKit page component, and mos
   - `{ id: '/pi-estimation', name: 'π Estimation' }
   - `{ id: '/cover-flow', name: 'Cover Flow' }
   - `{ id: '/blob-morphing', name: 'Blob Morphing' }
-`
+    `
 
 - The header uses `$app/state` `page.route.id` to mark the active link.
 - The header includes a theme toggle and a decorative curve SVG.

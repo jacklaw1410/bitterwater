@@ -34,7 +34,7 @@ bun run verify
 
 `bun run verify` runs, in order:
 
-1. **Toolchain conformance** — `scripts/check-toolchain.ts` fails fast if the pinned `vite` / `vitest` / `vite-plus` triad (manifest + overrides), the lockfile resolutions, and the CI workflow's global `vite-plus` pin disagree, or if a floating `latest`/range spec was reintroduced. This is the July-outage guard: the triad must move as one unit, pinned exactly, everywhere.
+1. **Toolchain conformance** — `scripts/check-toolchain.ts` fails fast if the pinned `vite` / `vitest` / `vite-plus` triad (manifest + overrides), the lockfile resolutions, and the CI workflow's global `vite-plus` pin disagree, or if a floating `latest`/range spec was reintroduced. The expected `vite` and `vitest` versions come from the installed `vite-plus` manifest, so the triad can move together even when the core version differs from the `vite-plus` version. This is the July-outage guard: the triad must move as one unit, pinned exactly, everywhere.
 2. **`vp check`** (format + lint) with `CI=1`.
 
 ### Dependency notes
@@ -50,7 +50,7 @@ So "verified locally" always means "verified like CI". A drifted toolchain fails
 
 **Pin policy.** Toolchain entries (`vite`, `vitest`, `vite-plus`) must be exact pins in `devDependencies` and `overrides` — no `latest`, no ranges. The conformance check enforces this; CI runs it in every job.
 
-**Toolchain shape (0.2.x, since #41).** `vite-plus` pins `@voidzero-dev/vite-plus-core` (the `vite` alias) at the same version and bundles `vitest` directly — so `vitest` is the plain package at the version `vite-plus` itself declares (4.1.10), not an alias to a wrapper (the `@voidzero-dev/vite-plus-test` track ended at 0.1.x). `vite-plus/test/browser-playwright` re-exports `@vitest/browser-playwright`, which must be installed at the same version. The conformance check derives the expected `vitest` version from the installed `vite-plus` manifest, so mixed vitest versions stay a hard error.
+**Toolchain shape (1.x).** `vite-plus` is the anchor (1.8.0) and pins `@voidzero-dev/vite-plus-core` (the `vite` alias) at 8.3.8001 — the core version no longer equals the `vite-plus` version as it did in 0.2.x. `vite-plus` bundles `vitest` directly at 5.1.1, so `vitest` stays the plain package at the version `vite-plus` declares, not an alias to a wrapper (the `@voidzero-dev/vite-plus-test` track ended at 0.1.x). `vite-plus/test/browser-playwright` re-exports `@vitest/browser-playwright`, which must be installed at the same version. The conformance check derives both expected versions from the installed `vite-plus` manifest, so mixed core or vitest versions stay hard errors. CI installs the same `vite-plus` pin globally in every job.
 
 **`build-storybook` is excluded from `verify`.** It is currently broken upstream (svelte2tsx has no TS 7 support) — do not treat it as a regression of your change.
 

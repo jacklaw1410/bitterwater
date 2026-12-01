@@ -4,11 +4,12 @@ import { checkToolchain, parseSpec, type ToolchainInput } from './toolchain-conf
 
 /**
  * 0.2.x consumer shape: vite aliases the core package at the vite-plus version; vitest is the plain
- * package at the version vite-plus itself declares (no more
+ * package at the version vite-plus itself declares.
  *
  * Legacy vite-plus-test wrapper — that track ended at 0.1.x).
  */
 const conformant: ToolchainInput = {
+  viteExpected: '0.2.9',
   vitestExpected: '4.1.10',
   declared: {
     vite: 'npm:@voidzero-dev/vite-plus-core@0.2.9',
@@ -26,6 +27,31 @@ const conformant: ToolchainInput = {
     'vite-plus': ['0.2.9'],
   },
   ciPins: ['0.2.9', '0.2.9', '0.2.9'],
+};
+
+/**
+ * 1.x shape: vite-plus 1.8.0 pins the core alias at 8.3.8001 and vitest at 5.1.1. Neither role
+ * version equals the vite-plus anchor, so both are derived from the installed vite-plus manifest.
+ */
+const conformant1x: ToolchainInput = {
+  viteExpected: '8.3.8001',
+  vitestExpected: '5.1.1',
+  declared: {
+    vite: 'npm:@voidzero-dev/vite-plus-core@8.3.8001',
+    vitest: '5.1.1',
+    'vite-plus': '1.8.0',
+  },
+  overrides: {
+    vite: 'npm:@voidzero-dev/vite-plus-core@8.3.8001',
+    vitest: '5.1.1',
+  },
+  resolvedByRole: { vite: '8.3.8001', vitest: '5.1.1', 'vite-plus': '1.8.0' },
+  resolvedByPackage: {
+    '@voidzero-dev/vite-plus-core': ['8.3.8001'],
+    vitest: ['5.1.1'],
+    'vite-plus': ['1.8.0'],
+  },
+  ciPins: ['1.8.0', '1.8.0', '1.8.0'],
 };
 
 describe('parseSpec', () => {
@@ -55,6 +81,31 @@ describe('checkToolchain', () => {
     const verdict = checkToolchain(conformant);
     expect(verdict.ok).toBe(true);
     expect(verdict.errors).toEqual([]);
+  });
+
+  it('passes a fully conformant 1.x toolchain', () => {
+    const verdict = checkToolchain(conformant1x);
+    expect(verdict.ok).toBe(true);
+    expect(verdict.errors).toEqual([]);
+  });
+
+  it('rejects a vite core version that does not match the version vite-plus declares', () => {
+    const verdict = checkToolchain({
+      ...conformant1x,
+      declared: { ...conformant1x.declared, vite: 'npm:@voidzero-dev/vite-plus-core@8.3.8000' },
+    });
+    expect(verdict.ok).toBe(false);
+    expect(
+      verdict.errors.some(
+        (e) => e.includes('vite') && e.includes('8.3.8000') && e.includes('8.3.8001'),
+      ),
+    ).toBe(true);
+  });
+
+  it('rejects an absent expected vite version', () => {
+    const verdict = checkToolchain({ ...conformant, viteExpected: '' });
+    expect(verdict.ok).toBe(false);
+    expect(verdict.errors.some((e) => e.includes('no expected vite version supplied'))).toBe(true);
   });
 
   it('rejects a floating vite-plus spec', () => {
