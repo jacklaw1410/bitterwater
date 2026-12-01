@@ -39,6 +39,14 @@ test.describe('Cover Flow page', () => {
 
       await page.clock.fastForward(1000);
 
+      // Pin a known card so the screenshot does not race the scroll-snap animation.
+      await page
+        .getByLabel('Image 6')
+        .evaluate((card) =>
+          card.scrollIntoView({ behavior: 'instant', block: 'nearest', inline: 'center' }),
+        );
+      await page.waitForTimeout(200);
+
       await expect(page).toHaveScreenshot(`cover-flow-${name}-scrolled.png`, {
         animations: 'allow',
         fullPage: true,
