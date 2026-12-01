@@ -554,35 +554,3 @@ canvas {
     scroll-behavior: auto !important;
   }
 }
-
-/* A working station plate: the demo and its controls sit on one sheet */
-.demo-plate {
-  position: relative;
-  margin: var(--space-6) 0 var(--space-10);
-  padding: var(--space-5);
-  background: var(--surface-default);
-  border: var(--stroke) solid var(--border-default);
-  border-radius: var(--sketch-radius);
-  box-shadow: var(--shadow-sm);
-}
-
-.demo-plate::before {
-  content: '';
-  position: absolute;
-  top: -0.7rem;
-  left: 1.6rem;
-  width: 5rem;
-  height: 1.35rem;
-  background: color-mix(in srgb, var(--marker-soft) 72%, transparent);
-  border-left: 1px dashed color-mix(in srgb, var(--text-primary) 25%, transparent);
-  border-right: 1px dashed color-mix(in srgb, var(--text-primary) 25%, transparent);
-  border-radius: 1px;
-  transform: rotate(-2.6deg);
-}
-
-@media (max-width: 560px) {
-  .demo-plate {
-    padding: var(--space-3);
-    margin-bottom: var(--space-8);
-  }
-}
