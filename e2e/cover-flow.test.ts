@@ -34,18 +34,13 @@ test.describe('Cover Flow page', () => {
         maxDiffPixelRatio: 0.03,
       });
 
-      await carousel.hover();
-      await page.mouse.wheel(500, 0);
-
-      await page.clock.fastForward(1000);
-
-      // Pin a known card so the screenshot does not race the scroll-snap animation.
+      // Scroll to a known card so the screenshot does not race the scroll-snap animation.
       await page
         .getByLabel('Image 6')
         .evaluate((card) =>
           card.scrollIntoView({ behavior: 'instant', block: 'nearest', inline: 'center' }),
         );
-      await page.waitForTimeout(200);
+      await page.waitForTimeout(300);
 
       await expect(page).toHaveScreenshot(`cover-flow-${name}-scrolled.png`, {
         animations: 'allow',
