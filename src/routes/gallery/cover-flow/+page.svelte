@@ -1,18 +1,21 @@
 <script module lang="ts">
   import { asset } from '$app/paths';
+  import type { AssetPath } from '$app/types';
+
   export const metadata = {
     title: 'Cover Flow',
     description: 'Interactive cover flow carousel displaying a collection of images.',
-    thumbnail: asset('/cover-flow/image_1.jpeg'),
+    thumbnail: asset('cover-flow/image_1.jpeg')
   } as const;
 </script>
 
 <script lang="ts">
   // oxlint-disable-next-line no-unassigned-vars
   let carousell: HTMLUListElement;
+
   const srcs = Array.from(
     { length: 16 },
-    (_, ix) => [asset(`/cover-flow/image_${ix + 1}.jpeg`), `Image ${ix + 1}`] as const,
+    (_, ix) => [asset(`cover-flow/image_${ix + 1}.jpeg` as AssetPath), `Image ${ix + 1}`] as const,
   );
 
   $effect(() => {
@@ -44,9 +47,7 @@
 >
   <li class="placeholder"></li>
   {#each srcs as [src, alt] (src)}
-    <li class="card" aria-label={alt}>
-      <img {src} {alt} draggable="false" />
-    </li>
+    <li class="card" aria-label={alt}><img src={src} alt={alt} draggable="false" /></li>
   {/each}
   <li class="placeholder"></li>
 </ul>

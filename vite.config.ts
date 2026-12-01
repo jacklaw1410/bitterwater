@@ -2,7 +2,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { storybookTest } from '@storybook/addon-vitest/vitest-plugin';
+import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
+import { mdsvex } from 'mdsvex';
 import devtoolsJson from 'vite-plugin-devtools-json';
 import { defineConfig } from 'vite-plus';
 import { playwright } from 'vite-plus/test/browser-playwright';
@@ -244,12 +246,10 @@ export default defineConfig({
         jsPlugins: ['eslint-plugin-svelte'],
       },
     ],
-    options: {
-      typeAware: true,
-      // NOTE: Turned off because oxlint fails to respect node types at the moment
-      // typeCheck: true,
-    },
+    options: { typeAware: true },
   },
+  // NOTE: Turned off because oxlint fails to respect node types at the moment
+  // typeCheck: true,
   fmt: {
     useTabs: false,
     tabWidth: 2,
@@ -268,7 +268,18 @@ export default defineConfig({
     ],
     jsdoc: true,
   },
-  plugins: [sveltekit(), devtoolsJson()],
+  plugins: [
+    sveltekit({
+      compilerOptions: { experimental: { async: true } },
+      preprocess: mdsvex(),
+      extensions: ['.svelte', '.svx'],
+      adapter: adapter(),
+      paths: {
+        base: process.env.NODE_ENV === 'production' ? '/bitterwater' : '',
+      },
+    }),
+    devtoolsJson(),
+  ],
   test: {
     expect: {
       requireAssertions: true,

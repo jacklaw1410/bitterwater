@@ -6,8 +6,8 @@
 </script>
 
 <script lang="ts">
-  import Typography from '$lib/components/ui/typography/Typography.svelte';
-  import { browser } from '$app/environment';
+  import Typography from '#lib/components/ui/typography/Typography.svelte';
+  import { browser } from '$app/env';
   import workletUrl from './painter.js?url';
 
   

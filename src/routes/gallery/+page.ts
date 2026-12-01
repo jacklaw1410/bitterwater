@@ -1,23 +1,12 @@
 import { asset } from '$app/paths';
-import type { RouteId } from '$app/types';
+import type { AssetPath, RouteId } from '$app/types';
 
 import type { PageLoad } from './$types';
 
-export type FeatureMetadata = {
-  title: string;
-  description: string;
-  thumbnail?: string;
-};
+export type FeatureMetadata = { title: string; description: string; thumbnail?: string };
+export type FeatureCardData = { slug: string; href: RouteId; metadata: FeatureMetadata };
 
-export type FeatureCardData = {
-  slug: string;
-  href: RouteId;
-  metadata: FeatureMetadata;
-};
-
-type FeatureModule = {
-  metadata?: FeatureMetadata;
-};
+type FeatureModule = { metadata?: FeatureMetadata };
 
 export const load: PageLoad = async () => {
   const modules = import.meta.glob('./*/+page.svelte', { eager: true });
@@ -36,12 +25,9 @@ export const load: PageLoad = async () => {
       const metadata = mod.metadata as FeatureMetadata;
       if (metadata.title && metadata.description) {
         // TODO: Check the existence of files
-        metadata.thumbnail = asset(`/thumbnails/${slug}.jpeg`);
-        features.push({
-          slug,
-          href: `/gallery/${slug}` as RouteId,
-          metadata,
-        });
+        metadata.thumbnail = asset(`thumbnails/${slug}.jpeg` as AssetPath);
+
+        features.push({ slug, href: `/gallery/${slug}` as RouteId, metadata });
       } else {
         console.warn(`Feature ${slug} has incomplete metadata:`, metadata);
       }
