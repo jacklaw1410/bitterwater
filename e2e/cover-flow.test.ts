@@ -11,8 +11,6 @@ const VIEWPORTS = {
 test.describe('Cover Flow page', () => {
   for (const [name, size] of Object.entries(VIEWPORTS)) {
     test(`${name} viewport`, async ({ page }) => {
-      await page.clock.install();
-
       await page.setViewportSize(size);
       await page.goto('gallery/cover-flow');
 
@@ -34,16 +32,27 @@ test.describe('Cover Flow page', () => {
         maxDiffPixelRatio: 0.03,
       });
 
-      // Disable snapping and set an exact scroll offset: a centered offset that lands on a
-      // half pixel can snap to either neighbouring card from one run to the next.
-      await carousel.evaluate((el) => {
-        el.style.scrollSnapType = 'none';
+      // Scroll to a known card and let the page's own snapping finish. Native scroll is
+      // compositor work, so wait for the real scrollend event instead of a test timer.
+      await carousel.evaluate(async (el) => {
+        const card = el.querySelector('[aria-label="Image 6"]');
+        if (!card) throw new Error('Image 6 card not found');
+
+        const ended = new Promise<void>((resolve) => {
+          const fallback = setTimeout(resolve, 2000);
+          el.addEventListener(
+            'scrollend',
+            () => {
+              clearTimeout(fallback);
+              resolve();
+            },
+            { once: true },
+          );
+        });
+
+        card.scrollIntoView({ behavior: 'instant', block: 'nearest', inline: 'center' });
+        await ended;
       });
-      await page.getByLabel('Image 6').evaluate((card) => {
-        const list = card.parentElement;
-        if (list) list.scrollLeft = card.offsetLeft - (list.clientWidth - card.clientWidth) / 2;
-      });
-      await page.waitForTimeout(100);
 
       await expect(page).toHaveScreenshot(`cover-flow-${name}-scrolled.png`, {
         animations: 'allow',
