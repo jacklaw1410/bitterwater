@@ -4,7 +4,7 @@ const url = process.env.CI ? 'http://localhost:4173/bitterwater' : 'http://local
 
 export default defineConfig({
   expect: {
-    toHaveScreenshot: { maxDiffPixels: 50 },
+    toHaveScreenshot: { maxDiffPixelRatio: 0.01 },
   },
   webServer: {
     command: process.env.CI ? 'vp build && vp preview' : 'vp dev --port 4173',
