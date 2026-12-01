@@ -1,6 +1,18 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
+  "extends": [
+    "config:recommended",
+    ":dependencyDashboard",
+    ":semanticCommits",
+    "group:allNonMajor"
+  ],
+  "labels": ["dependencies"],
+  "minimumReleaseAge": "3 days",
+  "prConcurrentLimit": 5,
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["before 6am on monday"]
+  },
   "packageRules": [
     {
       "matchPackageNames": ["svelte", "bits-ui"],
@@ -34,7 +46,8 @@
     },
     {
       "matchPackageNames": ["typescript"],
-      "groupName": "typescript"
+      "groupName": "typescript",
+      "allowedVersions": "<7"
     }
   ]
 }
