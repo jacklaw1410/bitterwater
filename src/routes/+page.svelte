@@ -1,7 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
-  import Button from '$lib/components/ui/button/Button.svelte';
-  import Typography from '$lib/components/ui/typography/Typography.svelte';
+  import Button from '#lib/components/ui/button/Button.svelte';
+  import Typography from '#lib/components/ui/typography/Typography.svelte';
 </script>
 
 <svelte:head>
@@ -20,7 +20,7 @@
       fill="none"
       stroke="var(--brand-200)"
       stroke-width="2"
-    />
+    ></path>
   </svg>
   <Typography variant="h1">Welcome to my digital garden</Typography>
   <Typography variant="body" class="font-body">
@@ -30,9 +30,12 @@
     and <span class="font-technical">creative coding lab</span> all rolled into one.
   </Typography>
 
-  <Button variant="primary" size="lg" href={resolve('/gallery')} class="cta-button">
-    Explore the Gallery
-  </Button>
+  <Button
+    variant="primary"
+    size="lg"
+    href={resolve('gallery')}
+    class="cta-button"
+  >Explore the Gallery</Button>
 </div>
 
 <style>

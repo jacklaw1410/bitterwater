@@ -1,8 +1,8 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
-  import favicon from '$lib/assets/favicon.svg';
-  import { theme, toggleTheme } from '$lib/theme';
+  import favicon from '#lib/assets/favicon.svg';
+  import { theme, toggleTheme } from '#lib/theme.ts';
 
   const ROUTES = [
     { id: '/', name: 'Home' },
