@@ -8,8 +8,8 @@
 
 <script lang="ts">
   import { asset } from "$app/paths";
-  import Button from "$lib/components/ui/button/Button.svelte";
-  import Typography from "$lib/components/ui/typography/Typography.svelte";
+  import Button from "#lib/components/ui/button/Button.svelte";
+  import Typography from "#lib/components/ui/typography/Typography.svelte";
   import type { Mat } from "@techstark/opencv-js";
   import FlowArrow from "./FlowArrow.svelte";
   import LoadingOverlay from "./LoadingOverlay.svelte";
@@ -79,7 +79,7 @@
   });
 
   const reset = async () => {
-    const response = await fetch(asset(`/pixelation/${initialFileName}`));
+    const response = await fetch(asset(`pixelation/${initialFileName}`));
     const blob = await response.blob();
     const newFile = new File([blob], initialFileName, { type: "image/webp" });
     const dt = new DataTransfer();
@@ -153,13 +153,21 @@
   <Stage badge={0} heading="Input Stage" description="Original image to be pixelated">
     <div class="controls-row">
       <div class="controls">
-        <Button size="sm" onclick={() => input.click()}>
-          Upload
-        </Button>
-        <input bind:this={input} hidden {accept} type="file" bind:files />
-        <Button size="sm" onclick={reset} disabled={file?.name === initialFileName}>
-          Reset
-        </Button>
+        <Button size="sm" onclick={() => input.click()}>Upload</Button>
+
+        <input
+          bind:this={input}
+          hidden
+          accept={accept}
+          type="file"
+          bind:files
+        />
+
+        <Button
+          size="sm"
+          onclick={reset}
+          disabled={file?.name === initialFileName}
+        >Reset</Button>
       </div>
       <p class="filename">{displayFileName} {#if resizedInfo}({resizedInfo}){/if}</p>
     </div>

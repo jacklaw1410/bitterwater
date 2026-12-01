@@ -1,6 +1,6 @@
 <script lang="ts">
-  import PlayPauseToggle from '$lib/components/app/PlayPauseToggle.svelte';
-  import Button from '$lib/components/ui/button/Button.svelte';
+  import PlayPauseToggle from '#lib/components/app/PlayPauseToggle.svelte';
+  import Button from '#lib/components/ui/button/Button.svelte';
 
   type Props = {
     particleCount: number;

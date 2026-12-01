@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Typography from "$lib/components/ui/typography/Typography.svelte";
+  import Typography from "#lib/components/ui/typography/Typography.svelte";
 
   interface Props {
     badge: number;
