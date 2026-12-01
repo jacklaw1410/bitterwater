@@ -35,6 +35,11 @@
     {
       "matchPackageNames": ["typescript"],
       "groupName": "typescript"
+    },
+    {
+      "matchPackageNames": ["typescript"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
     }
   ]
 }
