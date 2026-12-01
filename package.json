@@ -19,7 +19,7 @@
     "format": "bun fmt",
     "format:check": "bun fmt --check",
     "test:all": "vp test --run && vp run test:e2e",
-    "verify": "bun scripts/check-toolchain.ts && CI=1 bun fmt --check && CI=1 bun lint && CI=1 vp test --run && CI=1 vp build && echo 'verify: PASS - conformance, format, lint, test, build (CI order)'",
+    "verify": "bun scripts/check-toolchain.ts && CI=1 bun fmt --check && CI=1 bun lint && CI=1 vp test --run && CI=1 vp build && CI=1 bun run build-storybook && echo 'verify: PASS - conformance, format, lint, test, build, storybook (CI order)'",
     "test:e2e": "playwright test",
     "test:e2e:ci-snapshot": "vp run docker:build && vp run docker:run",
     "storybook": "storybook dev -p 6006",

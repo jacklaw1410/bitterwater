@@ -29,6 +29,8 @@ jobs:
         run: bun scripts/check-toolchain.ts
       - name: Build
         run: bunx vp build
+      - name: Build Storybook
+        run: CI=1 bun run build-storybook
       - name: Setup Pages
         if: github.event_name == 'push'
         uses: actions/configure-pages@v6
