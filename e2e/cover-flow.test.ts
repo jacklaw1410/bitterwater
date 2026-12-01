@@ -34,13 +34,16 @@ test.describe('Cover Flow page', () => {
         maxDiffPixelRatio: 0.03,
       });
 
-      // Scroll to a known card so the screenshot does not race the scroll-snap animation.
-      await page
-        .getByLabel('Image 6')
-        .evaluate((card) =>
-          card.scrollIntoView({ behavior: 'instant', block: 'nearest', inline: 'center' }),
-        );
-      await page.waitForTimeout(300);
+      // Disable snapping and set an exact scroll offset: a centered offset that lands on a
+      // half pixel can snap to either neighbouring card from one run to the next.
+      await carousel.evaluate((el) => {
+        el.style.scrollSnapType = 'none';
+      });
+      await page.getByLabel('Image 6').evaluate((card) => {
+        const list = card.parentElement;
+        if (list) list.scrollLeft = card.offsetLeft - (list.clientWidth - card.clientWidth) / 2;
+      });
+      await page.waitForTimeout(100);
 
       await expect(page).toHaveScreenshot(`cover-flow-${name}-scrolled.png`, {
         animations: 'allow',
