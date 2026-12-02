@@ -20,10 +20,7 @@
     await expect(logo).toHaveAttribute('href', '/');
 
     expect(canvas.queryByRole('link', { name: 'Home' })).not.toBeInTheDocument();
-
-    const gallery = canvas.getByRole('link', { name: 'Gallery' });
-    await expect(gallery).toBeInTheDocument();
-    await expect(gallery).toHaveAttribute('href', '/');
+    expect(canvas.queryByRole('link', { name: 'Gallery' })).not.toBeInTheDocument();
 
     const toggle = canvas.getByRole('button', { name: /switch to (light|dark) theme/i });
     await expect(toggle).toBeInTheDocument();
