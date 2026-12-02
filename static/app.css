@@ -186,6 +186,7 @@
 
   --marker: var(--amber-400);
   --marker-soft: var(--amber-300);
+  --marker-text: var(--ink-800);
   --wash: var(--brand-200);
   --stream-wash: var(--brand-200);
   --stream-ink: var(--brand-600);
@@ -231,6 +232,7 @@
 
   --marker: #f5c04a;
   --marker-soft: #7a5a18;
+  --marker-text: #f7fbff;
   --wash: #1e3a5f;
   --stream-wash: #1e3a5f;
   --stream-ink: #6ea8ff;
@@ -251,6 +253,7 @@
 html {
   color-scheme: light dark;
   background: var(--surface-page);
+  scroll-behavior: smooth;
 }
 
 body {
@@ -545,7 +548,7 @@ canvas {
   border-radius: 0.25em 0.18em 0.3em 0.15em;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
-  color: var(--ink-800);
+  color: var(--marker-text);
 }
 
 /* A taped paper sheet */

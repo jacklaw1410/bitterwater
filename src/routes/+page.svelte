@@ -101,6 +101,7 @@
   .downstream {
     position: relative;
     padding: 0 0 var(--space-12);
+    scroll-margin-top: var(--space-6);
   }
 
   .visually-hidden {
