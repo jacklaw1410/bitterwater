@@ -1,0 +1,28 @@
+# Installed dependencies and VCS metadata never enter the build context.
+.git
+.gitignore
+node_modules
+
+# Generated output is rebuilt inside the image.
+build
+.svelte-kit
+storybook-static
+coverage
+
+# Test artifacts change constantly and must not invalidate the source layer.
+test-results
+playwright-report
+e2e/**/test-results
+e2e/**/playwright-report
+
+# Local tool and editor state.
+.opencode
+.serena
+.vscode
+.idea
+thoughts
+
+# Logs and OS noise.
+*.log
+.DS_Store
+Thumbs.db
