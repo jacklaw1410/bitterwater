@@ -27,23 +27,11 @@
 
 <style>
   .stage {
-    background: var(--surface-default);
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius-lg);
-    padding: var(--space-6);
-    box-shadow: var(--shadow-sm);
+    padding-block: var(--space-2);
     width: 100%;
     box-sizing: border-box;
     display: grid;
     grid-gap: var(--space-5);
-    transition:
-      var(--duration-normal) var(--ease-in-out),
-      box-shadow var(--duration-normal) var(--ease-in-out);
-  }
-
-  .stage:hover {
-    box-shadow: var(--shadow-md);
-    border-color: var(--border-focus);
   }
 
   .stage-header {

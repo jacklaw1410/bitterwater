@@ -32,7 +32,7 @@ test('Home gallery page', async ({ page }) => {
   await expect(page).toHaveScreenshot('home-page.png', { fullPage: true });
 });
 
-test('home bundle excludes demo code', () => {
+test('home bundle excludes experiment code', () => {
   const html = fs.readFileSync(path.resolve(process.cwd(), 'build/index.html'), 'utf8');
   const scripts = [...html.matchAll(/href="\.\/(_app\/[^"]+\.js)"/g)].map((match) => match[1]);
 

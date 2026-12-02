@@ -38,7 +38,7 @@
   play={async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
-    const link = canvas.getByRole('link', { name: /view sample feature demo/i });
+    const link = canvas.getByRole('link', { name: /view sample feature experiment/i });
     expect(link).toBeInTheDocument();
     expect(link).toHaveAttribute('href', '/default');
 
@@ -63,7 +63,7 @@
     const canvas = within(canvasElement);
 
     const link = canvas.getByRole('link', {
-      name: /view feature with a much longer title to test text wrapping and layout demo/i,
+      name: /view feature with a much longer title to test text wrapping and layout experiment/i,
     });
     expect(link).toBeInTheDocument();
     expect(link).toHaveAttribute('href', '/long-text');
@@ -91,7 +91,7 @@
   play={async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
-    const link = canvas.getByRole('link', { name: /view feature without a thumbnail demo/i });
+    const link = canvas.getByRole('link', { name: /view feature without a thumbnail experiment/i });
     expect(link).toBeInTheDocument();
     expect(link).toHaveAttribute('href', '/no-thumbnail');
 

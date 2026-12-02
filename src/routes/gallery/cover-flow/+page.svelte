@@ -146,6 +146,11 @@
     width: var(--cover-size);
     aspect-ratio: 1;
     scroll-snap-align: center;
+    padding: var(--space-2);
+    background: var(--surface-default);
+    border: var(--stroke) solid var(--border-default);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-sm);
 
     animation-name: rotate-cover, adjust-z-index;
     animation-duration: auto;
@@ -161,7 +166,7 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    border-radius: 4px;
+    border-radius: calc(var(--radius-sm) - 2px);
 
     -webkit-box-reflect: below 0.5em linear-gradient(transparent, rgba(0, 0, 0, 0.25));
 

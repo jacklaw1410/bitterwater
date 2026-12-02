@@ -1,5 +1,6 @@
 <script lang="ts">
   import { asset } from "$app/paths";
+  import Tape from "#lib/components/app/paper/Tape.svelte";
   import Button from "#lib/components/ui/button/Button.svelte";
   import Typography from "#lib/components/ui/typography/Typography.svelte";
   import type { Mat } from "@techstark/opencv-js";
@@ -141,7 +142,9 @@
 
 <LoadingOverlay message="Processing image..." loading={loading}/>
 
-<div class={["pipeline", loading ? "loading" : ""]}>
+<div class={['pipeline', 'experiment-sheet', loading ? 'loading' : '']}>
+  <Tape side="left" />
+  <Tape side="right" rotate={2.5} />
   <Stage badge={0} heading="Input Stage" description="Original image to be pixelated">
     <div class="controls-row">
       <div class="controls">
@@ -228,6 +231,11 @@
 
   .pipeline.loading {
     display: none;
+  }
+
+  .pipeline :global(.stage + .flow-arrow + .stage) {
+    border-top: 1px dashed var(--border-default);
+    padding-top: var(--space-5);
   }
 
   .controls-row {

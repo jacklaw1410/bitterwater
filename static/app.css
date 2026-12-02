@@ -544,6 +544,16 @@ canvas {
   box-shadow: var(--shadow-sm);
 }
 
+/* Experiment sheet: one paper sheet per experiment. Tape is rendered with Tape.svelte */
+.experiment-sheet {
+  position: relative;
+  background: var(--surface-default);
+  border: var(--stroke) solid var(--border-default);
+  border-radius: var(--sketch-radius);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-5);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

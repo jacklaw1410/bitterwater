@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { readCanvasPalette } from '#lib/components/app/canvas/palette.ts';
+  import { theme } from '#lib/theme.ts';
+
   import type { Particle } from '../utils';
 
   // oxlint-disable-next-line no-unassigned-vars
@@ -12,16 +15,30 @@
     particleColor: string;
   }>();
 
+  let paintedTheme: string | undefined;
+
   $effect(() => {
+    // oxlint-disable-next-line no-undef -- Svelte store auto-subscription
+    const currentTheme = $theme;
+
     const ctx = canvasElement.getContext('2d');
     if (!ctx) return;
     const { width, height } = canvasElement;
 
-    if (showTrails) {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+    const palette = readCanvasPalette();
+
+    if (currentTheme !== paintedTheme) {
+      ctx.fillStyle = palette.paper;
       ctx.fillRect(0, 0, width, height);
+      paintedTheme = currentTheme;
+    } else if (showTrails) {
+      ctx.globalAlpha = 0.12;
+      ctx.fillStyle = palette.paper;
+      ctx.fillRect(0, 0, width, height);
+      ctx.globalAlpha = 1;
     } else {
-      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = palette.paper;
+      ctx.fillRect(0, 0, width, height);
     }
 
     for (const p of particles) {
@@ -34,6 +51,11 @@
       ctx.beginPath();
       ctx.arc(p.x, p.y, particleSize * 2, 0, Math.PI * 2);
       ctx.fill();
+
+      ctx.fillStyle = particleColor;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, Math.max(1, particleSize * 0.55), 0, Math.PI * 2);
+      ctx.fill();
     }
   });
 </script>
@@ -42,7 +64,10 @@
 
 <style>
   canvas {
-    border: 1px solid #ccc;
     display: block;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
   }
 </style>

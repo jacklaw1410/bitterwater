@@ -4,8 +4,9 @@ import type { AssetPath, RouteId } from '$app/types';
 /**
  * Station data for the home gallery.
  *
- * The module discovers only `meta.ts` sidecars, so the home route never imports demo components,
- * canvases, or their heavy dependencies. Callers get a deterministic, title-sorted list.
+ * The module discovers only `meta.ts` sidecars, so the home route never imports experiment
+ * components, canvases, or their heavy dependencies. Callers get a deterministic, title-sorted
+ * list.
  */
 
 export interface FeatureMetadata {
@@ -75,5 +76,5 @@ const metaModules = import.meta.glob('../routes/gallery/*/meta.ts', {
   eager: true,
 }) as Record<string, FeatureModule>;
 
-/** Load every gallery station without pulling demo route code into the home bundle. */
+/** Load every gallery station without pulling experiment route code into the home bundle. */
 export const loadFeatures = (): Feature[] => collectFeatures(metaModules);

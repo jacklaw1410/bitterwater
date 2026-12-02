@@ -24,10 +24,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-    background: var(--surface-raised);
-    padding: var(--space-3);
-    border-radius: var(--radius-md);
-    border: 1px solid var(--border-default);
     max-width: 500px;
     height: fit-content;
   }
@@ -58,7 +54,7 @@
     background: var(--surface-default);
     border-radius: var(--radius-sm);
     overflow: hidden;
-    border: 1px solid var(--border-default);
+    border: var(--stroke-thin) solid var(--border-default);
     background-image: linear-gradient(45deg, var(--surface-overlay) 25%, transparent 25%),
       linear-gradient(-45deg, var(--surface-overlay) 25%, transparent 25%),
       linear-gradient(45deg, transparent 75%, var(--surface-overlay) 75%),
