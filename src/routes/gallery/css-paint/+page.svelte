@@ -1,5 +1,6 @@
 <script lang="ts">
   import Typography from '#lib/components/ui/typography/Typography.svelte';
+  import Tape from '#lib/components/app/paper/Tape.svelte';
   import { browser } from '$app/env';
   import workletUrl from './painter.js?url';
 
@@ -29,7 +30,9 @@
   </Typography>
 
   {#if supported}
-    <div class="gallery demo-plate">
+    <div class="gallery experiment-sheet">
+      <Tape side="left" />
+      <Tape side="right" rotate={2.5} />
       <section class="example" aria-labelledby="checkerboard">
         <div>
           <Typography id="checkerboard" variant="h3">Checkerboard</Typography>
@@ -89,29 +92,15 @@
   }
 
   .example {
-    position: relative;
     flex: 1;
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
-    padding: var(--space-4);
-    background: var(--surface-default);
-    border-radius: var(--sketch-radius);
-    border: var(--border-width-thin) solid var(--border-default);
+    padding-block: var(--space-4);
   }
 
-  .example::before {
-    content: '';
-    position: absolute;
-    top: -0.6rem;
-    left: var(--space-5);
-    width: 4.5rem;
-    height: 1.3rem;
-    background: color-mix(in srgb, var(--paper-200) 74%, transparent);
-    border: 1px solid color-mix(in srgb, var(--ink-800) 14%, transparent);
-    transform: rotate(-2.5deg);
-    opacity: 0.85;
-    pointer-events: none;
+  .example + .example {
+    border-top: 1px dashed var(--border-default);
   }
 
   .showcase {

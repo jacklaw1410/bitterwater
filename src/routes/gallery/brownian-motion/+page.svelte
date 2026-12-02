@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Tape from '#lib/components/app/paper/Tape.svelte';
+
   import BrownianMotion from './components/BrownianMotion.svelte';
   import Controls from './components/Controls.svelte';
   import Statistics from './components/Statistics.svelte';
@@ -13,7 +15,9 @@
 
 <h1>Brownian Motion Visualizer</h1>
 
-<div class="demo-plate">
+<div class="experiment-sheet">
+  <Tape side="left" />
+  <Tape side="right" rotate={2.5} />
   <Controls
     bind:particleCount={state.particleCount}
     bind:speed={state.speed}
@@ -37,7 +41,7 @@
 </div>
 
 <style>
-  .demo-plate {
+  .experiment-sheet {
     display: grid;
     gap: var(--space-4);
   }

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { readCanvasPalette } from '#lib/components/app/demo/canvas-palette.ts';
+  import { readCanvasPalette } from '#lib/components/app/canvas/palette.ts';
   import { theme } from '#lib/theme.ts';
 
   import type { Particle } from '../utils';
@@ -65,5 +65,9 @@
 <style>
   canvas {
     display: block;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
   }
 </style>

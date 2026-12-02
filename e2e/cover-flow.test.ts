@@ -9,27 +9,84 @@ const VIEWPORTS = {
   mobile: { width: 375, height: 667 },
 } as const;
 
-const centerCard = async (carousel: Locator, label: string) => {
-  await carousel.evaluate(async (el, cardLabel) => {
-    const card = el.querySelector<HTMLElement>(`[aria-label="${cardLabel}"]`);
-    if (!card) throw new Error(`${cardLabel} card not found`);
+/**
+ * Freeze or resume the scroll-driven cover transforms. Document-timeline entrances are left alone,
+ * so pausing does not leave the page mid-fade.
+ */
+const setScrollAnimationState = (carousel: Locator, paused: boolean) =>
+  carousel.evaluate((el, shouldPause) => {
+    for (const animation of document.getAnimations()) {
+      if (animation.timeline?.constructor.name !== 'ViewTimeline') continue;
+      if (shouldPause) {
+        animation.pause();
+      } else {
+        animation.play();
+      }
+    }
+  }, paused);
 
-    const settle = () =>
+/** Wait until the page's own mount effect has centred the middle card. */
+const waitForMountCentring = (carousel: Locator) =>
+  carousel.evaluate(
+    (el) =>
       new Promise<void>((resolve) => {
-        let last = el.scrollLeft;
+        const child = el.children[Math.floor(el.children.length / 2) - 1] as
+          | HTMLElement
+          | undefined;
+        const target = child
+          ? child.offsetLeft - el.offsetLeft - (el.clientWidth - child.offsetWidth) / 2
+          : (el.scrollWidth - el.clientWidth) / 2;
+
+        const start = performance.now();
+
+        const tick = () => {
+          if (Math.abs(el.scrollLeft - target) < 1) {
+            resolve();
+          } else if (performance.now() - start > 5000) {
+            resolve();
+          } else {
+            requestAnimationFrame(tick);
+          }
+        };
+
+        requestAnimationFrame(tick);
+      }),
+  );
+
+const centerCard = async (carousel: Locator, label: string) => {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    await setScrollAnimationState(carousel, false);
+    await carousel.evaluate(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+    );
+
+    const centred = await carousel.evaluate(async (el, cardLabel) => {
+      const card = el.querySelector<HTMLElement>(`[aria-label="${cardLabel}"]`);
+      if (!card) throw new Error(`${cardLabel} card not found`);
+
+      const target = card.offsetLeft - el.offsetLeft - (el.clientWidth - card.offsetWidth) / 2;
+      el.scrollLeft = target;
+
+      // Give the scroll timeline a frame to apply the new progress, then wait until the offset and
+      // the transformed card position stop changing.
+      await new Promise<void>((resolve) => setTimeout(resolve, 200));
+
+      await new Promise<void>((resolve) => {
+        let lastLeft = card.getBoundingClientRect().left;
         let stableFrames = 0;
         let frames = 0;
 
         const tick = () => {
           frames += 1;
-          if (Math.abs(el.scrollLeft - last) < 0.5) {
+          const left = card.getBoundingClientRect().left;
+          if (Math.abs(left - lastLeft) < 0.1 && Math.abs(el.scrollLeft - target) < 1) {
             stableFrames += 1;
           } else {
             stableFrames = 0;
-            last = el.scrollLeft;
+            lastLeft = left;
           }
 
-          if (stableFrames >= 3 || frames > 120) {
+          if (stableFrames >= 3 || frames > 90) {
             resolve();
           } else {
             requestAnimationFrame(tick);
@@ -39,25 +96,19 @@ const centerCard = async (carousel: Locator, label: string) => {
         requestAnimationFrame(tick);
       });
 
-    const offsetFromCenter = () => {
       const cardRect = card.getBoundingClientRect();
       const carouselRect = el.getBoundingClientRect();
-      return cardRect.left + cardRect.width / 2 - (carouselRect.left + carouselRect.width / 2);
-    };
+      const offset =
+        cardRect.left + cardRect.width / 2 - (carouselRect.left + carouselRect.width / 2);
 
-    card.scrollIntoView({ behavior: 'instant', block: 'nearest', inline: 'center' });
-    await settle();
+      return Math.abs(el.scrollLeft - target) < 1 && Math.abs(offset) < 2;
+    }, label);
 
-    if (Math.abs(offsetFromCenter()) >= 2) {
-      throw new Error(`${cardLabel} did not centre`);
-    }
+    await setScrollAnimationState(carousel, true);
+    if (centred) return;
+  }
 
-    // Scroll-driven cover transforms update on the next frame. Let them settle so screenshots are
-    // deterministic after snapping.
-    await new Promise<void>((resolve) =>
-      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-    );
-  }, label);
+  throw new Error(`${label} did not centre`);
 };
 
 test.describe('Cover Flow page', () => {
@@ -65,6 +116,10 @@ test.describe('Cover Flow page', () => {
     test(`${name} viewport`, async ({ page }) => {
       await page.setViewportSize(size);
       await page.goto('gallery/cover-flow');
+
+      // Compositor scroll snapping can settle after the screenshot frame. The comparison turns it
+      // off and sets an exact scroll offset; the 3D effect still comes from the view timeline.
+      await page.addStyleTag({ content: '.carousell { scroll-snap-type: none !important; }' });
 
       await page.evaluate(() => document.fonts.ready);
       await page.evaluate(() =>
@@ -77,6 +132,7 @@ test.describe('Cover Flow page', () => {
       await expect(heading).toBeVisible();
 
       const carousel = page.getByRole('list', { name: 'Cover flow of images' });
+      await waitForMountCentring(carousel);
       await waitForAnimationEnd(carousel);
       await expect(carousel).toBeVisible();
 

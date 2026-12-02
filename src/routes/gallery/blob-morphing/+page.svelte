@@ -1,5 +1,6 @@
 <script lang="ts">
   import PlayPauseToggle from '#lib/components/app/PlayPauseToggle.svelte';
+  import Tape from '#lib/components/app/paper/Tape.svelte';
 
   const PATHS = [
     'M660.1 163.6C710.9 177.9 740.9 242.8 764.2 307.0C787.5 371.1 804.0 434.5 783.2 483.6C762.4 532.8 704.2 567.8 655.8 595.4C607.3 623.1 568.6 643.4 521.6 675.3C474.7 707.2 419.4 750.7 365.4 752.3C311.3 753.8 258.4 713.3 227.9 662.2C197.4 611.2 189.2 549.5 164.5 480.7C139.7 411.9 98.3 335.9 108.9 271.6C119.4 207.3 182.0 154.6 250.2 148.3C318.4 142.0 392.3 181.9 465.0 183.7C537.7 185.6 609.3 149.2 660.1 163.6',
@@ -66,7 +67,9 @@
   to the path of the SVG.
 </p>
 
-<div class="demo-plate">
+<div class="experiment-sheet">
+  <Tape side="left" />
+  <Tape side="right" rotate={2.5} />
   <PlayPauseToggle bind:playing {onplay} {onpause} />
   <div class="blob-specimen">
     <svg
@@ -111,38 +114,19 @@
 </div>
 
 <style>
-  .demo-plate {
+  .experiment-sheet {
     display: grid;
     gap: var(--space-4);
     justify-items: start;
   }
 
   .blob-specimen {
-    position: relative;
     width: min(360px, 100%);
     margin-inline: auto;
   }
 
-  .blob-specimen::before {
-    content: '';
-    position: absolute;
-    top: -0.65rem;
-    left: 50%;
-    width: 5rem;
-    height: 1.4rem;
-    background: color-mix(in srgb, var(--paper-200) 74%, transparent);
-    border: 1px solid color-mix(in srgb, var(--ink-800) 14%, transparent);
-    transform: translateX(-50%) rotate(-2deg);
-    opacity: 0.85;
-    pointer-events: none;
-  }
-
   #blob-svg {
     display: block;
-    background: var(--surface-default);
-    border: var(--stroke) solid var(--border-default);
-    border-radius: var(--sketch-radius);
-    padding: var(--space-3);
   }
 
   ol {
@@ -154,9 +138,9 @@
   }
 
   button.blob-snapshot {
-    padding: var(--space-1);
-    border: var(--stroke-thin) solid var(--border-default);
-    background: var(--surface-default);
+    padding: 0;
+    border: 0;
+    background: transparent;
     cursor: pointer;
     border-radius: var(--radius-sm);
     transition: box-shadow 0.2s ease, transform 0.2s ease;

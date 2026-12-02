@@ -3,6 +3,8 @@
 
   import type { Feature } from '#lib/features.ts';
 
+  import Tape from '#lib/components/app/paper/Tape.svelte';
+
   import Arrow from './Arrow.svelte';
 
   interface Props {
@@ -25,6 +27,14 @@
         href={resolve(feature.href)}
         aria-labelledby={`station-title-${feature.slug}`}
       >
+        <Tape
+          side={index % 2 === 1 ? 'right' : 'left'}
+          inset="1.4rem"
+          width="4.6rem"
+          rotate={index % 2 === 1 ? 2.6 : -3}
+          top="-11px"
+          tone="marker"
+        />
         <span class="station-no">{String(index + 1).padStart(2, '0')}</span>
         <img
           class="station-thumb"
@@ -110,26 +120,6 @@
     border-radius: var(--sketch-radius);
     box-shadow: var(--shadow-sm);
     transform: rotate(1.6deg);
-  }
-
-  .station::before {
-    content: '';
-    position: absolute;
-    top: -11px;
-    left: 1.4rem;
-    width: 4.6rem;
-    height: 1.3rem;
-    background: color-mix(in srgb, var(--marker-soft) 70%, transparent);
-    border-left: 1px dashed color-mix(in srgb, var(--text-primary) 25%, transparent);
-    border-right: 1px dashed color-mix(in srgb, var(--text-primary) 25%, transparent);
-    transform: rotate(-3deg);
-    border-radius: 1px;
-  }
-
-  .station-slot.right .station::before {
-    left: auto;
-    right: 1.4rem;
-    transform: rotate(2.6deg);
   }
 
   /* The short leader from the sheet to the stream */

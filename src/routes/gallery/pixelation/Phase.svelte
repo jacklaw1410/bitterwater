@@ -24,10 +24,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-    background: var(--surface-raised);
-    padding: var(--space-3);
-    border-radius: var(--sketch-radius);
-    border: var(--stroke) solid var(--border-default);
     max-width: 500px;
     height: fit-content;
   }

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Tape from '#lib/components/app/paper/Tape.svelte';
+
   import PiEstimation from './components/PiEstimation.svelte';
   import Controls from './components/Controls.svelte';
   import Statistics from './components/Statistics.svelte';
@@ -18,14 +20,16 @@
   circle. The more darts thrown, the better the estimation of <i>π</i>.
 </p>
 
-<div class="demo-plate">
+<div class="experiment-sheet">
+  <Tape side="left" />
+  <Tape side="right" rotate={2.5} />
   <Controls />
   <Statistics totalDarts={state.totalDarts} dartsInsideCircle={state.dartsInsideCircle} />
   <PiEstimation darts={state.darts} />
 </div>
 
 <style>
-  .demo-plate {
+  .experiment-sheet {
     display: grid;
     gap: var(--space-4);
   }

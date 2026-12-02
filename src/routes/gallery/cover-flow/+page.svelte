@@ -33,7 +33,7 @@
 </p>
 
 <ul
-  class="carousell demo-plate"
+  class="carousell"
   aria-roledescription="carousell"
   aria-label="Cover flow of images"
   bind:this={carousell}

@@ -16,7 +16,7 @@
   href={resolve(href)}
   class="feature-card"
   style:--bg-image={thumbnail ? `url(${thumbnail})` : 'none'}
-  aria-label={`View ${title} demo`}
+  aria-label={`View ${title} experiment`}
 >
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div class="content" tabindex="0">

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { theme } from '#lib/theme.ts';
-  import { readCanvasPalette } from '#lib/components/app/demo/canvas-palette.ts';
+  import { readCanvasPalette } from '#lib/components/app/canvas/palette.ts';
 
   import type { Dart } from '../state.svelte';
 
@@ -68,3 +68,12 @@
 </script>
 
 <canvas bind:this={canvas} width={size} height={size} data-thumbnail-target></canvas>
+
+<style>
+  canvas {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+</style>
