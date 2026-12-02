@@ -18,13 +18,11 @@ Snapshots stored alongside test files:
 
 ```
 e2e/
-├── home.test.ts
-├── home.test.ts-snapshots/
-│   ├── home-page-darwin.png
-│   └── home-page-linux.png
+├── gallery.test.ts
+├── gallery.test.ts-snapshots/
+│   └── gallery-page-linux.png
 ├── cover-flow.test.ts
 ├── cover-flow.test.ts-snapshots/
-│   ├── cover-flow-desktop-initial-darwin.png
 │   ├── cover-flow-desktop-initial-linux.png
 │   └── ...
 ```
@@ -65,7 +63,7 @@ await expect(page).toHaveScreenshot('snapshot-name.png', {
 ### 1. Wait for Fonts
 
 ```typescript
-await page.goto('/');
+await page.goto('./');
 await page.evaluate(() => document.fonts.ready);
 await expect(page).toHaveScreenshot('page.png');
 ```
@@ -111,7 +109,7 @@ await expect(page).toHaveScreenshot('after-animation.png');
 
 ```bash
 vp run test:e2e
-vp run test:e2e -- e2e/home.test.ts
+vp run test:e2e -- e2e/gallery.test.ts
 ```
 
 ### Update Snapshots
