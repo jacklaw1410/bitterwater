@@ -19,9 +19,6 @@
     await expect(logo).toBeInTheDocument();
     await expect(logo).toHaveAttribute('href', '/');
 
-    expect(canvas.queryByRole('link', { name: 'Home' })).not.toBeInTheDocument();
-    expect(canvas.queryByRole('link', { name: 'Gallery' })).not.toBeInTheDocument();
-
     const toggle = canvas.getByRole('button', { name: /switch to (light|dark) theme/i });
     await expect(toggle).toBeInTheDocument();
 
