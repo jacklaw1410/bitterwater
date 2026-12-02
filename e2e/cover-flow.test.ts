@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import type { Locator } from '@playwright/test';
 
 import { waitForAnimationEnd } from './utils';
 
@@ -8,13 +9,68 @@ const VIEWPORTS = {
   mobile: { width: 375, height: 667 },
 } as const;
 
+const centerCard = async (carousel: Locator, label: string) => {
+  await carousel.evaluate(async (el, cardLabel) => {
+    const card = el.querySelector<HTMLElement>(`[aria-label="${cardLabel}"]`);
+    if (!card) throw new Error(`${cardLabel} card not found`);
+
+    const offsetFromCenter = () => {
+      const cardRect = card.getBoundingClientRect();
+      const carouselRect = el.getBoundingClientRect();
+      return cardRect.left + cardRect.width / 2 - (carouselRect.left + carouselRect.width / 2);
+    };
+
+    const settle = () =>
+      new Promise<void>((resolve) => {
+        let last = el.scrollLeft;
+        let stableFrames = 0;
+        let frames = 0;
+
+        const tick = () => {
+          frames += 1;
+          if (Math.abs(el.scrollLeft - last) < 0.5) {
+            stableFrames += 1;
+          } else {
+            stableFrames = 0;
+            last = el.scrollLeft;
+          }
+
+          if (stableFrames >= 3 || frames > 120) {
+            resolve();
+          } else {
+            requestAnimationFrame(tick);
+          }
+        };
+
+        requestAnimationFrame(tick);
+      });
+
+    // Scroll snapping runs on the compositor and can land on a neighbour if the
+    // carousel is still settling. Re-aim until the requested card is centred.
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      const offset = offsetFromCenter();
+      if (Math.abs(offset) < 1) return;
+
+      el.scrollBy({ left: offset, behavior: 'instant' });
+      await settle();
+    }
+
+    if (Math.abs(offsetFromCenter()) >= 1) {
+      throw new Error(`${cardLabel} did not centre`);
+    }
+  }, label);
+};
+
 test.describe('Cover Flow page', () => {
   for (const [name, size] of Object.entries(VIEWPORTS)) {
     test(`${name} viewport`, async ({ page }) => {
       await page.setViewportSize(size);
-      await page.goto('cover-flow');
+      await page.goto('gallery/cover-flow');
 
       await page.evaluate(() => document.fonts.ready);
+      await page.evaluate(() =>
+        Promise.all(Array.from(document.images, (image) => image.decode().catch(() => undefined))),
+      );
 
       await expect(page).toHaveTitle('Bitter Water - Cover Flow');
 
@@ -25,27 +81,8 @@ test.describe('Cover Flow page', () => {
       await waitForAnimationEnd(carousel);
       await expect(carousel).toBeVisible();
 
-      // The page centres Image 8 on mount. Wait for that scroll to settle so the
-      // snapshot does not depend on how far the browser got before the screenshot.
-      await carousel.evaluate(async (el) => {
-        const card = el.querySelector('[aria-label="Image 8"]');
-        if (!card) throw new Error('Image 8 card not found');
-
-        const ended = new Promise<void>((resolve) => {
-          const fallback = setTimeout(resolve, 2000);
-          el.addEventListener(
-            'scrollend',
-            () => {
-              clearTimeout(fallback);
-              resolve();
-            },
-            { once: true },
-          );
-        });
-
-        card.scrollIntoView({ behavior: 'instant', block: 'nearest', inline: 'center' });
-        await ended;
-      });
+      // The page centres Image 8 on mount.
+      await centerCard(carousel, 'Image 8');
 
       const snapshotName = `cover-flow-${name}-initial.png`;
       await expect(page).toHaveScreenshot(snapshotName, {
@@ -54,27 +91,7 @@ test.describe('Cover Flow page', () => {
         maxDiffPixelRatio: 0.03,
       });
 
-      // Scroll to a known card and let the page's own snapping finish. Native scroll is
-      // compositor work, so wait for the real scrollend event instead of a test timer.
-      await carousel.evaluate(async (el) => {
-        const card = el.querySelector('[aria-label="Image 6"]');
-        if (!card) throw new Error('Image 6 card not found');
-
-        const ended = new Promise<void>((resolve) => {
-          const fallback = setTimeout(resolve, 2000);
-          el.addEventListener(
-            'scrollend',
-            () => {
-              clearTimeout(fallback);
-              resolve();
-            },
-            { once: true },
-          );
-        });
-
-        card.scrollIntoView({ behavior: 'instant', block: 'nearest', inline: 'center' });
-        await ended;
-      });
+      await centerCard(carousel, 'Image 6');
 
       await expect(page).toHaveScreenshot(`cover-flow-${name}-scrolled.png`, {
         animations: 'allow',

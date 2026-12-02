@@ -186,15 +186,6 @@
   @media (max-width: 560px) {
     .nav-container {
       gap: var(--space-3);
-      grid-template-columns: auto auto;
-      justify-content: space-between;
-    }
-
-    nav {
-      grid-column: 1 / -1;
-      justify-self: start;
-      order: 3;
-      padding-bottom: var(--space-2);
     }
 
     .logo {

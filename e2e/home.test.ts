@@ -13,9 +13,9 @@ test('Home gallery page', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Welcome to my digital garden' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Explore the Gallery' })).toBeVisible();
 
-  const routesPath = path.resolve(process.cwd(), 'src/routes');
+  const galleryPath = path.resolve(process.cwd(), 'src/routes/gallery');
   const featureCount = fs
-    .readdirSync(routesPath, { withFileTypes: true })
+    .readdirSync(galleryPath, { withFileTypes: true })
     .filter((dirent) => dirent.isDirectory()).length;
 
   const stationLinks = page.locator('.stations .station');
@@ -29,4 +29,20 @@ test('Home gallery page', async ({ page }) => {
   );
 
   await expect(page).toHaveScreenshot('home-page.png', { fullPage: true });
+});
+
+test('Home gallery page on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./');
+
+  await page.evaluate(() => document.fonts.ready);
+
+  await expect(page).toHaveTitle('Bitter Water - Home');
+  await expect(page.getByRole('heading', { name: 'Welcome to my digital garden' })).toBeVisible();
+
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().map((animation) => animation.finished)),
+  );
+
+  await expect(page).toHaveScreenshot('home-page-mobile.png', { fullPage: true });
 });
