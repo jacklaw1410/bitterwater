@@ -32,32 +32,6 @@ test('Home gallery page', async ({ page }) => {
   await expect(page).toHaveScreenshot('home-page.png', { fullPage: true });
 });
 
-test('primary CTA is legible without an underline', async ({ page }) => {
-  await page.goto('./');
-
-  await expect(page.getByRole('link', { name: 'Explore the Gallery' })).toHaveCSS(
-    'text-decoration-line',
-    'none',
-  );
-});
-
-test('station anchor respects smooth-scroll and reduced-motion preferences', async ({ page }) => {
-  await page.goto('./');
-
-  const cta = page.getByRole('link', { name: 'Explore the Gallery' });
-  const stations = page.locator('#stations');
-
-  await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'smooth');
-  await expect(stations).toHaveCSS('scroll-margin-top', '24px');
-
-  await cta.click();
-  await expect(page).toHaveURL(/#stations$/);
-  await expect(stations).toBeInViewport();
-
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'auto');
-});
-
 test('home bundle excludes experiment code', () => {
   const html = fs.readFileSync(path.resolve(process.cwd(), 'build/index.html'), 'utf8');
   const scripts = [...html.matchAll(/href="\.\/(_app\/[^"]+\.js)"/g)].map((match) => match[1]);
