@@ -56,6 +56,7 @@
     max-width: 62rem;
     margin: 0 auto;
     padding: var(--space-5) 0 var(--space-12);
+    --stream-clearance: 2.8rem;
   }
 
   .hero {
@@ -81,7 +82,7 @@
   }
 
   :global(.hero-lead) {
-    max-width: 42ch;
+    max-width: calc(100% - var(--stream-clearance) - var(--space-4));
     margin-top: var(--space-5);
   }
 
@@ -120,6 +121,10 @@
         'actions';
       gap: var(--space-6);
       padding-left: 4.8rem;
+    }
+
+    :global(.hero-lead) {
+      max-width: 42ch;
     }
 
     .hero-actions {

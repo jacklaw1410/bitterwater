@@ -1,7 +1,7 @@
 <div class="stream" aria-hidden="true">
-  <svg class="stream-flow" viewBox="0 0 120 540" preserveAspectRatio="none">
+  <svg class="stream-flow" viewBox="0 0 100 1000" preserveAspectRatio="none">
     <defs>
-      <filter id="stream-wobble" x="-30%" y="-5%" width="160%" height="110%">
+      <filter id="stream-wobble" filterUnits="userSpaceOnUse" x="-50" y="-20" width="200" height="1040">
         <feTurbulence
           type="fractalNoise"
           baseFrequency="0.013"
@@ -11,54 +11,51 @@
         />
         <feDisplacementMap in="SourceGraphic" in2="noise" scale="7" />
       </filter>
+      <linearGradient id="stream-tail" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0.88" stop-color="white" />
+        <stop offset="1" stop-color="white" stop-opacity="0" />
+      </linearGradient>
+      <mask id="stream-tail-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="1000">
+        <rect x="0" y="0" width="100" height="1000" fill="url(#stream-tail)" />
+      </mask>
     </defs>
-    <g transform="translate(-640 -196)">
+    <g class="stream-spine" mask="url(#stream-tail-mask)">
       <path
         class="stream-wash"
-        d="M700 196c38 40 10 74-14 98-34 34-50 58-30 96 18 34 54 38 54 84 0 46-46 56-52 98-6 44 28 62 26 104-2 40-40 50-46 92-4 32 6 56 20 76"
+        d="M50 0c26 70-30 130-16 200c24 66 40 134 32 200c-24 54-46 134-34 200c24 62 46 138 36 200c-22 62-42 132-22 200"
         fill="none"
-        stroke="var(--wash)"
-        stroke-width="38"
+        stroke="var(--stream-wash)"
         stroke-linecap="round"
-        opacity="0.55"
         filter="url(#stream-wobble)"
       />
       <path
         class="stream-ink"
-        d="M700 196c38 40 10 74-14 98-34 34-50 58-30 96 18 34 54 38 54 84 0 46-46 56-52 98-6 44 28 62 26 104-2 40-40 50-46 92-4 32 6 56 20 76"
+        d="M50 0c26 70-30 130-16 200c24 66 40 134 32 200c-24 54-46 134-34 200c24 62 46 138 36 200c-22 62-42 132-22 200"
         fill="none"
-        stroke="var(--action-primary-bg)"
-        stroke-width="3"
+        stroke="var(--stream-current)"
         stroke-linecap="round"
         filter="url(#stream-wobble)"
       />
       <path
-        d="M700 196c38 40 10 74-14 98-34 34-50 58-30 96 18 34 54 38 54 84 0 46-46 56-52 98-6 44 28 62 26 104-2 40-40 50-46 92-4 32 6 56 20 76"
+        class="stream-dash"
+        d="M50 0c26 70-30 130-16 200c24 66 40 134 32 200c-24 54-46 134-34 200c24 62 46 138 36 200c-22 62-42 132-22 200"
         fill="none"
-        stroke="var(--text-primary)"
-        stroke-width="1.3"
-        stroke-dasharray="2 10"
+        stroke="var(--stream-dash)"
+        pathLength="640"
+        stroke-dasharray="4 10"
         stroke-linecap="round"
         filter="url(#stream-wobble)"
       />
     </g>
   </svg>
 
-  <svg class="stream-head" viewBox="0 0 80 96">
+  <svg class="stream-head" viewBox="0 0 80 80">
+    <circle cx="40" cy="40" r="19" fill="var(--stream-wash)" stroke="var(--stream-ink)" />
     <path
-      d="M40 32V10M26 38l-10-10M54 38l10-10"
+      d="M40 18V1M28.6 13.4 21 2M51.4 13.4 59 2"
       fill="none"
-      stroke="var(--action-primary-bg)"
-      stroke-width="2.6"
+      stroke="var(--stream-ink)"
       stroke-linecap="round"
-    />
-    <circle
-      cx="40"
-      cy="44"
-      r="18"
-      fill="var(--wash)"
-      stroke="var(--action-primary-bg)"
-      stroke-width="2.6"
     />
   </svg>
 </div>
@@ -77,48 +74,67 @@
   }
 
   .stream-flow {
+    position: absolute;
+    top: calc(var(--stream-head-size) / 2);
+    left: 0;
     display: block;
     width: 100%;
-    height: 100%;
+    height: calc(100% - var(--stream-head-size) / 2);
     overflow: visible;
+  }
+
+  .stream-wash {
+    stroke-width: var(--stream-wash-width);
+    opacity: 0.55;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .stream-ink {
+    stroke-width: 3px;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .stream-dash {
+    stroke-width: 1.3px;
+    vector-effect: non-scaling-stroke;
   }
 
   .stream-head {
     position: absolute;
-    top: -1rem;
+    top: 0;
     left: 50%;
-    width: 3.8rem;
-    height: 4.6rem;
+    width: var(--stream-head-size);
+    height: var(--stream-head-size);
     transform: translateX(-50%);
     overflow: visible;
   }
 
+  .stream-head circle,
+  .stream-head path {
+    stroke-width: 2.6px;
+    vector-effect: non-scaling-stroke;
+  }
+
   @media (prefers-reduced-motion: no-preference) {
-    .stream-flow {
+    .stream {
       animation: reveal-stream 1.5s var(--ease-ink) 200ms both;
     }
 
     @keyframes reveal-stream {
       from {
-        clip-path: inset(0 0 100% 0);
-      }
-      to {
-        clip-path: inset(0);
+        opacity: 0;
       }
     }
   }
 
   @media (max-width: 900px) {
     .stream {
+      --stream-wash-width: 1.9rem;
+      --stream-head-size: 4rem;
+
       left: 1.1rem;
       transform: none;
       width: 3.6rem;
-    }
-
-    .stream-head {
-      top: -0.6rem;
-      width: 2.6rem;
-      height: 3.2rem;
     }
   }
 </style>
