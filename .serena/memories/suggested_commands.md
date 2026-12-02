@@ -35,7 +35,7 @@ bun run test:e2e:ci-snapshot  # Docker-based E2E snapshot CI
 ### Single Test (via vp directly)
 
 ```bash
-bunx vp test src/routes/gallery/utils.spec.ts
+bunx vp test src/routes/gallery/brownian-motion/utils.spec.ts
 bunx vp test src/stories/Button.stories.svelte --project storybook
 ```
 

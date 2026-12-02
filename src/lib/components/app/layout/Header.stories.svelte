@@ -19,13 +19,11 @@
     await expect(logo).toBeInTheDocument();
     await expect(logo).toHaveAttribute('href', '/');
 
-    const home = canvas.getByRole('link', { name: 'Home' });
-    await expect(home).toBeInTheDocument();
-    await expect(home).toHaveAttribute('href', '/');
+    expect(canvas.queryByRole('link', { name: 'Home' })).not.toBeInTheDocument();
 
     const gallery = canvas.getByRole('link', { name: 'Gallery' });
     await expect(gallery).toBeInTheDocument();
-    await expect(gallery).toHaveAttribute('href', '/gallery');
+    await expect(gallery).toHaveAttribute('href', '/');
 
     const toggle = canvas.getByRole('button', { name: /switch to (light|dark) theme/i });
     await expect(toggle).toBeInTheDocument();

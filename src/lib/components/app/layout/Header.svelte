@@ -4,10 +4,10 @@
   import favicon from '#lib/assets/favicon.svg';
   import { theme, toggleTheme } from '#lib/theme.ts';
 
-  const ROUTES = [
-    { id: '/', name: 'Home' },
-    { id: '/gallery', name: 'Gallery' },
-  ] as const;
+  const ROUTES = [{ id: '/', name: 'Gallery' }] as const;
+
+  const isCurrent = (id: string) =>
+    id === '/' ? page.route.id === '/' : page.route.id?.startsWith(id) === true;
 </script>
 
 <header class="header">
@@ -20,10 +20,8 @@
       {#each ROUTES as route (route.id)}
         <a
           href={resolve(route.id)}
-          aria-current={page.route.id === route.id ||
-          (route.id === '/gallery' && page.route.id?.startsWith('/gallery'))
-            ? 'page'
-            : undefined}>{route.name}</a
+          aria-current={isCurrent(route.id) ? 'page' : undefined}
+          >{route.name}</a
         >
       {/each}
     </nav>
@@ -188,15 +186,6 @@
   @media (max-width: 560px) {
     .nav-container {
       gap: var(--space-3);
-      grid-template-columns: auto auto;
-      justify-content: space-between;
-    }
-
-    nav {
-      grid-column: 1 / -1;
-      justify-self: start;
-      order: 3;
-      padding-bottom: var(--space-2);
     }
 
     .logo {

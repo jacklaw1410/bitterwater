@@ -1,88 +1,144 @@
 <script lang="ts">
-  import { resolve } from '$app/paths';
+  import Arrow from '#lib/components/app/home/Arrow.svelte';
+  import Stations from '#lib/components/app/home/Stations.svelte';
+  import Stream from '#lib/components/app/home/Stream.svelte';
   import Button from '#lib/components/ui/button/Button.svelte';
   import Typography from '#lib/components/ui/typography/Typography.svelte';
+
+  import type { PageProps } from './$types';
+
+  let { data }: PageProps = $props();
+
+  const features = $derived(data.features);
 </script>
 
 <svelte:head>
   <title>Bitter Water - Home</title>
 </svelte:head>
 
-<div class="home-content">
-  <svg class="ripple" viewBox="0 0 100 30" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <path
-      d="M0 15 
-         Q10 5 20 15 
-         T40 15 
-         T60 15 
-         T80 15 
-         T100 15"
-      fill="none"
-      stroke="var(--brand-200)"
-      stroke-width="2"
-    ></path>
-  </svg>
-  <Typography variant="h1">Welcome to my digital garden</Typography>
-  <Typography variant="body" class="font-body">
-    This is my playful corner of the web where I <span class="font-technical">tinker</span>,
-    <span class="font-technical">create</span>, and make <span class="font-technical">splashy</span>
-    things with code. Think of it as a <span class="font-technical">visualization playground</span>
-    and <span class="font-technical">creative coding lab</span> all rolled into one.
-  </Typography>
+<div class="home">
+  <div class="stream-column">
+    <Stream />
 
-  <Button
-    variant="primary"
-    size="lg"
-    href={resolve('gallery')}
-    class="cta-button"
-  >Explore the Gallery</Button>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <Typography variant="h1" id="hero-title">
+          Welcome to my <span class="marker">digital garden</span>
+        </Typography>
+        <Typography variant="lead" class="hero-lead">
+          This is my playful corner of the web where I tinker, create, and make splashy things with
+          code. Think of it as a visualization playground and creative coding lab rolled into one.
+        </Typography>
+      </div>
+
+      <div class="hero-actions">
+        <Button variant="primary" size="lg" href="#stations">
+          Explore the Gallery
+          <Arrow />
+        </Button>
+      </div>
+    </section>
+
+    <section class="downstream" id="stations" aria-labelledby="downstream-title">
+      <h2 id="downstream-title" class="visually-hidden">Experiments downstream</h2>
+      <Stations {features} />
+    </section>
+  </div>
 </div>
 
 <style>
-  .home-content {
-    text-align: center;
-    padding: var(--space-12) 0;
+  .home {
+    padding-top: 0;
+  }
+
+  .stream-column {
+    position: relative;
+    max-width: 62rem;
+    margin: 0 auto;
+    padding: var(--space-5) 0 var(--space-12);
+  }
+
+  .hero {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: 'copy actions';
+    column-gap: var(--space-8);
+    align-items: start;
+    padding: 0 0 var(--space-12);
+  }
+
+  .hero-copy {
+    grid-area: copy;
+    position: relative;
+    z-index: 1;
+    max-width: 40rem;
+  }
+
+  .hero-copy :global(.ui-typography--h1) {
+    margin-top: 0;
+    max-width: 15ch;
+  }
+
+  :global(.hero-lead) {
+    max-width: 42ch;
+    margin-top: var(--space-5);
+  }
+
+  .hero-actions {
+    grid-area: actions;
+    position: relative;
+    z-index: 1;
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-6);
+    justify-self: end;
+    gap: var(--space-4) var(--space-6);
+    margin-top: var(--space-4);
   }
 
-  .ripple {
-    width: 80px;
-    height: 20px;
-    margin: 0 auto var(--space-4);
-    opacity: 0.7;
+  .downstream {
+    position: relative;
+    padding: 0 0 var(--space-12);
   }
 
-  :global(.home-content .font-body) {
-    font-size: var(--text-lg);
-    color: var(--text-secondary);
-    max-width: 40rem;
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
-  .font-technical {
-    font-family: var(--font-mono);
-    font-weight: var(--font-medium);
-    font-size: var(--text-sm);
-    letter-spacing: -0.05em;
+  @media (max-width: 900px) {
+    .hero {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        'copy'
+        'actions';
+      gap: var(--space-6);
+      padding-left: 4.8rem;
+    }
+
+    .hero-actions {
+      justify-self: start;
+      margin-top: 0;
+    }
   }
 
-  :global(.home-content .font-body) {
-    font-size: var(--text-lg);
-    color: var(--text-secondary);
-    max-width: 40rem;
-  }
+  @media (max-width: 560px) {
+    .hero {
+      padding-top: var(--space-2);
+    }
 
-  :global(.home-content .cta-button) {
-    margin-top: var(--space-6);
-    text-decoration: none;
-    transition: all var(--duration-fast) var(--ease-in-out);
-  }
+    .hero-actions {
+      align-items: flex-start;
+    }
 
-  :global(.home-content .cta-button:hover),
-  :global(.home-content .cta-button:focus) {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-md);
+    .hero-actions :global(.ui-button--lg) {
+      padding-inline: var(--space-4);
+      font-size: var(--text-base);
+    }
   }
 </style>
