@@ -1,10 +1,3 @@
-<script module lang="ts">
-  export const metadata = {
-    title: 'Blob Morphing',
-    description: 'Animated SVG blob that morphs through different shapes using CSS animations.',
-  } as const;
-</script>
-
 <script lang="ts">
   import PlayPauseToggle from '#lib/components/app/PlayPauseToggle.svelte';
 

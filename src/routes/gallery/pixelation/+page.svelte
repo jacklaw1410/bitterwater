@@ -1,11 +1,3 @@
-<script module lang="ts">
-  export const metadata = {
-    title: "Pixelation",
-    description:
-      "Transform any image into pixel art, no matter the resolution.",
-  } as const;
-</script>
-
 <script lang="ts">
   import { asset } from "$app/paths";
   import Button from "#lib/components/ui/button/Button.svelte";
