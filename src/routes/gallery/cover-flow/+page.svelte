@@ -1,12 +1,6 @@
 <script module lang="ts">
   import { asset } from '$app/paths';
   import type { AssetPath } from '$app/types';
-
-  export const metadata = {
-    title: 'Cover Flow',
-    description: 'Interactive cover flow carousel displaying a collection of images.',
-    thumbnail: asset('cover-flow/image_1.jpeg')
-  } as const;
 </script>
 
 <script lang="ts">

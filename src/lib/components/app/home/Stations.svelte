@@ -1,15 +1,12 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
-  import type { RouteId } from '$app/types';
+
+  import type { Feature } from '#lib/features.ts';
 
   import Arrow from './Arrow.svelte';
 
   interface Props {
-    features: Array<{
-      slug: string;
-      href: RouteId;
-      metadata: { title: string; description: string; thumbnail?: string };
-    }>;
+    features: Feature[];
   }
 
   let { features }: Props = $props();
@@ -29,16 +26,14 @@
         aria-labelledby={`station-title-${feature.slug}`}
       >
         <span class="station-no">{String(index + 1).padStart(2, '0')}</span>
-        {#if feature.metadata.thumbnail}
-          <img
-            class="station-thumb"
-            src={feature.metadata.thumbnail}
-            alt=""
-            width="104"
-            height="78"
-            loading="lazy"
-          />
-        {/if}
+        <img
+          class="station-thumb"
+          src={feature.metadata.thumbnail}
+          alt=""
+          width="104"
+          height="78"
+          loading="lazy"
+        />
         <h3 id={`station-title-${feature.slug}`}>{feature.metadata.title}</h3>
         <p>{feature.metadata.description}</p>
         <span class="station-go">Visit station <Arrow /></span>

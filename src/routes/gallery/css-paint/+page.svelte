@@ -1,10 +1,3 @@
-<script module lang="ts">
-  export const metadata = {
-    title: 'CSS Paint',
-    description: 'Exploring CSS Painting API for programmable backgrounds.',
-  } as const;
-</script>
-
 <script lang="ts">
   import Typography from '#lib/components/ui/typography/Typography.svelte';
   import { browser } from '$app/env';
