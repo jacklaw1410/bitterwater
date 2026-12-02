@@ -28,8 +28,8 @@
 <style>
   .stage {
     background: var(--surface-default);
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius-lg);
+    border: var(--stroke) solid var(--border-default);
+    border-radius: var(--sketch-radius);
     padding: var(--space-6);
     box-shadow: var(--shadow-sm);
     width: 100%;

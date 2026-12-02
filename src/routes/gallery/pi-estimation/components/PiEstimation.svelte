@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { theme } from '#lib/theme.ts';
+  import { readCanvasPalette } from '#lib/components/app/demo/canvas-palette.ts';
+
   import type { Dart } from '../state.svelte';
 
   type Props = {
@@ -12,15 +15,20 @@
   const radius = size / 2;
 
   $effect(() => {
+    // oxlint-disable-next-line no-undef -- Svelte store auto-subscription
+    void $theme;
+
     const ctx = canvas?.getContext('2d');
     if (!ctx) return;
 
-    // Background
-    ctx.fillStyle = 'hsl(210, 30%, 15%)';
+    const palette = readCanvasPalette();
+
+    // Paper background
+    ctx.fillStyle = palette.paper;
     ctx.fillRect(0, 0, size, size);
 
-    // Grid
-    ctx.strokeStyle = 'hsla(210, 30%, 35%, 0.5)';
+    // Faint grid
+    ctx.strokeStyle = palette.rule;
     ctx.lineWidth = 0.5;
     const step = 25;
     for (let i = step; i < size; i += step) {
@@ -36,17 +44,22 @@
       ctx.stroke();
     }
 
-    // Draw circle
-    ctx.strokeStyle = '#00ffff';
-    ctx.lineWidth = 1;
+    // Hand-drawn double-arc target; drawn even before the first dart lands.
+    ctx.strokeStyle = palette.ink;
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.arc(radius, radius, radius - 2, 0, 2 * Math.PI);
     ctx.stroke();
+
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.arc(radius + 1.5, radius - 1, radius - 7, 0.08, 2 * Math.PI - 0.16);
+    ctx.stroke();
     ctx.shadowBlur = 0;
 
-    // Draw darts
+    // Draw darts: blue inside, red outside.
     for (const dart of darts) {
-      ctx.fillStyle = dart.inCircle ? 'hsl(210, 100%, 70%)' : 'hsl(330, 70%, 50%)';
+      ctx.fillStyle = dart.inCircle ? palette.dotInside : palette.dotOutside;
       ctx.beginPath();
       ctx.arc(dart.x * size, dart.y * size, 2.5, 0, 2 * Math.PI);
       ctx.fill();

@@ -18,6 +18,15 @@
   circle. The more darts thrown, the better the estimation of <i>π</i>.
 </p>
 
-<Controls />
-<Statistics totalDarts={state.totalDarts} dartsInsideCircle={state.dartsInsideCircle} />
-<PiEstimation darts={state.darts} />
+<div class="demo-plate">
+  <Controls />
+  <Statistics totalDarts={state.totalDarts} dartsInsideCircle={state.dartsInsideCircle} />
+  <PiEstimation darts={state.darts} />
+</div>
+
+<style>
+  .demo-plate {
+    display: grid;
+    gap: var(--space-4);
+  }
+</style>

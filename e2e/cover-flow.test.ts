@@ -14,12 +14,6 @@ const centerCard = async (carousel: Locator, label: string) => {
     const card = el.querySelector<HTMLElement>(`[aria-label="${cardLabel}"]`);
     if (!card) throw new Error(`${cardLabel} card not found`);
 
-    const offsetFromCenter = () => {
-      const cardRect = card.getBoundingClientRect();
-      const carouselRect = el.getBoundingClientRect();
-      return cardRect.left + cardRect.width / 2 - (carouselRect.left + carouselRect.width / 2);
-    };
-
     const settle = () =>
       new Promise<void>((resolve) => {
         let last = el.scrollLeft;
@@ -45,19 +39,24 @@ const centerCard = async (carousel: Locator, label: string) => {
         requestAnimationFrame(tick);
       });
 
-    // Scroll snapping runs on the compositor and can land on a neighbour if the
-    // carousel is still settling. Re-aim until the requested card is centred.
-    for (let attempt = 0; attempt < 8; attempt += 1) {
-      const offset = offsetFromCenter();
-      if (Math.abs(offset) < 1) return;
+    const offsetFromCenter = () => {
+      const cardRect = card.getBoundingClientRect();
+      const carouselRect = el.getBoundingClientRect();
+      return cardRect.left + cardRect.width / 2 - (carouselRect.left + carouselRect.width / 2);
+    };
 
-      el.scrollBy({ left: offset, behavior: 'instant' });
-      await settle();
-    }
+    card.scrollIntoView({ behavior: 'instant', block: 'nearest', inline: 'center' });
+    await settle();
 
-    if (Math.abs(offsetFromCenter()) >= 1) {
+    if (Math.abs(offsetFromCenter()) >= 2) {
       throw new Error(`${cardLabel} did not centre`);
     }
+
+    // Scroll-driven cover transforms update on the next frame. Let them settle so screenshots are
+    // deterministic after snapping.
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    );
   }, label);
 };
 

@@ -49,7 +49,7 @@
       xmlns:xlink="http://www.w3.org/1999/xlink"
       version="1.1"
     >
-      <path fill="#BB004B" {d} />
+      <path fill="var(--action-primary-bg)" stroke="var(--border-strong)" stroke-width="6" {d} />
     </svg>
   </button>
 {/snippet}
@@ -66,42 +66,85 @@
   to the path of the SVG.
 </p>
 
-<PlayPauseToggle bind:playing {onplay} {onpause} />
-<svg
-  id="blob-svg"
-  bind:this={svgElement}
-  role="img"
-  aria-label="Animated blob morphing"
-  viewBox="0 0 900 900"
-  width="360"
-  height="360"
-  xmlns="http://www.w3.org/2000/svg"
-  xmlns:xlink="http://www.w3.org/1999/xlink"
-  version="1.1"
-  data-thumbnail-target
->
-  <path fill="#BB004B" d={from}>
-    <animate
-      attributeName="d"
-      {values}
-      dur={`${ANIMATION_DURATION}s`}
-      begin={`${ANIMATION_BEGIN_DELAY}s`}
-      repeatCount="indefinite"
-    />
-  </path>
-</svg>
+<div class="demo-plate">
+  <PlayPauseToggle bind:playing {onplay} {onpause} />
+  <div class="blob-specimen">
+    <svg
+      id="blob-svg"
+      bind:this={svgElement}
+      role="img"
+      aria-label="Animated blob morphing"
+      viewBox="0 0 900 900"
+      width="360"
+      height="360"
+      xmlns="http://www.w3.org/2000/svg"
+      xmlns:xlink="http://www.w3.org/1999/xlink"
+      version="1.1"
+      data-thumbnail-target
+    >
+      <path
+        fill="var(--action-primary-bg)"
+        stroke="var(--border-strong)"
+        stroke-width="6"
+        d={from}
+      >
+        <animate
+          attributeName="d"
+          {values}
+          dur={`${ANIMATION_DURATION}s`}
+          begin={`${ANIMATION_BEGIN_DELAY}s`}
+          repeatCount="indefinite"
+        />
+      </path>
+    </svg>
+  </div>
 
-<p>The animation cycles through the following blobs:</p>
+  <p>The animation cycles through the following blobs:</p>
 
-<ol role="list" aria-label="Blobs used in animation">
-  {#each PATHS as d, ix (ix)}
-    <li role="listitem" aria-label={`Blob thumbnail ${ix + 1}`}>
-      {@render thumbnail(d, ix)}
-    </li>
-  {/each}
-</ol>
+  <ol role="list" aria-label="Blobs used in animation">
+    {#each PATHS as d, ix (ix)}
+      <li role="listitem" aria-label={`Blob thumbnail ${ix + 1}`}>
+        {@render thumbnail(d, ix)}
+      </li>
+    {/each}
+  </ol>
+</div>
 
 <style>
+  .demo-plate {
+    display: grid;
+    gap: var(--space-4);
+    justify-items: start;
+  }
+
+  .blob-specimen {
+    position: relative;
+    width: min(360px, 100%);
+    margin-inline: auto;
+  }
+
+  .blob-specimen::before {
+    content: '';
+    position: absolute;
+    top: -0.65rem;
+    left: 50%;
+    width: 5rem;
+    height: 1.4rem;
+    background: color-mix(in srgb, var(--paper-200) 74%, transparent);
+    border: 1px solid color-mix(in srgb, var(--ink-800) 14%, transparent);
+    transform: translateX(-50%) rotate(-2deg);
+    opacity: 0.85;
+    pointer-events: none;
+  }
+
+  #blob-svg {
+    display: block;
+    background: var(--surface-default);
+    border: var(--stroke) solid var(--border-default);
+    border-radius: var(--sketch-radius);
+    padding: var(--space-3);
+  }
+
   ol {
     display: flex;
     flex-wrap: wrap;
@@ -111,18 +154,18 @@
   }
 
   button.blob-snapshot {
-    padding: 0;
-    border: none;
-    background: none;
+    padding: var(--space-1);
+    border: var(--stroke-thin) solid var(--border-default);
+    background: var(--surface-default);
     cursor: pointer;
-    border-radius: var(--space-2);
+    border-radius: var(--radius-sm);
     transition: box-shadow 0.2s ease, transform 0.2s ease;
   }
 
   button.blob-snapshot:hover,
   button.blob-snapshot:focus-visible {
-    box-shadow: inset 0 0 0 2px var(--color-brand-400);
+    box-shadow: 0 0 0 2px var(--border-focus);
     outline: none;
-    transform: scale(1.05);
+    transform: scale(1.05) rotate(-1deg);
   }
 </style>

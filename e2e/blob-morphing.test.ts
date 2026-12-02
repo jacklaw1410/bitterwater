@@ -43,9 +43,11 @@ test.describe('Blob Morphing page', () => {
     await expect(pauseButton).toBeVisible();
 
     await pauseButton.click();
+    await page.waitForTimeout(100);
 
     const before = await blob.screenshot({
       path: 'test-results/screenshots/blob-morphing-before.png',
+      animations: 'disabled',
     });
 
     await expect(playButton).toBeVisible();

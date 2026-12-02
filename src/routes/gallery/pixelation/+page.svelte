@@ -141,7 +141,7 @@
 
 <LoadingOverlay message="Processing image..." loading={loading}/>
 
-<div class={["pipeline", loading ? "loading" : ""]}>
+<div class={['pipeline', 'demo-plate', loading ? 'loading' : '']}>
   <Stage badge={0} heading="Input Stage" description="Original image to be pixelated">
     <div class="controls-row">
       <div class="controls">

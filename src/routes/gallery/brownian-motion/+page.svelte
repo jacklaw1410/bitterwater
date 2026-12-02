@@ -13,23 +13,32 @@
 
 <h1>Brownian Motion Visualizer</h1>
 
-<Controls
-  bind:particleCount={state.particleCount}
-  bind:speed={state.speed}
-  bind:particleSize={state.particleSize}
-  bind:particleColor={state.particleColor}
-  bind:showTrails={state.showTrails}
-  bind:playing={state.playing}
-  bind:width={state.width}
-  bind:height={state.height}
-  onreset={reset}
-/>
-<Statistics particles={state.particles} />
-<BrownianMotion
-  particles={state.particles}
-  width={state.width}
-  height={state.height}
-  showTrails={state.showTrails}
-  particleSize={state.particleSize}
-  particleColor={state.particleColor}
-/>
+<div class="demo-plate">
+  <Controls
+    bind:particleCount={state.particleCount}
+    bind:speed={state.speed}
+    bind:particleSize={state.particleSize}
+    bind:particleColor={state.particleColor}
+    bind:showTrails={state.showTrails}
+    bind:playing={state.playing}
+    bind:width={state.width}
+    bind:height={state.height}
+    onreset={reset}
+  />
+  <Statistics particles={state.particles} />
+  <BrownianMotion
+    particles={state.particles}
+    width={state.width}
+    height={state.height}
+    showTrails={state.showTrails}
+    particleSize={state.particleSize}
+    particleColor={state.particleColor}
+  />
+</div>
+
+<style>
+  .demo-plate {
+    display: grid;
+    gap: var(--space-4);
+  }
+</style>

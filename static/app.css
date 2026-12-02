@@ -544,6 +544,39 @@ canvas {
   box-shadow: var(--shadow-sm);
 }
 
+/* Demo plate: one paper sheet per experiment, held down with two tape strips */
+.demo-plate {
+  position: relative;
+  background: var(--surface-default);
+  border: var(--stroke) solid var(--border-default);
+  border-radius: var(--sketch-radius);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-5);
+}
+
+.demo-plate::before,
+.demo-plate::after {
+  content: '';
+  position: absolute;
+  top: -0.7rem;
+  width: clamp(3.5rem, 18%, 6.5rem);
+  height: 1.5rem;
+  background: color-mix(in srgb, var(--paper-200) 74%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink-800) 14%, transparent);
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.demo-plate::before {
+  left: 8%;
+  transform: rotate(-3.5deg);
+}
+
+.demo-plate::after {
+  right: 8%;
+  transform: rotate(2.5deg);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
