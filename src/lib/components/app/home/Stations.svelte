@@ -5,8 +5,6 @@
 
   import Tape from '#lib/components/app/paper/Tape.svelte';
 
-  import Arrow from './Arrow.svelte';
-
   interface Props {
     features: Feature[];
   }
@@ -35,7 +33,6 @@
           top="-11px"
           tone="marker"
         />
-        <span class="station-no">{String(index + 1).padStart(2, '0')}</span>
         <img
           class="station-thumb"
           src={feature.metadata.thumbnail}
@@ -46,7 +43,6 @@
         />
         <h3 id={`station-title-${feature.slug}`}>{feature.metadata.title}</h3>
         <p>{feature.metadata.description}</p>
-        <span class="station-go">Visit station <Arrow /></span>
       </a>
     </li>
   {/each}
@@ -103,10 +99,8 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) 6.5rem;
     grid-template-areas:
-      'no thumb'
       'title thumb'
-      'desc thumb'
-      'go thumb';
+      'desc thumb';
     column-gap: var(--space-4);
     align-items: start;
   }
@@ -147,16 +141,6 @@
     border-color: var(--border-strong);
   }
 
-  .station-no {
-    display: block;
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    letter-spacing: 0.14em;
-    color: var(--link-color);
-    margin-bottom: var(--space-1);
-    grid-area: no;
-  }
-
   .station h3 {
     grid-area: title;
     margin: 0 0 var(--space-1);
@@ -166,19 +150,10 @@
 
   .station p {
     grid-area: desc;
-    margin: 0 0 var(--space-3);
+    margin: 0;
     color: var(--text-secondary);
     line-height: var(--line-height-snug);
     font-size: var(--text-base);
-  }
-
-  .station-go {
-    grid-area: go;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    font-size: var(--text-base);
-    color: var(--link-color);
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -222,10 +197,8 @@
       grid-template-columns: minmax(0, 1fr);
       grid-template-areas:
         'thumb'
-        'no'
         'title'
-        'desc'
-        'go';
+        'desc';
       row-gap: var(--space-2);
     }
 

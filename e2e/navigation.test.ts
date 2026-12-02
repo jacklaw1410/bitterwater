@@ -5,11 +5,6 @@ test('navigation header', async ({ page }) => {
   await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveTitle('Bitter Water - Home');
   await expect(page.getByRole('link', { name: 'Bitter Water, home', exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Gallery', exact: true })).toHaveAttribute(
-    'aria-current',
-    'page',
-  );
-  await expect(page.getByRole('link', { name: 'Home', exact: true })).toHaveCount(0);
 
   const header = page.locator('header');
   await expect(header).toHaveScreenshot('navigation-header.png');

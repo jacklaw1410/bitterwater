@@ -1,13 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
-  import { page } from '$app/state';
   import favicon from '#lib/assets/favicon.svg';
   import { theme, toggleTheme } from '#lib/theme.ts';
-
-  const ROUTES = [{ id: '/', name: 'Gallery' }] as const;
-
-  const isCurrent = (id: string) =>
-    id === '/' ? page.route.id === '/' : page.route.id?.startsWith(id) === true;
 </script>
 
 <header class="header">
@@ -16,15 +10,6 @@
       <img src={favicon} alt="" width="34" height="34" />
       <span>Bitter Water</span>
     </a>
-    <nav aria-label="Main">
-      {#each ROUTES as route (route.id)}
-        <a
-          href={resolve(route.id)}
-          aria-current={isCurrent(route.id) ? 'page' : undefined}
-          >{route.name}</a
-        >
-      {/each}
-    </nav>
     <button
       class="theme-toggle"
       aria-label={$theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
@@ -75,15 +60,15 @@
 
 <style>
   .header {
-    padding-top: var(--space-4);
+    padding-top: var(--space-2);
   }
 
   .nav-container {
-    display: grid;
-    grid-template-columns: auto 1fr auto;
+    display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: var(--space-6);
-    min-height: 56px;
+    min-height: 48px;
     padding-bottom: var(--space-2);
   }
 
@@ -113,45 +98,6 @@
   .logo:hover span,
   .logo:focus-visible span {
     text-decoration-color: var(--marker);
-  }
-
-  nav {
-    display: flex;
-    gap: var(--space-5);
-    justify-self: end;
-  }
-
-  nav a {
-    position: relative;
-    color: var(--text-primary);
-    text-decoration: none;
-    font-size: var(--text-lg);
-    padding: 0 0.1em;
-  }
-
-  nav a::after {
-    content: '';
-    position: absolute;
-    left: -0.2em;
-    right: -0.2em;
-    bottom: 0.05em;
-    height: 0.28em;
-    background: var(--action-primary-bg);
-    border-radius: 62% 38% 55% 45% / 80% 30% 70% 40%;
-    opacity: 0;
-    transform: rotate(-1.2deg);
-    transition: opacity var(--duration-fast) var(--ease-in-out);
-    z-index: -1;
-  }
-
-  nav a:hover::after,
-  nav a:focus-visible::after,
-  nav a[aria-current='page']::after {
-    opacity: 0.28;
-  }
-
-  nav a[aria-current='page']::after {
-    opacity: 0.42;
   }
 
   .theme-toggle {
