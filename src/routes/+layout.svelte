@@ -10,9 +10,10 @@
   <link rel="icon" href={favicon} />
 </svelte:head>
 
+<a class="skip-link" href="#main">Skip to content</a>
 <RouteLoading />
 <Header />
-<main class="container">
+<main id="main" class="container">
   {#key page.url.pathname}
     <div class="fly-in">
       {@render children()}
@@ -21,19 +22,37 @@
 </main>
 
 <style>
+  .skip-link {
+    position: absolute;
+    left: var(--space-4);
+    top: -100px;
+    z-index: 100;
+    padding: var(--space-2) var(--space-4);
+    background: var(--surface-default);
+    color: var(--text-primary);
+    border: 2px solid var(--text-primary);
+    border-radius: var(--radius-md);
+    text-decoration: none;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+  }
+
+  .skip-link:focus {
+    top: var(--space-4);
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     .fly-in {
       transition-property: opacity, transform;
       transition-duration: 500ms;
-      transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+      transition-timing-function: var(--ease-ink);
       opacity: 1;
       transform: translateY(0);
-      transition-delay: 100ms;
+      transition-delay: 80ms;
 
-      /* Native CSS entry animation */
       @starting-style {
         opacity: 0;
-        transform: translateY(20px);
+        transform: translateY(18px) rotate(-0.2deg);
       }
     }
   }
@@ -41,12 +60,12 @@
   .container {
     max-width: var(--max-width);
     margin: 0 auto;
-    padding: 0 var(--space-4);
+    padding: 0 var(--space-4) var(--space-16);
   }
 
   @media (max-width: 768px) {
     .container {
-      padding: 0 calc(var(--space-4) / 2);
+      padding: 0 calc(var(--space-4) / 2) var(--space-12);
     }
   }
 </style>

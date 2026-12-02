@@ -5,7 +5,7 @@ test('navigation header', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveTitle('Bitter Water - Home');
-  await expect(page.getByRole('link', { name: 'Bitter Water', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Bitter Water, home', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Home', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Gallery', exact: true })).toBeVisible();
 
@@ -17,13 +17,13 @@ test('navigation header', async ({ page }) => {
   await page.goto('gallery');
   await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveTitle('Bitter Water - Gallery');
-  await expect(page.getByRole('link', { name: 'Bitter Water', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Bitter Water, home', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Home', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Gallery', exact: true })).toBeVisible();
   await expect(header).toHaveScreenshot('navigation-header-gallery.png');
 
   // Test navigate back to home page
-  await page.getByRole('link', { name: 'Home' }).click();
+  await page.getByRole('link', { name: 'Home', exact: true }).click();
   await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveURL(/(\/bitterwater|)\//);
   await expect(page).toHaveTitle('Bitter Water - Home');

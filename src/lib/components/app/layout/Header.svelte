@@ -10,37 +10,13 @@
   ] as const;
 </script>
 
-{#snippet curve()}
-  <svg
-    id="visual"
-    viewBox="0 0 960 42"
-    width="960"
-    height="42"
-    xmlns="http://www.w3.org/2000/svg"
-    xmlns:xlink="http://www.w3.org/1999/xlink"
-    version="1.1"
-  >
-    <rect x="0" y="0" width="960" height="42" fill="none"></rect>
-
-    <path
-      d="M0 40.5L16 37.1C32 33.8 64 27 96 24.9C128 22.7 160 25.3 192 27.4C224 29.5 256 31.3 288 30.2C320 29.1 352 25.3 384 23.3C416 21.3 448 21.3 480 21.7C512 22.1 544 22.7 576 25.8C608 28.8 640 34.1 672 37.3C704 40.5 736 41.6 768 42.3C800 43 832 43.4 864 40.7C896 38.1 928 32.3 944 29.5L960 26.7L960 0L944 0C928 0 896 0 864 0C832 0 800 0 768 0C736 0 704 0 672 0C640 0 608 0 576 0C544 0 512 0 480 0C448 0 416 0 384 0C352 0 320 0 288 0C256 0 224 0 192 0C160 0 128 0 96 0C64 0 32 0 16 0L0 0Z"
-      class="shape-fill"
-      stroke-linecap="round"
-      stroke-linejoin="miter"
-    ></path>
-  </svg>
-{/snippet}
-
 <header class="header">
-  <div class="curve top">
-    {@render curve()}
-  </div>
   <div class="nav-container" data-sveltekit-preload-code="viewport">
-    <a href={resolve('/')} class="logo" aria-label="Bitter Water">
-      <img src={favicon} alt="Logo" width="32" height="32" />
+    <a href={resolve('/')} class="logo" aria-label="Bitter Water, home">
+      <img src={favicon} alt="" width="34" height="34" />
       <span>Bitter Water</span>
     </a>
-    <nav>
+    <nav aria-label="Main">
       {#each ROUTES as route (route.id)}
         <a
           href={resolve(route.id)}
@@ -51,86 +27,180 @@
         >
       {/each}
     </nav>
-    <button class="theme-toggle" aria-label="Toggle theme" onclick={toggleTheme}>
-      {#if $theme === 'dark'}🌙{/if}
-      {#if $theme === 'light'}☀️{/if}
+    <button
+      class="theme-toggle"
+      aria-label={$theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+      title={$theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+      onclick={toggleTheme}
+    >
+      {#if $theme === 'dark'}
+        <svg viewBox="0 0 40 40" width="28" height="28" aria-hidden="true">
+          <path
+            d="M27 6a15 15 0 1 0 8 25A13 13 0 0 1 27 6Z"
+            fill="var(--marker-soft)"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linejoin="round"
+          />
+          <path d="M31 8l1 4M35 11l-3 2" stroke="currentColor" stroke-width="2" />
+        </svg>
+      {:else}
+        <svg viewBox="0 0 40 40" width="28" height="28" aria-hidden="true">
+          <circle
+            cx="20"
+            cy="20"
+            r="7.5"
+            fill="var(--marker)"
+            stroke="currentColor"
+            stroke-width="2.2"
+          />
+          <path
+            d="M20 4v4M20 32v4M4 20h4M32 20h4M8.5 8.5l3 3M28.5 28.5l3 3M31.5 8.5l-3 3M11.5 28.5l-3 3"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+          />
+        </svg>
+      {/if}
     </button>
   </div>
-  <div class="curve bottom">
-    {@render curve()}
-  </div>
+  <svg class="header-rule" viewBox="0 0 1200 10" preserveAspectRatio="none" aria-hidden="true">
+    <path
+      d="M0 5c60-3 110 3 170 1s110-4 170 0 110 3 170 0 110-4 170 0 110 3 170 0 110-4 170 0 110 3 180 0"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+    />
+  </svg>
 </header>
 
 <style>
   .header {
-    position: relative;
-    background-color: var(--action-primary-bg);
-    overflow-x: clip;
-  }
-  .nav-container {
-    margin: 0 auto var(--space-8);
-    padding: 0 var(--space-4);
-    display: grid;
-    grid-template-columns: auto 1fr auto;
-    grid-gap: var(--space-4);
-    align-items: center;
-    height: 48px;
-  }
-  .logo {
-    font-size: var(--text-2xl);
-    font-weight: 600;
-    color: var(--text-inverse);
-    text-decoration: none;
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-    margin-bottom: var(--space-1);
-  }
-  .nav-container > nav {
-    display: flex;
-    gap: var(--space-4);
-  }
-  .nav-container > nav a {
-    color: var(--text-inverse);
-    text-decoration: none;
-    font-size: var(--text-base);
-  }
-  .nav-container > nav a[aria-current='page'] {
-    border-bottom: 2px solid var(--text-inverse);
-  }
-  .theme-toggle {
-    background: none;
-    border: none;
-    color: var(--text-inverse);
-    font-size: 1em;
-    cursor: pointer;
-    justify-self: flex-end;
-  }
-  .curve {
-    width: 100%;
-    line-height: 0;
-    position: absolute;
-    z-index: -1;
-  }
-  .curve.top {
-    transform: rotateX(180deg) scaleY(0.3);
-    top: -24px;
-  }
-  .curve.bottom {
-    transform: scaleY(0.8);
-    top: 28px;
-  }
-  .shape-fill {
-    fill: var(--action-primary-bg);
+    padding-top: var(--space-4);
   }
 
-  @media (max-width: 480px) {
+  .nav-container {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: var(--space-6);
+    min-height: 56px;
+    padding-bottom: var(--space-2);
+  }
+
+  .logo {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text-primary);
+    text-decoration: none;
+    font-size: var(--text-2xl);
+    line-height: 1;
+    transform: rotate(-0.6deg);
+  }
+
+  .logo img {
+    filter: drop-shadow(0 2px 0 rgb(16 35 61 / 0.12));
+  }
+
+  .logo span {
+    text-decoration: underline;
+    text-decoration-style: wavy;
+    text-decoration-color: var(--wash);
+    text-decoration-thickness: 3px;
+    text-underline-offset: 0.18em;
+  }
+
+  .logo:hover span,
+  .logo:focus-visible span {
+    text-decoration-color: var(--marker);
+  }
+
+  nav {
+    display: flex;
+    gap: var(--space-5);
+    justify-self: end;
+  }
+
+  nav a {
+    position: relative;
+    color: var(--text-primary);
+    text-decoration: none;
+    font-size: var(--text-lg);
+    padding: 0 0.1em;
+  }
+
+  nav a::after {
+    content: '';
+    position: absolute;
+    left: -0.2em;
+    right: -0.2em;
+    bottom: 0.05em;
+    height: 0.28em;
+    background: var(--action-primary-bg);
+    border-radius: 62% 38% 55% 45% / 80% 30% 70% 40%;
+    opacity: 0;
+    transform: rotate(-1.2deg);
+    transition: opacity var(--duration-fast) var(--ease-in-out);
+    z-index: -1;
+  }
+
+  nav a:hover::after,
+  nav a:focus-visible::after,
+  nav a[aria-current='page']::after {
+    opacity: 0.28;
+  }
+
+  nav a[aria-current='page']::after {
+    opacity: 0.42;
+  }
+
+  .theme-toggle {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-primary);
+    cursor: pointer;
+    border-radius: var(--radius-full);
+    transition:
+      transform var(--duration-fast) var(--ease-out-bounce),
+      background-color var(--duration-fast) var(--ease-in-out);
+  }
+
+  .theme-toggle:hover {
+    transform: rotate(-10deg) scale(1.04);
+    background: var(--action-ghost-hover);
+  }
+
+  .header-rule {
+    width: 100%;
+    height: 10px;
+    color: var(--border-default);
+    opacity: 0.8;
+    display: block;
+  }
+
+  @media (max-width: 560px) {
     .nav-container {
+      gap: var(--space-3);
       grid-template-columns: auto auto;
-      grid-gap: 0.5rem;
+      justify-content: space-between;
     }
-    .nav-container > nav {
-      display: none;
+
+    nav {
+      grid-column: 1 / -1;
+      justify-self: start;
+      order: 3;
+      padding-bottom: var(--space-2);
+    }
+
+    .logo {
+      font-size: var(--text-xl);
     }
   }
 </style>
