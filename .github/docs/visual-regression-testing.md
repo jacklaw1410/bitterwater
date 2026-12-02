@@ -18,9 +18,9 @@ Snapshots stored alongside test files:
 
 ```
 e2e/
-├── gallery.test.ts
-├── gallery.test.ts-snapshots/
-│   └── gallery-page-linux.png
+├── home.test.ts
+├── home.test.ts-snapshots/
+│   └── home-page-linux.png
 ├── cover-flow.test.ts
 ├── cover-flow.test.ts-snapshots/
 │   ├── cover-flow-desktop-initial-linux.png
@@ -99,7 +99,7 @@ await expect(header).toHaveScreenshot('navigation-header.png');
 
 ```typescript
 await page.clock.install();
-await page.goto('gallery/cover-flow');
+await page.goto('cover-flow');
 await expect(page).toHaveScreenshot('initial.png');
 await page.clock.fastForward(1000);
 await expect(page).toHaveScreenshot('after-animation.png');
@@ -109,7 +109,7 @@ await expect(page).toHaveScreenshot('after-animation.png');
 
 ```bash
 vp run test:e2e
-vp run test:e2e -- e2e/gallery.test.ts
+vp run test:e2e -- e2e/home.test.ts
 ```
 
 ### Update Snapshots

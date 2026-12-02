@@ -62,7 +62,7 @@ So "verified locally" always means "verified like CI". A drifted toolchain fails
 ### Running Single Test
 
 ```bash
-bunx vp test src/routes/gallery/brownian-motion/utils.spec.ts
+bunx vp test src/routes/brownian-motion/utils.spec.ts
 bunx vp test --project storybook src/stories/Button.stories.svelte
 ```
 

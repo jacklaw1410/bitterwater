@@ -12,7 +12,7 @@ test.describe('Cover Flow page', () => {
   for (const [name, size] of Object.entries(VIEWPORTS)) {
     test(`${name} viewport`, async ({ page }) => {
       await page.setViewportSize(size);
-      await page.goto('gallery/cover-flow');
+      await page.goto('cover-flow');
 
       await page.evaluate(() => document.fonts.ready);
 
@@ -24,6 +24,28 @@ test.describe('Cover Flow page', () => {
       const carousel = page.getByRole('list', { name: 'Cover flow of images' });
       await waitForAnimationEnd(carousel);
       await expect(carousel).toBeVisible();
+
+      // The page centres Image 8 on mount. Wait for that scroll to settle so the
+      // snapshot does not depend on how far the browser got before the screenshot.
+      await carousel.evaluate(async (el) => {
+        const card = el.querySelector('[aria-label="Image 8"]');
+        if (!card) throw new Error('Image 8 card not found');
+
+        const ended = new Promise<void>((resolve) => {
+          const fallback = setTimeout(resolve, 2000);
+          el.addEventListener(
+            'scrollend',
+            () => {
+              clearTimeout(fallback);
+              resolve();
+            },
+            { once: true },
+          );
+        });
+
+        card.scrollIntoView({ behavior: 'instant', block: 'nearest', inline: 'center' });
+        await ended;
+      });
 
       const snapshotName = `cover-flow-${name}-initial.png`;
       await expect(page).toHaveScreenshot(snapshotName, {

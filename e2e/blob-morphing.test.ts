@@ -4,7 +4,7 @@ import { pauseSVGAnimations } from './utils';
 
 test.describe('Blob Morphing page', () => {
   test('Animation sequences', async ({ page }) => {
-    await page.goto('gallery/blob-morphing');
+    await page.goto('blob-morphing');
 
     await expect(page).toHaveTitle('Bitter Water - Blob Morphing');
 
@@ -30,7 +30,7 @@ test.describe('Blob Morphing page', () => {
   });
 
   test('Playing and pausing animation', async ({ page }) => {
-    await page.goto('gallery/blob-morphing');
+    await page.goto('blob-morphing');
     const blob = page.getByRole('img', { name: 'Animated blob morphing' });
 
     await expect(blob).toBeVisible();
@@ -73,7 +73,7 @@ test.describe('Blob Morphing page', () => {
   });
 
   test('Clicking snapshot button pauses animation and jumps to time', async ({ page }) => {
-    await page.goto('gallery/blob-morphing');
+    await page.goto('blob-morphing');
 
     const blob = page.getByRole('img', { name: 'Animated blob morphing' });
 

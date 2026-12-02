@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('Pi Estimation page', async ({ page }) => {
-  await page.goto('gallery/pi-estimation');
+  await page.goto('pi-estimation');
 
   await expect(page).toHaveTitle('Bitter Water - π Estimation');
 

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('CSS Paint page', async ({ page }) => {
-  await page.goto('gallery/css-paint');
+  await page.goto('css-paint');
 
   await page.evaluate(() => document.fonts.ready);
 

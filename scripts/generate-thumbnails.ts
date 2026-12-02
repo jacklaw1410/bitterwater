@@ -12,12 +12,12 @@ const generateThumbnails = async () => {
 
   await mkdir(THUMBNAIL_DIR, { recursive: true });
 
-  const dirents = await readdir('./src/routes/gallery', { withFileTypes: true });
+  const dirents = await readdir('./src/routes', { withFileTypes: true });
 
   for (const dirent of dirents) {
     if (dirent.isDirectory()) {
       const name = dirent.name;
-      const url = `${BASE_URL}/gallery/${name}`;
+      const url = `${BASE_URL}/${name}`;
       const outputPath = join(THUMBNAIL_DIR, `${name}.jpeg`);
 
       try {

@@ -23,7 +23,7 @@
 
     const gallery = canvas.getByRole('link', { name: 'Gallery' });
     await expect(gallery).toBeInTheDocument();
-    await expect(gallery).toHaveAttribute('href', '/gallery');
+    await expect(gallery).toHaveAttribute('href', '/');
 
     const toggle = canvas.getByRole('button', { name: /switch to (light|dark) theme/i });
     await expect(toggle).toBeInTheDocument();

@@ -32,7 +32,7 @@
   args={{
     title: 'Sample Feature',
     description: 'This is a description of the sample feature.',
-    href: '/gallery/default' as RouteId,
+    href: '/default' as RouteId,
     thumbnail: options[0],
   }}
   play={async ({ canvasElement }) => {
@@ -40,7 +40,7 @@
 
     const link = canvas.getByRole('link', { name: /view sample feature demo/i });
     expect(link).toBeInTheDocument();
-    expect(link).toHaveAttribute('href', '/gallery/default');
+    expect(link).toHaveAttribute('href', '/default');
 
     const heading = canvas.getByRole('heading', { name: /sample feature/i });
     expect(heading).toBeInTheDocument();
@@ -56,7 +56,7 @@
     title: 'Feature with a Much Longer Title to Test Text Wrapping and Layout',
     description:
       'This is a much longer and more detailed description for the feature card. It is intended to test how the component handles larger amounts of text and to see if the layout breaks or if the text wraps correctly within the given constraints of the card design.',
-    href: '/gallery/long-text' as RouteId,
+    href: '/long-text' as RouteId,
     thumbnail: options[0],
   }}
   play={async ({ canvasElement }) => {
@@ -66,7 +66,7 @@
       name: /view feature with a much longer title to test text wrapping and layout demo/i,
     });
     expect(link).toBeInTheDocument();
-    expect(link).toHaveAttribute('href', '/gallery/long-text');
+    expect(link).toHaveAttribute('href', '/long-text');
 
     const heading = canvas.getByRole('heading', {
       name: /feature with a much longer title to test text wrapping and layout/i,
@@ -85,7 +85,7 @@
   args={{
     title: 'Feature Without a Thumbnail',
     description: 'This feature card does not have a thumbnail image.',
-    href: '/gallery/no-thumbnail' as RouteId,
+    href: '/no-thumbnail' as RouteId,
     thumbnail: undefined,
   }}
   play={async ({ canvasElement }) => {
@@ -93,7 +93,7 @@
 
     const link = canvas.getByRole('link', { name: /view feature without a thumbnail demo/i });
     expect(link).toBeInTheDocument();
-    expect(link).toHaveAttribute('href', '/gallery/no-thumbnail');
+    expect(link).toHaveAttribute('href', '/no-thumbnail');
 
     const heading = canvas.getByRole('heading', { name: /feature without a thumbnail/i });
     expect(heading).toBeInTheDocument();

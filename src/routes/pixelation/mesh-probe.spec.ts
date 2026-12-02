@@ -17,11 +17,11 @@ import {
  * homogenized 68×61, downsample 60×67. OpenCV 5.0.0 collapses this to 1 line / pixelSize 571 / 2×2
  * — the exact regression this probe exists to surface.
  *
- * Usage: CI=1 vp test --run --project client src/routes/gallery/pixelation/mesh-probe.spec.ts #
- * compare vs baseline CI=1 vp test -u --run --project client
- * src/routes/gallery/pixelation/mesh-probe.spec.ts # re-record baseline Re-record only after the
- * canary (utils.spec.ts) confirms a sane mesh on the new dependency; the probe's range assertions
- * reject the 5.0 signature regardless of the snapshot.
+ * Usage: CI=1 vp test --run --project client src/routes/pixelation/mesh-probe.spec.ts # compare vs
+ * baseline CI=1 vp test -u --run --project client src/routes/pixelation/mesh-probe.spec.ts #
+ * re-record baseline Re-record only after the canary (utils.spec.ts) confirms a sane mesh on the
+ * new dependency; the probe's range assertions reject the 5.0 signature regardless of the
+ * snapshot.
  */
 
 interface MeshMetrics {

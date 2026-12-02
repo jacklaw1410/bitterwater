@@ -7,7 +7,7 @@ const TIMEOUT = 30_000;
 test.setTimeout(90_000);
 
 test('Pixelation page', async ({ page }) => {
-  await page.goto('gallery/pixelation');
+  await page.goto('pixelation');
 
   await page.evaluate(() => document.fonts.ready);
 

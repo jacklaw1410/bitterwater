@@ -4,7 +4,10 @@
   import favicon from '#lib/assets/favicon.svg';
   import { theme, toggleTheme } from '#lib/theme.ts';
 
-  const ROUTES = [{ id: '/gallery', name: 'Gallery' }] as const;
+  const ROUTES = [{ id: '/', name: 'Gallery' }] as const;
+
+  const isCurrent = (id: string) =>
+    id === '/' ? page.route.id === '/' : page.route.id?.startsWith(id) === true;
 </script>
 
 <header class="header">
@@ -17,7 +20,7 @@
       {#each ROUTES as route (route.id)}
         <a
           href={resolve(route.id)}
-          aria-current={page.route.id?.startsWith(route.id) ? 'page' : undefined}
+          aria-current={isCurrent(route.id) ? 'page' : undefined}
           >{route.name}</a
         >
       {/each}

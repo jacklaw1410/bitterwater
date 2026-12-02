@@ -3,19 +3,19 @@ import * as path from 'path';
 
 import { expect, test } from '@playwright/test';
 
-test('Gallery home page', async ({ page }) => {
-  await page.goto('gallery');
+test('Home gallery page', async ({ page }) => {
+  await page.goto('./');
 
   await page.evaluate(() => document.fonts.ready);
 
-  await expect(page).toHaveTitle('Bitter Water - Gallery');
+  await expect(page).toHaveTitle('Bitter Water - Home');
 
   await expect(page.getByRole('heading', { name: 'Welcome to my digital garden' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Explore the Gallery' })).toBeVisible();
 
-  const galleryPath = path.resolve(process.cwd(), 'src/routes/gallery');
+  const routesPath = path.resolve(process.cwd(), 'src/routes');
   const featureCount = fs
-    .readdirSync(galleryPath, { withFileTypes: true })
+    .readdirSync(routesPath, { withFileTypes: true })
     .filter((dirent) => dirent.isDirectory()).length;
 
   const stationLinks = page.locator('.stations .station');
@@ -28,5 +28,5 @@ test('Gallery home page', async ({ page }) => {
     Promise.all(document.getAnimations().map((animation) => animation.finished)),
   );
 
-  await expect(page).toHaveScreenshot('gallery-page.png', { fullPage: true });
+  await expect(page).toHaveScreenshot('home-page.png', { fullPage: true });
 });
