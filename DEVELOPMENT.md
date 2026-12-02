@@ -46,6 +46,22 @@ bun run verify
 5. **Production build** (`vp build`) with `CI=1`.
 6. **Storybook build** (`bun run build-storybook`) with `CI=1`.
 
+### Local browser tests
+
+`bun run verify` includes Vitest browser tests, and `bun run test:e2e` runs Playwright. Both need Chromium's system libraries. Install them once per host:
+
+```bash
+bun run browser:deps
+```
+
+`install-deps` may ask for `sudo`. Check without changing anything:
+
+```bash
+bun run browser:deps:check
+```
+
+After that, local unit and e2e runs need no Docker. Docker is still used only for the CI snapshot image (`bun run test:e2e:ci-snapshot`).
+
 ### Dependency notes
 
 - **opencv-js (`@techstark/opencv-js`): 4.x and 5.x are both supported.** OpenCV 5.0 changed the `HoughLinesP` output layout from one row per line (`N×4`) to a single flat row (`1×4N`); the pixelation mesh reader counts lines from the data length, which is layout-agnostic (issue #36). The mesh-sanity canary and the mesh probe (browser test project, real wasm) are the upgrade gates: they must pass with whichever major is installed.
