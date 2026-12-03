@@ -3,6 +3,7 @@
 
   import type { Feature } from '#lib/features.ts';
 
+  import InkFrame from '#lib/components/app/paper/InkFrame.svelte';
   import Tape from '#lib/components/app/paper/Tape.svelte';
 
   interface Props {
@@ -25,6 +26,7 @@
         href={resolve(feature.href)}
         aria-labelledby={`station-title-${feature.slug}`}
       >
+        <InkFrame radius={index % 2 === 1 ? 16 : 14} seed={index + 3} />
         <Tape
           side={index % 2 === 1 ? 'right' : 'left'}
           inset="1.4rem"
@@ -78,21 +80,24 @@
     display: block;
     padding: var(--space-4) var(--space-5) var(--space-4);
     background: var(--surface-default);
-    border: var(--stroke) solid var(--border-default);
+    border: var(--stroke) solid transparent;
     border-radius: var(--sketch-radius);
     box-shadow: var(--shadow-sm);
     color: var(--text-primary);
     text-decoration: none;
-    transform: rotate(-0.5deg);
+    --station-tilt: -0.5deg;
+    rotate: var(--station-tilt);
+    translate: 0 0;
     transition:
-      transform var(--duration-normal) var(--ease-out-bounce),
+      translate var(--duration-normal) var(--ease-out-bounce),
+      rotate var(--duration-normal) var(--ease-out-bounce),
       box-shadow var(--duration-normal) var(--ease-in-out),
-      border-color var(--duration-fast) var(--ease-in-out);
+      background-color var(--duration-fast) var(--ease-in-out);
   }
 
   .station-slot.right .station {
     border-radius: var(--sketch-radius-alt);
-    transform: rotate(0.6deg);
+    --station-tilt: 0.6deg;
   }
 
   .station.has-thumb {
@@ -136,9 +141,11 @@
 
   .station:hover,
   .station:focus-visible {
-    transform: translateY(-3px) rotate(0deg);
+    --ink-frame-color: var(--border-strong);
+    translate: 0 -3px;
+    rotate: 0deg;
+    background: var(--surface-raised);
     box-shadow: var(--shadow-md);
-    border-color: var(--border-strong);
   }
 
   .station h3 {
@@ -157,7 +164,7 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .station {
+    .station-slot {
       animation: ink-in 620ms var(--ease-ink) both;
       animation-delay: calc(180ms + var(--station-delay, 0ms));
     }
@@ -165,8 +172,22 @@
     @keyframes ink-in {
       from {
         opacity: 0;
-        transform: translateY(14px) rotate(-0.8deg);
+        translate: 0 14px;
       }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .station {
+      transition:
+        box-shadow var(--duration-normal) var(--ease-in-out),
+        background-color var(--duration-fast) var(--ease-in-out);
+    }
+
+    .station:hover,
+    .station:focus-visible {
+      translate: 0 0;
+      rotate: var(--station-tilt);
     }
   }
 
@@ -186,9 +207,8 @@
       width: 3.7rem;
     }
 
-    .station-slot.right .station,
     .station-slot .station {
-      transform: rotate(-0.4deg);
+      --station-tilt: -0.4deg;
     }
   }
 
