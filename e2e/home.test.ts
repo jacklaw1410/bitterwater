@@ -1,124 +1,13 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 
+import { compareScreenshots, waitForAnimations } from './utils';
+
 // The card state is already settled, so a plain screenshot must not rewind its animations.
 const settleScreenshot = (target: Locator) => target.screenshot();
 
-/** Wait for finite entrance and hover animations, including ones hydration starts late. */
-const waitForAnimations = (page: Page) =>
-  page.evaluate(async () => {
-    const quietForMs = 700;
-    let quietSince = performance.now();
-
-    for (let round = 0; round < 120; round += 1) {
-      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-
-      const running = document.getAnimations().filter((animation) => {
-        const timing = animation.effect?.getComputedTiming();
-
-        return (
-          timing?.iterations !== Infinity &&
-          (animation.playState === 'running' || animation.playState === 'pending')
-        );
-      });
-
-      if (running.length > 0) {
-        quietSince = performance.now();
-        await Promise.all(running.map((animation) => animation.finished.catch(() => undefined)));
-        continue;
-      }
-
-      if (performance.now() - quietSince >= quietForMs) return;
-    }
-  });
-
-/**
- * Compare two screenshots in the browser. `diffRatio` is the fraction of changed pixels. `shift` is
- * the vertical offset in image pixels that aligns the second frame to the first, found by
- * minimising the difference over the central content. Negative means the content moved up.
- * Everything comes from the rendered pixels, not from layout properties.
- */
-const compareScreenshots = (page: Page, first: Buffer, second: Buffer) =>
-  page.evaluate(
-    async ({ a, b }) => {
-      const load = (url: string) =>
-        new Promise<ImageData>((resolve, reject) => {
-          const image = new Image();
-          image.onload = () => {
-            const canvas = document.createElement('canvas');
-            canvas.width = image.width;
-            canvas.height = image.height;
-            const context = canvas.getContext('2d');
-
-            if (!context) {
-              reject(new Error('2D canvas is unavailable'));
-              return;
-            }
-
-            context.drawImage(image, 0, 0);
-            resolve(context.getImageData(0, 0, image.width, image.height));
-          };
-          image.onerror = () => reject(new Error('Could not decode a screenshot'));
-          image.src = url;
-        });
-
-      const [left, right] = await Promise.all([load(a), load(b)]);
-
-      if (left.width !== right.width || left.height !== right.height) {
-        return { diffRatio: 1, shift: 0 };
-      }
-
-      let different = 0;
-      for (let index = 0; index < left.data.length; index += 4) {
-        if (
-          left.data[index] !== right.data[index] ||
-          left.data[index + 1] !== right.data[index + 1] ||
-          left.data[index + 2] !== right.data[index + 2]
-        ) {
-          different += 1;
-        }
-      }
-
-      const stripHalf = Math.max(4, Math.floor(left.width * 0.08));
-      const stripStart = Math.floor(left.width / 2) - stripHalf;
-      const stripEnd = Math.floor(left.width / 2) + stripHalf;
-      const marginY = Math.floor(left.height * 0.12);
-      const maxShift = 16;
-      let shift = 0;
-      let bestError = Number.POSITIVE_INFINITY;
-
-      for (let candidate = -maxShift; candidate <= maxShift; candidate += 1) {
-        const startY = Math.max(marginY, marginY - candidate);
-        const endY = Math.min(left.height - marginY, left.height - marginY - candidate);
-        let error = 0;
-
-        for (let y = startY; y < endY; y += 1) {
-          const otherY = y + candidate;
-
-          for (let x = stripStart; x < stripEnd; x += 1) {
-            const index = (y * left.width + x) * 4;
-            const otherIndex = (otherY * right.width + x) * 4;
-
-            error +=
-              Math.abs((left.data[index] ?? 0) - (right.data[otherIndex] ?? 0)) +
-              Math.abs((left.data[index + 1] ?? 0) - (right.data[otherIndex + 1] ?? 0)) +
-              Math.abs((left.data[index + 2] ?? 0) - (right.data[otherIndex + 2] ?? 0));
-          }
-        }
-
-        if (error < bestError) {
-          bestError = error;
-          shift = candidate;
-        }
-      }
-
-      return { diffRatio: different / (left.width * left.height), shift };
-    },
-    {
-      a: `data:image/png;base64,${first.toString('base64')}`,
-      b: `data:image/png;base64,${second.toString('base64')}`,
-    },
-  );
+// Entrance delay (180 ms plus a per-card offset) can start an animation after the first frame.
+const settleAnimations = (page: Page) => waitForAnimations(page, { quietMs: 700 });
 
 test('home gallery navigates and station cards respond equally', async ({ page }) => {
   await page.goto('./');
@@ -129,7 +18,7 @@ test('home gallery navigates and station cards respond equally', async ({ page }
   await expect(page).toHaveTitle('Bitter Water - Home');
   await expect(page.getByRole('heading', { name: 'Welcome to my digital garden' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Explore the Gallery' })).toBeVisible();
-  await waitForAnimations(page);
+  await settleAnimations(page);
 
   const region = page.getByRole('region', { name: 'Experiments downstream' });
   const stations = region.getByRole('link');
@@ -145,16 +34,16 @@ test('home gallery navigates and station cards respond equally', async ({ page }
   // The slot does not move, so the card lifting inside it is visible in these screenshots.
   const leftRest = await settleScreenshot(leftSlot);
   await left.hover();
-  await waitForAnimations(page);
+  await settleAnimations(page);
   const leftHoverCard = await settleScreenshot(left);
   const leftHover = await settleScreenshot(leftSlot);
   const leftCompare = await compareScreenshots(page, leftRest, leftHover);
 
   await page.mouse.move(0, 0);
-  await waitForAnimations(page);
+  await settleAnimations(page);
   const rightRest = await settleScreenshot(rightSlot);
   await right.hover();
-  await waitForAnimations(page);
+  await settleAnimations(page);
   const rightHover = await settleScreenshot(rightSlot);
   const rightCompare = await compareScreenshots(page, rightRest, rightHover);
 
@@ -162,12 +51,14 @@ test('home gallery navigates and station cards respond equally', async ({ page }
   // rotated card's antialiased pixels, so equal behaviour is not hidden by sampling noise.
   expect(leftCompare.diffRatio).toBeGreaterThan(0.001);
   expect(rightCompare.diffRatio).toBeGreaterThan(0.001);
-  expect(leftCompare.shift).toBeLessThan(0);
-  expect(rightCompare.shift).toBeLessThan(0);
-  expect(Math.abs(leftCompare.shift - rightCompare.shift)).toBeLessThanOrEqual(1);
+  expect(leftCompare.offset.y).toBeLessThan(0);
+  expect(rightCompare.offset.y).toBeLessThan(0);
+  expect(Math.abs(leftCompare.offset.y - rightCompare.offset.y)).toBeLessThanOrEqual(1);
+  expect(Math.abs(leftCompare.offset.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(rightCompare.offset.x)).toBeLessThanOrEqual(1);
   const devicePixelRatio = await page.evaluate(() => window.devicePixelRatio);
-  const leftLift = Math.abs(leftCompare.shift) / devicePixelRatio;
-  const rightLift = Math.abs(rightCompare.shift) / devicePixelRatio;
+  const leftLift = Math.abs(leftCompare.offset.y) / devicePixelRatio;
+  const rightLift = Math.abs(rightCompare.offset.y) / devicePixelRatio;
   expect(leftLift).toBeGreaterThan(1);
   expect(leftLift).toBeLessThan(5);
   expect(rightLift).toBeGreaterThan(1);
@@ -183,12 +74,12 @@ test('home gallery navigates and station cards respond equally', async ({ page }
   }
 
   await expect(left).toBeFocused();
-  await waitForAnimations(page);
+  await settleAnimations(page);
   const leftFocus = await settleScreenshot(left);
   const focusCompare = await compareScreenshots(page, leftFocus, leftHoverCard);
   // Antialiasing at the clipped edge can differ by a few pixels; the rendered card must match.
   expect(focusCompare.diffRatio).toBeLessThan(0.002);
-  expect(focusCompare.shift).toBe(0);
+  expect(focusCompare.offset).toEqual({ x: 0, y: 0 });
 
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -232,16 +123,16 @@ test('station cards keep a visible state without motion', async ({ page }) => {
   const station = region.getByRole('link').first();
   const slot = region.getByRole('listitem').first();
   await expect(station).toBeVisible();
-  await waitForAnimations(page);
+  await settleAnimations(page);
 
   const rest = await settleScreenshot(slot);
   await station.hover();
-  await waitForAnimations(page);
+  await settleAnimations(page);
   const hover = await settleScreenshot(slot);
   const compare = await compareScreenshots(page, rest, hover);
 
   // No movement or tilt change, but the card still shows its raised, inked state.
-  expect(compare.shift).toBe(0);
+  expect(compare.offset).toEqual({ x: 0, y: 0 });
   expect(compare.diffRatio).toBeGreaterThan(0.001);
 });
 
