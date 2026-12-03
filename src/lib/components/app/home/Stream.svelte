@@ -1,16 +1,6 @@
 <div class="stream" aria-hidden="true">
   <svg class="stream-flow" viewBox="0 0 100 1000" preserveAspectRatio="none">
     <defs>
-      <filter id="stream-wobble" filterUnits="userSpaceOnUse" x="-50" y="-20" width="200" height="1040">
-        <feTurbulence
-          type="fractalNoise"
-          baseFrequency="0.013"
-          numOctaves="2"
-          seed="4"
-          result="noise"
-        />
-        <feDisplacementMap in="SourceGraphic" in2="noise" scale="7" />
-      </filter>
       <linearGradient id="stream-tail" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0.88" stop-color="white" />
         <stop offset="1" stop-color="white" stop-opacity="0" />
@@ -26,7 +16,6 @@
         fill="none"
         stroke="var(--stream-wash)"
         stroke-linecap="round"
-        filter="url(#stream-wobble)"
       />
       <path
         class="stream-ink"
@@ -34,7 +23,15 @@
         fill="none"
         stroke="var(--stream-current)"
         stroke-linecap="round"
-        filter="url(#stream-wobble)"
+      />
+      <!-- A second offset ink stroke keeps the edge drawn rather than filtered. -->
+      <path
+        class="stream-ink stream-ink-bleed"
+        d="M50 0c26 70-30 130-16 200c24 66 40 134 32 200c-24 54-46 134-34 200c24 62 46 138 36 200c-22 62-42 132-22 200"
+        fill="none"
+        stroke="var(--stream-current)"
+        stroke-linecap="round"
+        transform="translate(1.1 0.4)"
       />
       <path
         class="stream-dash"
@@ -44,7 +41,6 @@
         pathLength="640"
         stroke-dasharray="4 10"
         stroke-linecap="round"
-        filter="url(#stream-wobble)"
       />
     </g>
   </svg>
@@ -92,6 +88,11 @@
   .stream-ink {
     stroke-width: 3px;
     vector-effect: non-scaling-stroke;
+  }
+
+  .stream-ink-bleed {
+    stroke-width: 2px;
+    opacity: 0.32;
   }
 
   .stream-dash {
