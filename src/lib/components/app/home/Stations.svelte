@@ -207,14 +207,14 @@
 
     .station::after,
     .station-slot.right .station::after {
-      right: calc(-1 * var(--space-10));
+      right: calc(-1 * var(--station-connector));
       left: auto;
-      width: var(--space-10);
+      width: var(--station-connector);
     }
 
     .station-slot .station {
       --station-tilt: -0.4deg;
-      --station-connector: var(--space-10);
+      --station-connector: calc(var(--stream-mobile-width) / 2 + var(--space-1));
     }
   }
 
