@@ -58,7 +58,7 @@
     padding: var(--space-5) 0 var(--space-12);
     --stream-clearance: 2.8rem;
     --stream-mobile-width: var(--space-12);
-    --stream-mobile-inset: var(--space-3);
+    --stream-mobile-inset: var(--space-0);
     --stream-mobile-gutter: calc(var(--stream-mobile-width) + var(--stream-mobile-inset));
   }
 
