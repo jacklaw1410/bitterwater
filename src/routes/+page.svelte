@@ -58,7 +58,8 @@
     padding: var(--space-5) 0 var(--space-12);
     --stream-clearance: 2.8rem;
     --stream-mobile-width: var(--space-12);
-    --stream-mobile-inset: var(--space-0);
+    /* Offset the stream's own transparent edge so the visible wash balances the copy gutter. */
+    --stream-mobile-inset: calc(-1 * var(--space-2));
     --stream-mobile-gutter: calc(var(--stream-mobile-width) + var(--stream-mobile-inset));
   }
 
