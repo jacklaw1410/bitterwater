@@ -136,6 +136,65 @@ test('station cards keep a visible state without motion', async ({ page }) => {
   expect(compare.diffRatio).toBeGreaterThan(0.001);
 });
 
+test('station connectors meet the stream at every breakpoint', async ({ page }) => {
+  const breakpoints = [
+    { width: 1280, height: 900 },
+    { width: 900, height: 900 },
+    { width: 390, height: 844 },
+    { width: 320, height: 700 },
+  ];
+
+  for (const breakpoint of breakpoints) {
+    await page.setViewportSize(breakpoint);
+    await page.goto('./');
+    await page.evaluate(() => document.fonts.ready);
+    await settleAnimations(page);
+
+    const connectors = await page.evaluate(() => {
+      const flow = document.querySelector<SVGSVGElement>('.stream-flow');
+      const ink = document.querySelector<SVGPathElement>('.stream-ink');
+      const wash = document.querySelector<SVGPathElement>('.stream-wash');
+      if (!flow || !ink || !wash) throw new Error('Stream is missing');
+
+      const flowBox = flow.getBoundingClientRect();
+      const washWidth = parseFloat(getComputedStyle(wash).strokeWidth);
+      const length = ink.getTotalLength();
+      const samples = Array.from({ length: 2001 }, (_, index) =>
+        ink.getPointAtLength((length * index) / 2000),
+      );
+
+      return [...document.querySelectorAll<HTMLAnchorElement>('#stations a.station')].map(
+        (station) => {
+          const box = station.getBoundingClientRect();
+          const after = getComputedStyle(station, '::after');
+          const right = parseFloat(after.right);
+          const left = parseFloat(after.left);
+          const tipX = right < 0 ? box.right + Math.abs(right) : box.left - Math.abs(left);
+          const pathY = ((box.top + box.height / 2 - flowBox.top) / flowBox.height) * 1000;
+          let nearest = samples[0] ?? { x: 50, y: 0 };
+
+          for (const sample of samples) {
+            if (Math.abs(sample.y - pathY) < Math.abs(nearest.y - pathY)) nearest = sample;
+          }
+
+          return {
+            label: station.getAttribute('aria-labelledby') ?? station.href,
+            gap: tipX - (flowBox.left + (nearest.x / 100) * flowBox.width),
+            washWidth,
+          };
+        },
+      );
+    });
+
+    for (const connector of connectors) {
+      expect(
+        Math.abs(connector.gap),
+        `${connector.label} misses the stream at ${breakpoint.width}px`,
+      ).toBeLessThanOrEqual(connector.washWidth / 2);
+    }
+  }
+});
+
 test('Home gallery page on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('./');
@@ -145,6 +204,14 @@ test('Home gallery page on mobile', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Welcome to my digital garden' })).toBeVisible();
 
   await expect(page).toHaveScreenshot('home-page-mobile.png', {
+    fullPage: true,
+    animations: 'disabled',
+  });
+
+  await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+  await expect(page.getByRole('button', { name: 'Switch to light theme' })).toBeVisible();
+
+  await expect(page).toHaveScreenshot('home-page-mobile-dark.png', {
     fullPage: true,
     animations: 'disabled',
   });

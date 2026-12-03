@@ -27,6 +27,9 @@
     left: var(--space-4);
     top: -100px;
     z-index: 100;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     padding: var(--space-2) var(--space-4);
     background: var(--surface-default);
     color: var(--text-primary);
