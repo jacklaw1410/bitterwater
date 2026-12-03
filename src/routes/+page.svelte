@@ -57,6 +57,10 @@
     margin: 0 auto;
     padding: var(--space-5) 0 var(--space-12);
     --stream-clearance: 2.8rem;
+    --stream-mobile-width: var(--space-12);
+    /* Offset the stream's own transparent edge so the visible wash balances the copy gutter. */
+    --stream-mobile-inset: calc(-1 * var(--space-2));
+    --stream-mobile-gutter: calc(var(--stream-mobile-width) + var(--stream-mobile-inset));
   }
 
   .hero {
@@ -114,13 +118,18 @@
   }
 
   @media (max-width: 900px) {
+    .stream-column {
+      padding-bottom: var(--space-10);
+    }
+
     .hero {
       grid-template-columns: minmax(0, 1fr);
       grid-template-areas:
         'copy'
         'actions';
-      gap: var(--space-6);
-      padding-left: 4.8rem;
+      gap: var(--space-4);
+      padding-right: var(--stream-mobile-gutter);
+      padding-bottom: var(--space-10);
     }
 
     :global(.hero-lead) {
@@ -130,6 +139,10 @@
     .hero-actions {
       justify-self: start;
       margin-top: 0;
+    }
+
+    .downstream {
+      padding-bottom: var(--space-10);
     }
   }
 
@@ -145,6 +158,13 @@
     .hero-actions :global(.ui-button--lg) {
       padding-inline: var(--space-4);
       font-size: var(--text-base);
+    }
+  }
+
+  @media (max-width: 360px) {
+    .hero-actions :global(.ui-button--lg) {
+      gap: var(--space-1);
+      padding-inline: var(--space-2);
     }
   }
 </style>

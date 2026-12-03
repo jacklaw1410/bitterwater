@@ -76,6 +76,7 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
+    min-height: 44px;
     color: var(--text-primary);
     text-decoration: none;
     font-size: var(--text-2xl);

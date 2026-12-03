@@ -12,14 +12,14 @@
     <g class="stream-spine" mask="url(#stream-tail-mask)">
       <path
         class="stream-wash"
-        d="M50 0c26 70-30 130-16 200c24 66 40 134 32 200c-24 54-46 134-34 200c24 62 46 138 36 200c-22 62-42 132-22 200"
+        d="M50 0c8 70-10 130-5 200c8 66 13 134 6 200c-8 54-13 134-6 200c8 62 13 138 6 200c-8 62-10 132-3 200"
         fill="none"
         stroke="var(--stream-wash)"
         stroke-linecap="round"
       />
       <path
         class="stream-ink"
-        d="M50 0c26 70-30 130-16 200c24 66 40 134 32 200c-24 54-46 134-34 200c24 62 46 138 36 200c-22 62-42 132-22 200"
+        d="M50 0c8 70-10 130-5 200c8 66 13 134 6 200c-8 54-13 134-6 200c8 62 13 138 6 200c-8 62-10 132-3 200"
         fill="none"
         stroke="var(--stream-current)"
         stroke-linecap="round"
@@ -27,7 +27,7 @@
       <!-- A second offset ink stroke keeps the edge drawn rather than filtered. -->
       <path
         class="stream-ink stream-ink-bleed"
-        d="M50 0c26 70-30 130-16 200c24 66 40 134 32 200c-24 54-46 134-34 200c24 62 46 138 36 200c-22 62-42 132-22 200"
+        d="M50 0c8 70-10 130-5 200c8 66 13 134 6 200c-8 54-13 134-6 200c8 62 13 138 6 200c-8 62-10 132-3 200"
         fill="none"
         stroke="var(--stream-current)"
         stroke-linecap="round"
@@ -35,7 +35,7 @@
       />
       <path
         class="stream-dash"
-        d="M50 0c26 70-30 130-16 200c24 66 40 134 32 200c-24 54-46 134-34 200c24 62 46 138 36 200c-22 62-42 132-22 200"
+        d="M50 0c8 70-10 130-5 200c8 66 13 134 6 200c-8 54-13 134-6 200c8 62 13 138 6 200c-8 62-10 132-3 200"
         fill="none"
         stroke="var(--stream-dash)"
         pathLength="640"
@@ -131,11 +131,12 @@
   @media (max-width: 900px) {
     .stream {
       --stream-wash-width: 1.9rem;
-      --stream-head-size: 4rem;
+      --stream-head-size: var(--stream-mobile-width);
 
-      left: 1.1rem;
+      left: auto;
+      right: var(--stream-mobile-inset);
       transform: none;
-      width: 3.6rem;
+      width: var(--stream-mobile-width);
     }
   }
 </style>

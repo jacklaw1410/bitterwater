@@ -86,6 +86,7 @@
     color: var(--text-primary);
     text-decoration: none;
     --station-tilt: -0.5deg;
+    --station-connector: calc(var(--space-12) + var(--space-3));
     rotate: var(--station-tilt);
     translate: 0 0;
     transition:
@@ -126,8 +127,8 @@
     content: '';
     position: absolute;
     top: 50%;
-    right: calc(-1 * var(--space-8));
-    width: var(--space-8);
+    right: calc(-1 * var(--station-connector));
+    width: var(--station-connector);
     height: 2px;
     background: var(--action-primary-bg);
     opacity: 0.55;
@@ -136,7 +137,7 @@
 
   .station-slot.right .station::after {
     right: auto;
-    left: calc(-1 * var(--space-8));
+    left: calc(-1 * var(--station-connector));
   }
 
   .station:hover,
@@ -192,23 +193,28 @@
   }
 
   @media (max-width: 900px) {
+    .stations {
+      gap: var(--space-10);
+    }
+
     .station-slot,
     .station-slot.right {
       width: auto;
-      margin: 0 0 0 4.8rem;
+      margin: 0 var(--stream-mobile-gutter) 0 0;
       padding-left: 0;
       padding-right: 0;
     }
 
     .station::after,
     .station-slot.right .station::after {
-      right: auto;
-      left: -3.7rem;
-      width: 3.7rem;
+      right: calc(-1 * var(--station-connector));
+      left: auto;
+      width: var(--station-connector);
     }
 
     .station-slot .station {
       --station-tilt: -0.4deg;
+      --station-connector: calc(var(--stream-mobile-width) / 2 + var(--space-1));
     }
   }
 
