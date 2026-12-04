@@ -110,3 +110,107 @@ test('Brownian Motion page', async ({ page }) => {
     canvasBeforeReset,
   );
 });
+
+test('Brownian Motion layout stays in one readable column', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('gallery/brownian-motion');
+  await page.waitForTimeout(1500);
+
+  await expect(page.locator('.lede')).toBeVisible();
+  expect(
+    await page.locator('.lede').evaluate((el) => {
+      const probe = document.createElement('span');
+      probe.style.width = '1ch';
+      probe.style.position = 'absolute';
+      document.body.append(probe);
+      const ch = probe.getBoundingClientRect().width;
+      probe.remove();
+      return parseFloat(getComputedStyle(el).maxWidth) <= ch * 68 + 1;
+    }),
+  ).toBe(true);
+
+  const sheet = page.locator('.experiment-sheet');
+  const [canvasBox, controlsBox, statsBox, sheetBox] = await Promise.all([
+    page.locator('canvas').boundingBox(),
+    page.locator('.controls').boundingBox(),
+    page.locator('.experiment-sheet .container').boundingBox(),
+    sheet.boundingBox(),
+  ]);
+  expect(sheetBox?.width).toBeLessThanOrEqual(800);
+  for (const box of [canvasBox, controlsBox, statsBox]) {
+    expect(box?.x).toBeCloseTo(controlsBox!.x, 0);
+  }
+
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.goto('gallery/brownian-motion');
+    await page.waitForTimeout(1500);
+
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+
+    const groups = ['Playback and canvas size', 'Motion sliders', 'Appearance'];
+    const rowBoxes = [];
+    for (const name of groups) {
+      const group = page.getByRole('group', { name });
+      await expect(group).toBeVisible();
+      rowBoxes.push((await group.boundingBox())!);
+    }
+    if (width === 390) {
+      expect((await page.locator('.controls').boundingBox())!.height).toBeLessThanOrEqual(160);
+      expect(new Set(rowBoxes.map((box) => Math.round(box.y))).size).toBe(3);
+    }
+
+    for (const label of await page.locator('.controls label').all()) {
+      expect((await label.innerText()).trim().length).toBeGreaterThan(0);
+    }
+    for (const target of await page.locator('.controls button, .controls input').all()) {
+      const box = (await target.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+
+    const codes = await page.locator('.experiment-sheet .container code').evaluateAll((elements) =>
+      elements.map((element) => ({
+        rects: element.getClientRects().length,
+        right: element.getBoundingClientRect().right,
+        tableRight: element.closest('table')!.getBoundingClientRect().right,
+      })),
+    );
+    for (const code of codes) {
+      expect(code.rects).toBe(1);
+      expect(code.right).toBeLessThanOrEqual(code.tableRight + 1);
+    }
+  }
+});
+
+test('Brownian Motion light and dark snapshots', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
+  await page.addInitScript(() => localStorage.removeItem('theme'));
+  await page.addInitScript(() => {
+    let seed = 42;
+    Math.random = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+    window.requestAnimationFrame = () => 0;
+    window.cancelAnimationFrame = () => {};
+  });
+
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto('gallery/brownian-motion');
+    await page.clock.runFor(1500);
+    await expect(
+      page.getByRole('button', {
+        name: scheme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme',
+      }),
+    ).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+
+    await expect(page).toHaveScreenshot(`brownian-motion-${scheme}.png`, {
+      fullPage: true,
+      animations: 'disabled',
+    });
+  }
+});

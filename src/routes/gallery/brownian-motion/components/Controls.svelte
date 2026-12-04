@@ -28,7 +28,7 @@
 </script>
 
 <div class="controls">
-  <div class="layer">
+  <div class="layer playback" role="group" aria-label="Playback and canvas size">
     <PlayPauseToggle bind:playing />
     <Button variant="secondary" size="sm" onclick={onreset}>Reset</Button>
     <label>
@@ -41,61 +41,173 @@
     </label>
   </div>
 
-  <div class="layer">
-    <label>
-      Particles: {particleCount}
-      <input
-        type="range"
-        bind:value={particleCount}
-        min={10}
-        max={500}
-        aria-label="Number of particles"
-      />
-    </label>
+  <div class="tuning">
+    <div class="layer sliders" role="group" aria-label="Motion sliders">
+      <label>
+        Particles: {particleCount}
+        <input
+          type="range"
+          bind:value={particleCount}
+          min={10}
+          max={500}
+          aria-label="Number of particles"
+        />
+      </label>
 
-    <label>
-      Speed: {speed.toFixed(1)}
-      <input
-        type="range"
-        bind:value={speed}
-        min={0.5}
-        max={10}
-        step={0.1}
-        aria-label="Particle speed"
-      />
-    </label>
+      <label>
+        Speed: {speed.toFixed(1)}
+        <input
+          type="range"
+          bind:value={speed}
+          min={0.5}
+          max={10}
+          step={0.1}
+          aria-label="Particle speed"
+        />
+      </label>
+    </div>
 
-    <label>
-      Size: {particleSize}
-      <input type="range" bind:value={particleSize} min={1} max={6} aria-label="Particle size" />
-    </label>
+    <div class="layer details" role="group" aria-label="Appearance">
+      <label>
+        Size: {particleSize}
+        <input type="range" bind:value={particleSize} min={1} max={6} aria-label="Particle size" />
+      </label>
 
-    <label>
-      Color:
-      <input type="color" bind:value={particleColor} aria-label="Particle color" />
-    </label>
+      <label>
+        Color:
+        <input type="color" bind:value={particleColor} aria-label="Particle color" />
+      </label>
 
-    <label>
-      Show Trails:
-      <input type="checkbox" bind:checked={showTrails} aria-label="Show trails" />
-    </label>
+      <label>
+        Trails:
+        <input type="checkbox" bind:checked={showTrails} aria-label="Show trails" />
+      </label>
+    </div>
   </div>
 </div>
 
 <style>
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4);
+    margin-bottom: 1rem;
+  }
+
+  .tuning {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+
   .layer {
     display: flex;
     align-items: center;
-    justify-content: flex-start;
-    gap: 0.5rem;
-    flex-shrink: 0;
+    gap: var(--space-2);
+    min-width: 0;
   }
 
-  .controls {
-    margin-bottom: 1rem;
+  .layer label {
     display: flex;
-    gap: 1rem;
     align-items: center;
-    flex-wrap: wrap;
+    gap: var(--space-1);
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  .layer label:has(input[type='range']) {
+    flex: 1 1 9rem;
+  }
+
+  .layer input[type='range'] {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .layer input,
+  .layer :global(.ui-button) {
+    box-sizing: border-box;
+  }
+
+  @media (max-width: 600px) {
+    .controls {
+      display: grid;
+      gap: 4px;
+    }
+
+    .tuning {
+      display: contents;
+    }
+
+    .layer {
+      width: 100%;
+      gap: 4px;
+      font-size: var(--text-sm);
+    }
+
+    .layer label {
+      min-height: 44px;
+    }
+
+    .layer label:has(input[type='range']) {
+      flex: 1 1 0;
+    }
+
+    .layer :global(.ui-button),
+    .layer input {
+      min-height: 44px;
+      margin: 0;
+    }
+
+    .layer :global(.ui-button) {
+      min-width: 44px;
+    }
+
+    .layer input[type='number'] {
+      width: 5rem;
+    }
+
+    .layer input[type='color'] {
+      width: 44px;
+      padding: 2px;
+    }
+
+    .layer input[type='checkbox'] {
+      flex: 0 0 auto;
+      width: 24px;
+      height: 24px;
+    }
+
+    .layer.playback label {
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 0;
+      line-height: var(--line-height-tight);
+    }
+  }
+
+  @media (max-width: 360px) {
+    .layer.playback {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .layer.playback input[type='number'] {
+      width: 100%;
+      min-width: 0;
+    }
+
+    .layer label:has(input[type='range']) {
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: center;
+      gap: 0;
+      line-height: var(--line-height-tight);
+    }
   }
 </style>

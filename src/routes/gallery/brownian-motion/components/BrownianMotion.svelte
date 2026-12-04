@@ -65,6 +65,8 @@
 <style>
   canvas {
     display: block;
+    max-width: 100%;
+    height: auto;
     border: 0;
     border-radius: 0;
     background: transparent;
