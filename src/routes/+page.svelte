@@ -56,7 +56,6 @@
     max-width: 62rem;
     margin: 0 auto;
     padding: var(--space-5) 0 var(--space-12);
-    --stream-clearance: 2.8rem;
     --stream-mobile-width: var(--space-12);
     /* Offset the stream's own transparent edge so the visible wash balances the copy gutter. */
     --stream-mobile-inset: calc(-1 * var(--space-2));
@@ -65,19 +64,15 @@
 
   .hero {
     position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas: 'copy actions';
-    column-gap: var(--space-8);
-    align-items: start;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
     padding: 0 0 var(--space-12);
   }
 
   .hero-copy {
-    grid-area: copy;
     position: relative;
     z-index: 1;
-    max-width: 40rem;
   }
 
   .hero-copy :global(.ui-typography--h1) {
@@ -86,20 +81,18 @@
   }
 
   :global(.hero-lead) {
-    max-width: calc(100% - var(--stream-clearance) - var(--space-4));
+    /* Keep the copy clear of the centred 9rem stream channel. */
+    max-width: calc(50% - 4.5rem - var(--space-4));
     margin-top: var(--space-5);
   }
 
   .hero-actions {
-    grid-area: actions;
     position: relative;
     z-index: 1;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-self: end;
     gap: var(--space-4) var(--space-6);
-    margin-top: var(--space-4);
   }
 
   .downstream {
@@ -123,22 +116,12 @@
     }
 
     .hero {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-areas:
-        'copy'
-        'actions';
-      gap: var(--space-4);
       padding-right: var(--stream-mobile-gutter);
       padding-bottom: var(--space-10);
     }
 
     :global(.hero-lead) {
       max-width: 42ch;
-    }
-
-    .hero-actions {
-      justify-self: start;
-      margin-top: 0;
     }
 
     .downstream {
