@@ -4,7 +4,7 @@
     label: string;
   }
 
-  const ACTIVATION_OFFSET = 16;
+  const ACTIVATION_OFFSET = 32;
   const BOTTOM_TOLERANCE = 2;
 
   let { stages }: { stages: Stage[] } = $props();
@@ -57,7 +57,7 @@
     display: flex;
     gap: var(--space-2);
     width: 100%;
-    min-height: calc(var(--space-12) + var(--space-2));
+    min-height: var(--space-12);
     box-sizing: border-box;
     margin-top: var(--space-4);
     padding: var(--space-1) var(--space-2);
@@ -67,12 +67,13 @@
   }
 
   .stage-rail a {
+    position: relative;
     display: inline-flex;
     flex: none;
     align-items: center;
     box-sizing: border-box;
-    min-height: 44px;
-    padding-inline: var(--space-3);
+    min-height: 2.5rem;
+    padding-inline: var(--space-2);
     border: var(--stroke-thin) solid transparent;
     border-radius: var(--radius-sm);
     color: var(--text-secondary);
@@ -92,6 +93,14 @@
     color: var(--text-primary);
   }
 
+  /* Keep a 44px touch target around the smaller visual button. */
+  .stage-rail a::before {
+    content: "";
+    position: absolute;
+    inset-block: -2px;
+    inset-inline: 0;
+  }
+
   .stage-rail a:focus-visible {
     outline: var(--stroke) solid var(--text-primary);
     outline-offset: 2px;
@@ -101,7 +110,7 @@
     .stage-rail {
       gap: var(--space-1);
       padding: var(--space-0) var(--space-2);
-      min-height: calc(var(--space-10) + var(--space-2));
+      min-height: calc(var(--space-10) + var(--space-1));
     }
 
     .stage-rail a {

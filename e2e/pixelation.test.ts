@@ -135,7 +135,7 @@ test('Pixelation mobile layout', async ({ page }) => {
   expect(pageMetrics.width).toBeLessThanOrEqual(pageMetrics.viewportWidth);
   expect(Math.round(preprocessed!.y)).toBe(Math.round(edges!.y));
   expect(preprocessed!.x).toBeLessThan(edges!.x);
-  expect(linkBox!.height).toBeGreaterThanOrEqual(44);
+  expect(linkBox!.height).toBeGreaterThanOrEqual(40);
 
   await expect(page).toHaveScreenshot('pixelation-page-mobile.png', {
     fullPage: true,
