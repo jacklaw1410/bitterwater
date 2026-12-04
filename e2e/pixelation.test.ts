@@ -78,4 +78,82 @@ test('Pixelation page', async ({ page }) => {
     maxDiffPixelRatio: 0.01,
     timeout: 30_000,
   });
+
+  const rail = page.getByRole('navigation', { name: 'Pixelation stages' });
+  await expect(rail.getByRole('link')).toHaveCount(4);
+
+  await page.evaluate(() => window.scrollTo(0, 1000));
+  await expect
+    .poll(() => rail.evaluate((element) => Math.round(element.getBoundingClientRect().top)))
+    .toBe(0);
+
+  await rail.getByRole('link', { name: 'Result', exact: true }).click();
+  await expect(rail.getByRole('link', { name: 'Result', exact: true })).toHaveAttribute(
+    'aria-current',
+    'location',
+  );
+
+  const heading = page.getByRole('heading', { name: 'Result Stage' });
+  const [headingBox, railBox] = await Promise.all([heading.boundingBox(), rail.boundingBox()]);
+  expect(headingBox!.y).toBeGreaterThanOrEqual(railBox!.y + railBox!.height);
+});
+
+test('Pixelation dark theme', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('gallery/pixelation');
+  await page.evaluate(() => document.fonts.ready);
+  await page.getByText('Processing image...').waitFor({ state: 'hidden', timeout: TIMEOUT });
+
+  await expect(page).toHaveScreenshot('pixelation-page-dark.png', {
+    fullPage: true,
+    maxDiffPixelRatio: 0.01,
+    timeout: 30_000,
+  });
+});
+
+test('Pixelation mobile layout', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('gallery/pixelation');
+  await page.evaluate(() => document.fonts.ready);
+  await page.getByText('Processing image...').waitFor({ state: 'hidden', timeout: TIMEOUT });
+
+  const rail = page.getByRole('navigation', { name: 'Pixelation stages' });
+  await expect(rail).toBeVisible();
+
+  const pageMetrics = await page.evaluate(() => ({
+    height: document.documentElement.scrollHeight,
+    width: document.documentElement.scrollWidth,
+    viewportWidth: document.documentElement.clientWidth,
+  }));
+  const [preprocessed, edges] = await Promise.all([
+    page.getByLabel('Preprocessed Phase').boundingBox(),
+    page.getByLabel('Edges Phase').boundingBox(),
+  ]);
+  const linkBox = await rail.getByRole('link').first().boundingBox();
+
+  expect(pageMetrics.height).toBeLessThanOrEqual(2400);
+  expect(pageMetrics.width).toBeLessThanOrEqual(pageMetrics.viewportWidth);
+  expect(Math.round(preprocessed!.y)).toBe(Math.round(edges!.y));
+  expect(preprocessed!.x).toBeLessThan(edges!.x);
+  expect(linkBox!.height).toBeGreaterThanOrEqual(32);
+
+  await expect(page).toHaveScreenshot('pixelation-page-mobile.png', {
+    fullPage: true,
+    maxDiffPixelRatio: 0.01,
+    timeout: 30_000,
+  });
+
+  await page.setViewportSize({ width: 320, height: 800 });
+
+  const narrow = await page.evaluate(() => ({
+    width: document.documentElement.scrollWidth,
+    viewportWidth: document.documentElement.clientWidth,
+  }));
+  const narrowRail = await rail.evaluate((element) => ({
+    width: element.clientWidth,
+    scrollWidth: element.scrollWidth,
+  }));
+
+  expect(narrow.width).toBeLessThanOrEqual(narrow.viewportWidth);
+  expect(narrowRail.scrollWidth).toBeGreaterThan(narrowRail.width);
 });

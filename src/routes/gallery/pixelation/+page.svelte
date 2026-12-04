@@ -9,6 +9,7 @@
   import Phase from "./Phase.svelte";
   import PhaseGroup from "./PhaseGroup.svelte";
   import Stage from "./Stage.svelte";
+  import StageRail from "./StageRail.svelte";
 
   // Lazy load the massive OpenCV module
   const  { getOpenCv, loadFileAsDataURL, pixelate }  = await import("./utils");
@@ -33,6 +34,13 @@
   let img: HTMLImageElement;
   let input: HTMLInputElement;
   /* oxlint-enable no-unassigned-vars */
+
+  const stages = [
+    { id: "input-stage", label: "Input" },
+    { id: "edge-detection-stage", label: "Edge Detection" },
+    { id: "mesh-analysis-stage", label: "Mesh Analysis" },
+    { id: "result-stage", label: "Result" },
+  ];
 
   const initialFileName = "pikachu.png";
   let files = $state<FileList | undefined>(undefined);
@@ -140,12 +148,14 @@
   Transform any image into pixel art, no matter the resolution. Inspired by <a href="https://github.com/KennethJAllen/proper-pixel-art" target="_blank">proper-pixel-art</a>.
 </p>
 
+<StageRail {stages} />
+
 <LoadingOverlay message="Processing image..." loading={loading}/>
 
 <div class={['pipeline', 'experiment-sheet', loading ? 'loading' : '']}>
   <Tape side="left" />
   <Tape side="right" rotate={2.5} />
-  <Stage badge={0} heading="Input Stage" description="Original image to be pixelated">
+  <Stage id="input-stage" badge={0} heading="Input Stage" description="Original image to be pixelated">
     <div class="controls-row">
       <div class="controls">
         <Button size="sm" onclick={() => input.click()}>Upload</Button>
@@ -176,7 +186,7 @@
 
   <FlowArrow />
 
-  <Stage badge={1} heading="Edge Detection Stage" description="Preprocessing and edge detection">
+  <Stage id="edge-detection-stage" badge={1} heading="Edge Detection Stage" description="Preprocessing and edge detection">
     <PhaseGroup>
       <Phase label="Preprocessed">
         <canvas bind:this={canvas1}></canvas>
@@ -192,7 +202,7 @@
 
   <FlowArrow />
 
-  <Stage badge={2} heading="Mesh Analysis Stage" description="Line detection and homogenization">
+  <Stage id="mesh-analysis-stage" badge={2} heading="Mesh Analysis Stage" description="Line detection and homogenization">
     <PhaseGroup>
       <Phase label="Mesh Applied">
         <canvas bind:this={canvas4}></canvas>
@@ -205,7 +215,7 @@
 
   <FlowArrow />
 
-  <Stage badge={3} heading="Result Stage" description="Downsampling to form the final pixel art">
+  <Stage id="result-stage" badge={3} heading="Result Stage" description="Downsampling to form the final pixel art">
     <PhaseGroup>
       <Phase label="Downsampled">
         <canvas bind:this={canvas6}></canvas>
@@ -227,15 +237,15 @@
     margin-top: var(--space-4);
     margin-bottom: var(--space-8);
     width: 100%;
+    box-sizing: border-box;
+  }
+
+  .pipeline :global(.stage) {
+    scroll-margin-top: calc(var(--space-16) + var(--space-2));
   }
 
   .pipeline.loading {
     display: none;
-  }
-
-  .pipeline :global(.stage + .flow-arrow + .stage) {
-    border-top: 1px dashed var(--border-default);
-    padding-top: var(--space-5);
   }
 
   .controls-row {
@@ -256,5 +266,11 @@
     font-size: var(--text-xs);
     color: var(--text-secondary);
     margin: 0;
+  }
+
+  @media (max-width: 640px) {
+    .pipeline {
+      padding: var(--space-3);
+    }
   }
 </style>
