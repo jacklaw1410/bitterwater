@@ -13,7 +13,7 @@
 <a class="skip-link" href="#main">Skip to content</a>
 <RouteLoading />
 <Header />
-<main id="main" class="container">
+<main id="main" class="container" tabindex="-1">
   {#key page.url.pathname}
     <div class="fly-in">
       {@render children()}

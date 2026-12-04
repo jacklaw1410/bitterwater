@@ -33,7 +33,7 @@
   --ink-900: #0b1a2c;
   --ink-800: #10233d;
   --ink-600: #2c4059;
-  --ink-500: #55657c;
+  --ink-500: #54647a;
   --ink-400: #7a889c;
   --ink-300: #a8b2c1;
   --ink-200: #c9d0da;
@@ -266,8 +266,8 @@ body {
   background-color: var(--surface-page);
   background-image:
     radial-gradient(circle at 12px 12px, var(--rule-color) 0 1px, transparent 1.6px),
-    repeating-linear-gradient(0deg, transparent 0 31px, var(--rule-color) 31px 32px);
-  background-size: 24px 24px, auto;
+    linear-gradient(0deg, transparent 0 31px, var(--rule-color) 31px 32px);
+  background-size: 24px 24px, 24px 32px;
   color: var(--text-primary);
   min-height: 100vh;
   caret-color: var(--action-primary-bg);

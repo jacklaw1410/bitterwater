@@ -67,7 +67,9 @@
   });
 </script>
 
-<canvas bind:this={canvas} width={size} height={size} data-thumbnail-target></canvas>
+<canvas bind:this={canvas} width={size} height={size} data-thumbnail-target>
+  Monte Carlo simulation plotting random darts to estimate the value of pi.
+</canvas>
 
 <style>
   canvas {
