@@ -26,7 +26,19 @@
         href={resolve(feature.href)}
         aria-labelledby={`station-title-${feature.slug}`}
       >
-        <InkFrame radius={index % 2 === 1 ? 16 : 14} seed={index + 3} />
+        <div class="station-surface">
+          <InkFrame radius={index % 2 === 1 ? 16 : 14} seed={index + 3} />
+          <img
+            class="station-thumb"
+            src={feature.metadata.thumbnail}
+            alt={`${feature.metadata.title} preview`}
+            width="104"
+            height="78"
+            loading="lazy"
+          />
+          <h3 id={`station-title-${feature.slug}`}>{feature.metadata.title}</h3>
+          <p>{feature.metadata.description}</p>
+        </div>
         <Tape
           side={index % 2 === 1 ? 'right' : 'left'}
           inset="1.4rem"
@@ -35,16 +47,6 @@
           top="-11px"
           tone="marker"
         />
-        <img
-          class="station-thumb"
-          src={feature.metadata.thumbnail}
-          alt={`${feature.metadata.title} preview`}
-          width="104"
-          height="78"
-          loading="lazy"
-        />
-        <h3 id={`station-title-${feature.slug}`}>{feature.metadata.title}</h3>
-        <p>{feature.metadata.description}</p>
       </a>
     </li>
   {/each}
@@ -84,30 +86,42 @@
   .station {
     position: relative;
     display: block;
+    perspective: 50rem;
+    perspective-origin: var(--station-anchor);
+    color: var(--text-primary);
+    text-decoration: none;
+    --station-tilt: -0.5deg;
+    --station-anchor: 3.7rem 0;
+    --station-connector: calc(var(--space-12) + var(--space-3));
+    rotate: var(--station-tilt);
+  }
+
+  .station-surface {
+    position: relative;
+    display: block;
     padding: var(--space-4) var(--space-5) var(--space-4);
     background: var(--surface-default);
     border: var(--stroke) solid transparent;
     border-radius: var(--sketch-radius);
     box-shadow: var(--shadow-sm);
-    color: var(--text-primary);
-    text-decoration: none;
-    --station-tilt: -0.5deg;
-    --station-connector: calc(var(--space-12) + var(--space-3));
-    rotate: var(--station-tilt);
-    translate: 0 0;
+    transform-origin: var(--station-anchor);
+    transform: rotateX(0deg);
     transition:
-      translate var(--duration-normal) var(--ease-out-bounce),
-      rotate var(--duration-normal) var(--ease-out-bounce),
+      transform 170ms var(--ease-in-out),
       box-shadow var(--duration-normal) var(--ease-in-out),
       background-color var(--duration-fast) var(--ease-in-out);
   }
 
   .station-slot.right .station {
-    border-radius: var(--sketch-radius-alt);
     --station-tilt: 0.6deg;
+    --station-anchor: calc(100% - 3.7rem) 0;
   }
 
-  .station.has-thumb {
+  .station-slot.right .station-surface {
+    border-radius: var(--sketch-radius-alt);
+  }
+
+  .station.has-thumb .station-surface {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 6.5rem;
     grid-template-areas:
@@ -149,10 +163,17 @@
   .station:hover,
   .station:focus-visible {
     --ink-frame-color: var(--border-strong);
-    translate: 0 -3px;
-    rotate: 0deg;
+  }
+
+  .station:hover .station-surface,
+  .station:focus-visible .station-surface {
     background: var(--surface-raised);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--shadow-lg);
+    transform: rotateX(14deg);
+    transition:
+      transform 300ms var(--ease-ink),
+      box-shadow var(--duration-normal) var(--ease-in-out),
+      background-color var(--duration-fast) var(--ease-in-out);
   }
 
   .station h3 {
@@ -185,16 +206,15 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .station {
+    .station-surface {
       transition:
         box-shadow var(--duration-normal) var(--ease-in-out),
         background-color var(--duration-fast) var(--ease-in-out);
     }
 
-    .station:hover,
-    .station:focus-visible {
-      translate: 0 0;
-      rotate: var(--station-tilt);
+    .station:hover .station-surface,
+    .station:focus-visible .station-surface {
+      transform: none;
     }
   }
 
@@ -225,11 +245,11 @@
   }
 
   @media (max-width: 560px) {
-    .station {
+    .station-surface {
       padding: var(--space-3) var(--space-4);
     }
 
-    .station.has-thumb {
+    .station.has-thumb .station-surface {
       --station-thumb-size: 5rem;
       grid-template-columns: minmax(0, 1fr) var(--station-thumb-size);
       column-gap: var(--space-3);
