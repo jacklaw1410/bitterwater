@@ -7,8 +7,6 @@ test('navigation header', async ({ page }) => {
   await expect(page).toHaveTitle('Bitter Water - Home');
   await expect(page.getByRole('link', { name: 'Bitter Water, home', exact: true })).toBeVisible();
 
-  // The server renders the light-theme toggle; the dark label appears once the client bundle has
-  // applied the preferred colour scheme. Waiting for it proves the page is interactive.
   const toggle = page.getByRole('button', { name: 'Switch to light theme' });
   await expect(toggle).toBeVisible({ timeout: 15_000 });
   const dark = await page.screenshot({ fullPage: true, animations: 'disabled' });
