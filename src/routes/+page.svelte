@@ -56,7 +56,6 @@
     max-width: 62rem;
     margin: 0 auto;
     padding: var(--space-5) 0 var(--space-12);
-    --stream-clearance: 2.8rem;
     --stream-mobile-width: var(--space-12);
     /* Offset the stream's own transparent edge so the visible wash balances the copy gutter. */
     --stream-mobile-inset: calc(-1 * var(--space-2));
@@ -74,7 +73,6 @@
   .hero-copy {
     position: relative;
     z-index: 1;
-    max-width: 40rem;
   }
 
   .hero-copy :global(.ui-typography--h1) {
@@ -83,7 +81,8 @@
   }
 
   :global(.hero-lead) {
-    max-width: calc(100% - var(--stream-clearance) - var(--space-4));
+    /* Keep the copy clear of the centred 9rem stream channel. */
+    max-width: calc(50% - 4.5rem - var(--space-4));
     margin-top: var(--space-5);
   }
 
