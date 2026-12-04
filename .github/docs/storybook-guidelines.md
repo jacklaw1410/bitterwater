@@ -11,11 +11,11 @@ Develop, test components in isolation. Living documentation of component library
 
 ## Story Structure
 
-`@storybook/addon-svelte-csf` enables native Svelte syntax:
+`@storybook/sveltekit` enables native Svelte syntax:
 
 ```svelte
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import MyComponent from './MyComponent.svelte';
 
   const { Story } = defineMeta({
@@ -48,7 +48,7 @@ Develop, test components in isolation. Living documentation of component library
 
 ```svelte
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import type { ComponentProps } from 'svelte';
   import MyComponent from './MyComponent.svelte';
 

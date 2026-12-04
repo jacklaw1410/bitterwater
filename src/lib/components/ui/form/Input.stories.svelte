@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import type { PlayFunction } from 'storybook/internal/types';
   import { expect, userEvent, within } from 'storybook/test';
   import Input from './Input.svelte';

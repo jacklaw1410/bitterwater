@@ -1,6 +1,6 @@
 <!-- src/lib/components/PlayPauseToggle.stories.svelte -->
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import PlayPauseToggle from './PlayPauseToggle.svelte';
   import { expect, fn, within } from 'storybook/test';
 
