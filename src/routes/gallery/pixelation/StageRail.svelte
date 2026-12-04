@@ -57,7 +57,7 @@
     display: flex;
     gap: var(--space-2);
     width: 100%;
-    min-height: var(--space-12);
+    min-height: var(--space-10);
     box-sizing: border-box;
     margin-top: var(--space-4);
     padding: var(--space-1) var(--space-2);
@@ -72,13 +72,13 @@
     flex: none;
     align-items: center;
     box-sizing: border-box;
-    min-height: 2.5rem;
-    padding-inline: var(--space-2);
+    min-height: 2rem;
+    padding-inline: var(--space-1);
     border: var(--stroke-thin) solid transparent;
     border-radius: var(--radius-sm);
     color: var(--text-secondary);
     font-family: var(--font-mono);
-    font-size: var(--text-sm);
+    font-size: var(--text-xs);
     text-decoration: none;
     white-space: nowrap;
     transition:
@@ -97,7 +97,7 @@
   .stage-rail a::before {
     content: "";
     position: absolute;
-    inset-block: -2px;
+    inset-block: -6px;
     inset-inline: 0;
   }
 
@@ -110,12 +110,7 @@
     .stage-rail {
       gap: var(--space-1);
       padding: var(--space-0) var(--space-2);
-      min-height: calc(var(--space-10) + var(--space-1));
-    }
-
-    .stage-rail a {
-      padding-inline: var(--space-1);
-      font-size: var(--text-xs);
+      min-height: calc(var(--space-8) + var(--space-1));
     }
   }
 </style>
