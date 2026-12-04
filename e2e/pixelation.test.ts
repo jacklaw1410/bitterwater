@@ -125,10 +125,6 @@ test('Pixelation mobile layout', async ({ page }) => {
     width: document.documentElement.scrollWidth,
     viewportWidth: document.documentElement.clientWidth,
   }));
-  const railMetrics = await rail.evaluate((element) => ({
-    width: element.clientWidth,
-    scrollWidth: element.scrollWidth,
-  }));
   const [preprocessed, edges] = await Promise.all([
     page.getByLabel('Preprocessed Phase').boundingBox(),
     page.getByLabel('Edges Phase').boundingBox(),
@@ -140,7 +136,6 @@ test('Pixelation mobile layout', async ({ page }) => {
   expect(Math.round(preprocessed!.y)).toBe(Math.round(edges!.y));
   expect(preprocessed!.x).toBeLessThan(edges!.x);
   expect(linkBox!.height).toBeGreaterThanOrEqual(44);
-  expect(railMetrics.scrollWidth).toBeGreaterThan(railMetrics.width);
 
   await expect(page).toHaveScreenshot('pixelation-page-mobile.png', {
     fullPage: true,

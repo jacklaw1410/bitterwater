@@ -248,11 +248,6 @@
     display: none;
   }
 
-  .pipeline :global(.stage + .flow-arrow + .stage) {
-    border-top: 1px dashed var(--border-default);
-    padding-top: var(--space-5);
-  }
-
   .controls-row {
     display: flex;
     align-items: center;

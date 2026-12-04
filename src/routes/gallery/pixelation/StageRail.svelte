@@ -57,10 +57,10 @@
     display: flex;
     gap: var(--space-2);
     width: 100%;
-    min-height: var(--space-16);
+    min-height: calc(var(--space-12) + var(--space-2));
     box-sizing: border-box;
     margin-top: var(--space-4);
-    padding: var(--space-2);
+    padding: var(--space-1) var(--space-2);
     overflow-x: auto;
     background: var(--surface-default);
     border-block: var(--stroke-thin) solid var(--border-default);
@@ -100,12 +100,12 @@
   @media (max-width: 640px) {
     .stage-rail {
       gap: var(--space-1);
-      padding: var(--space-1) var(--space-2);
-      min-height: calc(var(--space-12) + var(--space-2));
+      padding: var(--space-0) var(--space-2);
+      min-height: calc(var(--space-10) + var(--space-2));
     }
 
     .stage-rail a {
-      padding-inline: var(--space-2);
+      padding-inline: var(--space-1);
       font-size: var(--text-xs);
     }
   }
