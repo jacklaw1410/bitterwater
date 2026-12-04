@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { pauseSVGAnimations } from './utils';
+import { freezeSVGAt } from './utils';
 
 test.describe('Blob Morphing page', () => {
   test('Animation sequences', async ({ page }) => {
@@ -10,21 +10,15 @@ test.describe('Blob Morphing page', () => {
     await expect(page).toHaveTitle('Bitter Water - Blob Morphing');
 
     const blob = page.getByRole('img', { name: 'Animated blob morphing' });
-    await pauseSVGAnimations(blob);
     await expect(blob).toBeVisible();
 
     const blobList = page.getByRole('list', { name: 'Blobs used in animation' });
     await expect(blobList).toBeVisible();
     await expect(blobList.getByRole('listitem')).toHaveCount(5);
 
-    const sheet = page.locator('.experiment-sheet');
+    const sheet = page.getByRole('group', { name: 'Experiment' });
     for (let ix = 1; ix <= 6; ix++) {
-      await blob.evaluate(
-        (svg, seconds) => {
-          (svg as SVGSVGElement).setCurrentTime(seconds);
-        },
-        0.25 + (ix - 1) * 1,
-      );
+      await freezeSVGAt(blob, 0.25 + (ix - 1) * 1);
 
       await expect(sheet).toHaveScreenshot(`blob-morphing-sheet-${ix}.png`, {
         maxDiffPixelRatio: 0.01,

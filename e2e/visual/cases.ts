@@ -1,11 +1,16 @@
 import type { Page } from '@playwright/test';
 
-import { waitForAnimationEnd } from '../utils';
+import { freezeSVGAt, waitForAnimationEnd } from '../utils';
 import type { VisualCase } from './fixture';
 
-const pauseClock = async (page: Page) => {
+const withPausedClock = async (page: Page, run: () => Promise<void>) => {
   const now = await page.evaluate(() => Date.now());
   await page.clock.pauseAt(new Date(Math.ceil((now + 5_000) / 1_000) * 1_000));
+  try {
+    await run();
+  } finally {
+    await page.clock.resume();
+  }
 };
 
 /** Every visual page state, captured once per project mode. */
@@ -28,29 +33,27 @@ export const cases: readonly VisualCase[] = [
     name: 'pi-estimation',
     route: 'gallery/pi-estimation',
     preset: 'deterministic',
-    ready: async (page) => {
-      await pauseClock(page);
-      await page.getByRole('button', { name: 'Play' }).click();
-      await page.clock.runFor(1_000);
-      await page.getByRole('button', { name: 'Pause' }).click();
-      await page.clock.resume();
-    },
+    ready: (page) =>
+      withPausedClock(page, async () => {
+        await page.getByRole('button', { name: 'Play' }).click();
+        await page.clock.runFor(1_000);
+        await page.getByRole('button', { name: 'Pause' }).click();
+      }),
   },
   {
     name: 'brownian-motion',
     route: 'gallery/brownian-motion',
     preset: 'deterministic',
-    ready: async (page) => {
-      await pauseClock(page);
-      await page.getByRole('button', { name: 'Pause' }).click();
-      const particles = page.getByLabel('Number of particles');
-      await particles.fill('0');
-      await particles.fill('100');
-      await page.getByRole('button', { name: 'Play' }).click();
-      await page.clock.runFor(1_000);
-      await page.getByRole('button', { name: 'Pause' }).click();
-      await page.clock.resume();
-    },
+    ready: (page) =>
+      withPausedClock(page, async () => {
+        await page.getByRole('button', { name: 'Pause' }).click();
+        const particles = page.getByLabel('Number of particles');
+        await particles.fill('0');
+        await particles.fill('100');
+        await page.getByRole('button', { name: 'Play' }).click();
+        await page.clock.runFor(1_000);
+        await page.getByRole('button', { name: 'Pause' }).click();
+      }),
   },
   {
     name: 'cover-flow',
@@ -64,11 +67,7 @@ export const cases: readonly VisualCase[] = [
     name: 'blob-morphing',
     route: 'gallery/blob-morphing',
     ready: async (page) => {
-      await page.getByRole('img', { name: 'Animated blob morphing' }).evaluate((svg) => {
-        const element = svg as SVGSVGElement;
-        element.pauseAnimations();
-        element.setCurrentTime(1.5);
-      });
+      await freezeSVGAt(page.getByRole('img', { name: 'Animated blob morphing' }), 1.5);
     },
   },
   {

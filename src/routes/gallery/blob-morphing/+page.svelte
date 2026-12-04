@@ -67,7 +67,7 @@
   to the path of the SVG.
 </p>
 
-<div class="experiment-sheet">
+<div class="experiment-sheet" role="group" aria-label="Experiment">
   <Tape side="left" />
   <Tape side="right" rotate={2.5} />
   <PlayPauseToggle bind:playing {onplay} {onpause} />

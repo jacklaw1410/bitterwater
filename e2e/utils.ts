@@ -16,16 +16,18 @@ export const waitForAnimationEnd = async (locator: Locator) => {
   );
 };
 
-export const pauseSVGAnimations = async (locator: Locator) => {
-  return locator.evaluate((element) => {
-    (element as SVGSVGElement).pauseAnimations();
-  });
-};
-
 export const unpauseSVGAnimations = async (locator: Locator) => {
   return locator.evaluate((element) => {
     (element as SVGSVGElement).unpauseAnimations();
   });
+};
+
+export const freezeSVGAt = async (locator: Locator, seconds: number) => {
+  return locator.evaluate((element, time) => {
+    const svg = element as SVGSVGElement;
+    svg.pauseAnimations();
+    svg.setCurrentTime(time);
+  }, seconds);
 };
 
 interface WaitForAnimationsOptions {
