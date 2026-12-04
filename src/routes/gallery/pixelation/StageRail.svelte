@@ -4,15 +4,25 @@
     label: string;
   }
 
+  const ACTIVATION_OFFSET = 16;
+  const BOTTOM_TOLERANCE = 2;
+
   let { stages }: { stages: Stage[] } = $props();
 
   let active = $state<string>();
   let rail: HTMLElement | undefined = $state();
 
   $effect(() => {
+    if (!rail) return;
+    const height = rail.getBoundingClientRect().height;
+    document.documentElement.style.setProperty("--stage-rail-height", `${height}px`);
+    return () => document.documentElement.style.removeProperty("--stage-rail-height");
+  });
+
+  $effect(() => {
     const update = () => {
       if (!rail) return;
-      const line = rail.getBoundingClientRect().bottom + 16;
+      const line = rail.getBoundingClientRect().bottom + ACTIVATION_OFFSET;
       let current = stages[0].id;
 
       for (const stage of stages) {
@@ -22,10 +32,12 @@
         }
       }
 
+      const scrollable =
+        document.documentElement.scrollHeight > window.innerHeight + BOTTOM_TOLERANCE;
       const atBottom =
         window.scrollY + window.innerHeight >=
-        document.documentElement.scrollHeight - 2;
-      active = atBottom ? stages[stages.length - 1].id : current;
+        document.documentElement.scrollHeight - BOTTOM_TOLERANCE;
+      active = scrollable && atBottom ? stages[stages.length - 1].id : current;
     };
 
     update();
@@ -45,7 +57,6 @@
       href={`#${stage.id}`}
       class:active={active === stage.id}
       aria-current={active === stage.id ? "location" : undefined}
-      onclick={() => (active = stage.id)}
     >
       {stage.label}
     </a>
@@ -81,13 +92,16 @@
     font-size: var(--text-sm);
     text-decoration: none;
     white-space: nowrap;
+    transition:
+      background-color 160ms ease,
+      border-color 160ms ease,
+      color 160ms ease;
   }
 
   .stage-rail a.active {
     background: var(--brand-100);
     border-color: var(--border-default);
     color: var(--text-primary);
-    font-weight: var(--font-medium);
   }
 
   .stage-rail a:focus-visible {

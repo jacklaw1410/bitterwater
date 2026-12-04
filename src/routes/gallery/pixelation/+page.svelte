@@ -241,7 +241,7 @@
   }
 
   .pipeline :global(.stage) {
-    scroll-margin-top: calc(var(--space-12) + var(--space-5));
+    scroll-margin-top: calc(var(--stage-rail-height, 4rem) + var(--space-2));
   }
 
   .pipeline.loading {

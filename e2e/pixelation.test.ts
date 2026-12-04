@@ -93,11 +93,9 @@ test('Pixelation page', async ({ page }) => {
     'location',
   );
 
-  const landing = await page.evaluate(() => ({
-    headingTop: document.querySelector('#result-stage h2')!.getBoundingClientRect().top,
-    railBottom: document.querySelector('.stage-rail')!.getBoundingClientRect().bottom,
-  }));
-  expect(landing.headingTop).toBeGreaterThanOrEqual(landing.railBottom);
+  const heading = page.getByRole('heading', { name: 'Result Stage' });
+  const [headingBox, railBox] = await Promise.all([heading.boundingBox(), rail.boundingBox()]);
+  expect(headingBox!.y).toBeGreaterThanOrEqual(railBox!.y + railBox!.height);
 });
 
 test('Pixelation dark theme', async ({ page }) => {
@@ -122,25 +120,27 @@ test('Pixelation mobile layout', async ({ page }) => {
   const rail = page.getByRole('navigation', { name: 'Pixelation stages' });
   await expect(rail).toBeVisible();
 
-  const metrics = await page.evaluate(() => {
-    const nav = document.querySelector('.stage-rail')!;
-    const group = document.querySelector('.phase-group')!;
-    return {
-      documentHeight: document.documentElement.scrollHeight,
-      documentWidth: document.documentElement.scrollWidth,
-      viewportWidth: document.documentElement.clientWidth,
-      columns: getComputedStyle(group).gridTemplateColumns.split(' ').length,
-      linkHeight: nav.querySelector('a')!.getBoundingClientRect().height,
-      railWidth: nav.clientWidth,
-      railScrollWidth: nav.scrollWidth,
-    };
-  });
+  const pageMetrics = await page.evaluate(() => ({
+    height: document.documentElement.scrollHeight,
+    width: document.documentElement.scrollWidth,
+    viewportWidth: document.documentElement.clientWidth,
+  }));
+  const railMetrics = await rail.evaluate((element) => ({
+    width: element.clientWidth,
+    scrollWidth: element.scrollWidth,
+  }));
+  const [preprocessed, edges] = await Promise.all([
+    page.getByLabel('Preprocessed Phase').boundingBox(),
+    page.getByLabel('Edges Phase').boundingBox(),
+  ]);
+  const linkBox = await rail.getByRole('link').first().boundingBox();
 
-  expect(metrics.documentHeight).toBeLessThanOrEqual(2400);
-  expect(metrics.documentWidth).toBeLessThanOrEqual(metrics.viewportWidth);
-  expect(metrics.columns).toBe(2);
-  expect(metrics.linkHeight).toBeGreaterThanOrEqual(44);
-  expect(metrics.railScrollWidth).toBeGreaterThan(metrics.railWidth);
+  expect(pageMetrics.height).toBeLessThanOrEqual(2400);
+  expect(pageMetrics.width).toBeLessThanOrEqual(pageMetrics.viewportWidth);
+  expect(Math.round(preprocessed!.y)).toBe(Math.round(edges!.y));
+  expect(preprocessed!.x).toBeLessThan(edges!.x);
+  expect(linkBox!.height).toBeGreaterThanOrEqual(44);
+  expect(railMetrics.scrollWidth).toBeGreaterThan(railMetrics.width);
 
   await expect(page).toHaveScreenshot('pixelation-page-mobile.png', {
     fullPage: true,
@@ -151,12 +151,14 @@ test('Pixelation mobile layout', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
 
   const narrow = await page.evaluate(() => ({
-    documentWidth: document.documentElement.scrollWidth,
+    width: document.documentElement.scrollWidth,
     viewportWidth: document.documentElement.clientWidth,
-    railWidth: document.querySelector('.stage-rail')!.clientWidth,
-    railScrollWidth: document.querySelector('.stage-rail')!.scrollWidth,
+  }));
+  const narrowRail = await rail.evaluate((element) => ({
+    width: element.clientWidth,
+    scrollWidth: element.scrollWidth,
   }));
 
-  expect(narrow.documentWidth).toBeLessThanOrEqual(narrow.viewportWidth);
-  expect(narrow.railScrollWidth).toBeGreaterThan(narrow.railWidth);
+  expect(narrow.width).toBeLessThanOrEqual(narrow.viewportWidth);
+  expect(narrowRail.scrollWidth).toBeGreaterThan(narrowRail.width);
 });
