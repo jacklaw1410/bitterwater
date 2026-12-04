@@ -1,4 +1,6 @@
-import { defineConfig } from '@playwright/test';
+import { defineConfig, devices } from '@playwright/test';
+
+import { modes } from './e2e/visual/modes';
 
 const url = process.env.CI ? 'http://localhost:4173/bitterwater' : 'http://localhost:4173';
 
@@ -9,6 +11,7 @@ export default defineConfig({
   webServer: {
     command: process.env.CI ? 'vp build && vp preview' : 'vp dev --port 4173',
     reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
     url,
   },
   use: {
@@ -16,4 +19,22 @@ export default defineConfig({
     video: 'on',
   },
   testDir: './e2e',
+  projects: [
+    {
+      name: 'behaviour',
+      testIgnore: '**/visual/**',
+      // Keep the existing behaviour baselines unsuffixed; only visual baselines carry the mode.
+      snapshotPathTemplate:
+        '{snapshotDir}/{testFileDir}/{testFileName}-snapshots/{arg}{-snapshotSuffix}{ext}',
+    },
+    ...modes.map((mode) => ({
+      name: mode.name,
+      testMatch: '**/visual/**/*.test.ts',
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: mode.viewport,
+        colorScheme: mode.colorScheme,
+      },
+    })),
+  ],
 });

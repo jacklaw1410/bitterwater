@@ -1,5 +1,15 @@
 import type { Locator, Page } from '@playwright/test';
 
+/** Wait for fonts, including faces the page has not used yet, and let layout settle. */
+export const waitForFonts = async (page: Page) =>
+  page.evaluate(async () => {
+    await document.fonts.ready;
+    // Force declared faces to fetch even when they are not used yet; a late swap changes wrapping.
+    await Promise.all(Array.from(document.fonts, (font) => font.load().catch(() => undefined)));
+    await document.fonts.ready;
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  });
+
 export const waitForAnimationEnd = async (locator: Locator) => {
   return locator.evaluate((element) =>
     Promise.all(element.getAnimations().map((animation) => animation.finished)),

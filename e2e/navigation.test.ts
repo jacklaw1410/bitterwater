@@ -1,13 +1,21 @@
 import { expect, test } from '@playwright/test';
 
 test('navigation header', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('./');
   await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveTitle('Bitter Water - Home');
   await expect(page.getByRole('link', { name: 'Bitter Water, home', exact: true })).toBeVisible();
 
-  const header = page.locator('header');
-  await expect(header).toHaveScreenshot('navigation-header.png');
+  const toggle = page.getByRole('button', { name: 'Switch to light theme' });
+  await expect(toggle).toBeVisible({ timeout: 15_000 });
+  const dark = await page.screenshot({ fullPage: true, animations: 'disabled' });
+
+  await toggle.click();
+  await expect(page.getByRole('button', { name: 'Switch to dark theme' })).toBeVisible();
+  const light = await page.screenshot({ fullPage: true, animations: 'disabled' });
+
+  expect(light.equals(dark)).toBe(false);
 
   // The wordmark is the home link.
   await page.getByRole('link', { name: 'Bitter Water, home', exact: true }).click();
