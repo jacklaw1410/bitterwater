@@ -9,7 +9,6 @@
   import Phase from "./Phase.svelte";
   import PhaseGroup from "./PhaseGroup.svelte";
   import Stage from "./Stage.svelte";
-  import StageRail from "./StageRail.svelte";
 
   // Lazy load the massive OpenCV module
   const  { getOpenCv, loadFileAsDataURL, pixelate }  = await import("./utils");
@@ -34,13 +33,6 @@
   let img: HTMLImageElement;
   let input: HTMLInputElement;
   /* oxlint-enable no-unassigned-vars */
-
-  const stages = [
-    { id: "input-stage", label: "Input" },
-    { id: "edge-detection-stage", label: "Edge Detection" },
-    { id: "mesh-analysis-stage", label: "Mesh Analysis" },
-    { id: "result-stage", label: "Result" },
-  ];
 
   const initialFileName = "pikachu.png";
   let files = $state<FileList | undefined>(undefined);
@@ -148,8 +140,6 @@
   Transform any image into pixel art, no matter the resolution. Inspired by <a href="https://github.com/KennethJAllen/proper-pixel-art" target="_blank">proper-pixel-art</a>.
 </p>
 
-<StageRail {stages} />
-
 <LoadingOverlay message="Processing image..." loading={loading}/>
 
 <div class={['pipeline', 'experiment-sheet', loading ? 'loading' : '']}>
@@ -238,10 +228,6 @@
     margin-bottom: var(--space-8);
     width: 100%;
     box-sizing: border-box;
-  }
-
-  .pipeline :global(.stage) {
-    scroll-margin-top: calc(var(--space-16) + var(--space-2));
   }
 
   .pipeline.loading {
