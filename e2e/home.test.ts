@@ -26,15 +26,35 @@ test('home gallery navigates and station cards respond equally', async ({ page }
   await expect(stations.first()).toBeVisible();
   expect(await stations.count()).toBeGreaterThan(1);
 
+  const box = async (target: Locator) => {
+    const bounds = await target.boundingBox();
+    if (!bounds) throw new Error('Station element has no layout box');
+
+    return { ...bounds, bottom: bounds.y + bounds.height };
+  };
+
   const left = stations.nth(0);
   const leftSlot = slots.nth(0);
   const right = stations.nth(1);
   const rightSlot = slots.nth(1);
 
-  // The slot does not move, so the card lifting inside it is visible in these screenshots.
+  const leftSurface = left.locator('.station-surface');
+  const leftTape = left.locator('.tape');
+  // Keep the card fully in view so hovering cannot scroll the page between measurements.
+  await left.scrollIntoViewIfNeeded();
+  await settleAnimations(page);
+  const leftRestSurface = await box(leftSurface);
+  const leftRestTape = await box(leftTape);
+
+  // The slot does not move, so the card peeling inside it is visible in these screenshots.
   const leftRest = await settleScreenshot(leftSlot);
   await left.hover();
   await settleAnimations(page);
+  const leftHoverSurface = await box(leftSurface);
+  const leftHoverTape = await box(leftTape);
+  const leftHoverTransform = await leftSurface.evaluate(
+    (element) => getComputedStyle(element).transform,
+  );
   const leftHoverCard = await settleScreenshot(left);
   const leftHover = await settleScreenshot(leftSlot);
   const leftCompare = await compareScreenshots(page, leftRest, leftHover);
@@ -47,22 +67,22 @@ test('home gallery navigates and station cards respond equally', async ({ page }
   const rightHover = await settleScreenshot(rightSlot);
   const rightCompare = await compareScreenshots(page, rightRest, rightHover);
 
-  // Both cards visibly change and move up. The one-pixel tolerance comes from measuring a
-  // rotated card's antialiased pixels, so equal behaviour is not hidden by sampling noise.
+  // Both cards visibly change, but the taped edge stays planted: the card peels from the top
+  // rather than translating as a whole. The one-pixel tolerance comes from measuring a rotated
+  // card's antialiased pixels, so equal behaviour is not hidden by sampling noise.
   expect(leftCompare.diffRatio).toBeGreaterThan(0.001);
   expect(rightCompare.diffRatio).toBeGreaterThan(0.001);
-  expect(leftCompare.offset.y).toBeLessThan(0);
-  expect(rightCompare.offset.y).toBeLessThan(0);
+  expect(Math.abs(leftCompare.offset.y)).toBeLessThanOrEqual(1);
+  expect(Math.abs(rightCompare.offset.y)).toBeLessThanOrEqual(1);
   expect(Math.abs(leftCompare.offset.y - rightCompare.offset.y)).toBeLessThanOrEqual(1);
-  expect(Math.abs(leftCompare.offset.x)).toBeLessThanOrEqual(1);
-  expect(Math.abs(rightCompare.offset.x)).toBeLessThanOrEqual(1);
-  const devicePixelRatio = await page.evaluate(() => window.devicePixelRatio);
-  const leftLift = Math.abs(leftCompare.offset.y) / devicePixelRatio;
-  const rightLift = Math.abs(rightCompare.offset.y) / devicePixelRatio;
-  expect(leftLift).toBeGreaterThan(1);
-  expect(leftLift).toBeLessThan(5);
-  expect(rightLift).toBeGreaterThan(1);
-  expect(rightLift).toBeLessThan(5);
+
+  // Hinge geometry: the top edge is fixed, the free edge opens toward the viewer, and the tape
+  // does not move with the paper.
+  expect(leftHoverTransform).toContain('matrix3d');
+  expect(Math.abs(leftHoverSurface.y - leftRestSurface.y)).toBeLessThanOrEqual(1);
+  expect(leftHoverSurface.bottom).toBeGreaterThan(leftRestSurface.bottom);
+  expect(Math.abs(leftHoverTape.y - leftRestTape.y)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(leftHoverTape.x - leftRestTape.x)).toBeLessThanOrEqual(0.5);
 
   // Keyboard focus must render the same card state as hover.
   await page.mouse.move(0, 0);
