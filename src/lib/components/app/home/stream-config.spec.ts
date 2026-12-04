@@ -15,6 +15,7 @@ describe('stream entry config', () => {
 
     expect(new Set(variants.map((variant) => variant.variant)).size).toBe(3);
     expect(new Set(variants.map((variant) => variant.duration)).size).toBe(3);
+    expect(new Set(variants.map((variant) => variant.headEntry)).size).toBe(3);
     expect(new Set(variants.map((variant) => variant.reveal)).size).toBe(3);
   });
 
@@ -46,5 +47,17 @@ describe('stream entry config', () => {
     expect(style).toContain('--intro-duration: 1234ms');
     expect(style).toContain('--intro-delay: 56ms');
     expect(style).toContain('--stream-ink-width: 3px');
+    expect(style).toContain('--reveal-travel: 12px');
+    expect(style).toContain('--reveal-blur: 3px');
+  });
+
+  it('publishes a custom easing curve', () => {
+    const style = streamStyle({
+      ...defaultStreamConfig,
+      ease: 'custom',
+      easeCurve: { x1: 0.5, y1: 0.25, x2: 0.4, y2: 1.2 },
+    });
+
+    expect(style).toContain('--intro-ease: cubic-bezier(0.5, 0.25, 0.4, 1.2)');
   });
 });

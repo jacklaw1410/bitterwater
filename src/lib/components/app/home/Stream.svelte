@@ -9,10 +9,15 @@
 
   const uid = $props.id();
   const path =
-    'M50 0c8 70-10 130-5 200c8 66 13 134 6 200c-8 54-13 134-6 200c8 62 13 138 6 200c8 62-10 132-3 200';
+    'M50 0c11 80-13 170-10 250c11 80 13 170 10 250c-11 80-13 170-10 250c11 80 13 170 10 250';
 </script>
 
-<div class="stream" data-variant={config.variant} aria-hidden="true">
+<div
+  class="stream"
+  data-variant={config.variant}
+  data-head-entry={config.headEntry}
+  aria-hidden="true"
+>
   <svg class="stream-flow stream-flow--wash" viewBox="0 0 100 1000" preserveAspectRatio="none">
     <defs>
       <linearGradient id={`stream-tail-wash-${uid}`} x1="0" y1="0" x2="0" y2="1">
@@ -149,6 +154,9 @@
     --head-size: calc(var(--stream-head-size) * var(--stream-head-scale, 1));
     --crest-width: calc(var(--stream-wash-width) * var(--stream-wash-scale, 1) * 1.35);
     --crest-height: calc(var(--crest-width) * 1.53);
+    --crest-enter-opacity: 0;
+    --crest-enter-scale: 1;
+    --crest-peak-scale: 1;
     position: absolute;
     top: 0;
     bottom: 0;
@@ -276,6 +284,20 @@
     --crest-width: calc(var(--stream-wash-width) * var(--stream-wash-scale, 1) * 0.9);
   }
 
+  .stream[data-head-entry='instant'] {
+    --crest-enter-opacity: 1;
+  }
+
+  .stream[data-head-entry='fade'] {
+    --crest-enter-opacity: 0;
+  }
+
+  .stream[data-head-entry='bloom'] {
+    --crest-enter-opacity: 0;
+    --crest-enter-scale: 0.55;
+    --crest-peak-scale: 1.12;
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     .stream-reveal {
       transform: scaleY(0);
@@ -315,8 +337,12 @@
         infinite;
     }
 
-    .stream-source {
+    .stream[data-head-entry='bloom'] .stream-source {
       animation: stream-source-in 540ms var(--ease-out-bounce) both;
+    }
+
+    .stream[data-head-entry='fade'] .stream-source {
+      animation: stream-source-fade 320ms var(--ease-in-out) both;
     }
 
     @keyframes stream-reveal {
@@ -347,17 +373,17 @@
 
     @keyframes stream-crest-sway {
       0% {
-        opacity: 0;
-        scale: 0.55;
+        opacity: var(--crest-enter-opacity);
+        scale: var(--crest-enter-scale);
         translate: 0 0;
       }
 
-      7% {
+      10% {
         opacity: 1;
-        scale: 1.12;
+        scale: var(--crest-peak-scale);
       }
 
-      13% {
+      16% {
         scale: 1;
       }
 
@@ -381,6 +407,16 @@
         opacity: 0;
         scale: 0.82;
         translate: -0.8px 0;
+      }
+    }
+
+    @keyframes stream-source-fade {
+      from {
+        opacity: 0;
+      }
+
+      to {
+        opacity: 1;
       }
     }
 

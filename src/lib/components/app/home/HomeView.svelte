@@ -25,7 +25,6 @@
   let stage = $state<HTMLElement>();
   let lastReplay = 0;
 
-  const heroDelay = $derived(`${revealDelayMs(config, 0)}ms`);
   const actionDelay = $derived(`${revealDelayMs(config, 0.01) + config.stagger}ms`);
 
   const restartIntro = (root: HTMLElement) => {
@@ -56,7 +55,7 @@
     <Stream {config} />
 
     <section class="hero" aria-labelledby="hero-title">
-      <div class="hero-copy" data-reveal style:--reveal-delay={heroDelay}>
+      <div class="hero-copy">
         <Typography variant="h1" id="hero-title">
           Welcome to my <span class="marker">digital garden</span>
         </Typography>

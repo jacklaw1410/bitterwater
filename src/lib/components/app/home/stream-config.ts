@@ -1,6 +1,14 @@
 export type StreamVariant = 'spill' | 'flood' | 'thread';
-export type StreamEase = 'pour' | 'ink' | 'snap';
+export type StreamEase = 'pour' | 'settle' | 'snap' | 'custom';
+export type StreamHeadEntry = 'instant' | 'fade' | 'bloom';
 export type StreamReveal = 'lift' | 'wash' | 'cut';
+
+export interface EaseCurve {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
 
 export interface StreamConfig {
   variant: StreamVariant;
@@ -10,6 +18,8 @@ export interface StreamConfig {
   washScale: number;
   inkWidth: number;
   ease: StreamEase;
+  easeCurve: EaseCurve;
+  headEntry: StreamHeadEntry;
   reveal: StreamReveal;
   stagger: number;
   travel: number;
@@ -17,23 +27,29 @@ export interface StreamConfig {
   dashed: boolean;
 }
 
-export const streamEases: Record<StreamEase, string> = {
-  pour: 'cubic-bezier(0.42, 0.05, 0.18, 1)',
-  ink: 'cubic-bezier(0.16, 1, 0.3, 1)',
-  snap: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+export const easeCurves: Record<Exclude<StreamEase, 'custom'>, EaseCurve> = {
+  pour: { x1: 0.42, y1: 0.05, x2: 0.2, y2: 1 },
+  settle: { x1: 0.45, y1: 0.25, x2: 0.35, y2: 1 },
+  snap: { x1: 0.55, y1: 0.1, x2: 0.35, y2: 1.12 },
 };
 
-const easePoints: Record<StreamEase, [number, number, number, number]> = {
-  pour: [0.42, 0.05, 0.18, 1],
-  ink: [0.16, 1, 0.3, 1],
-  snap: [0.34, 1.56, 0.64, 1],
+const formatEase = (curve: EaseCurve): string =>
+  `cubic-bezier(${curve.x1}, ${curve.y1}, ${curve.x2}, ${curve.y2})`;
+
+export const streamEases: Record<Exclude<StreamEase, 'custom'>, string> = {
+  pour: formatEase(easeCurves.pour),
+  settle: formatEase(easeCurves.settle),
+  snap: formatEase(easeCurves.snap),
 };
+
+export const easeCurveFor = (config: StreamConfig): EaseCurve =>
+  config.ease === 'custom' ? config.easeCurve : easeCurves[config.ease];
 
 const cubic = (t: number, a: number, b: number): number =>
   3 * a * t * (1 - t) ** 2 + 3 * b * t ** 2 * (1 - t) + t ** 3;
 
-const easeTime = (progress: number, ease: StreamEase): number => {
-  const [x1, y1, x2, y2] = easePoints[ease];
+const easeTime = (progress: number, curve: EaseCurve): number => {
+  const { x1, y1, x2, y2 } = curve;
   let low = 0;
   let high = 1;
 
@@ -51,7 +67,7 @@ const easeTime = (progress: number, ease: StreamEase): number => {
 export const revealDelayMs = (config: StreamConfig, progress: number): number => {
   const at = Math.min(1, Math.max(0, progress));
 
-  return Math.max(0, config.delay + config.duration * easeTime(at, config.ease) - 60);
+  return Math.max(0, config.delay + config.duration * easeTime(at, easeCurveFor(config)) - 60);
 };
 
 export const streamVariants: Record<StreamVariant, StreamConfig> = {
@@ -63,6 +79,8 @@ export const streamVariants: Record<StreamVariant, StreamConfig> = {
     washScale: 1,
     inkWidth: 3,
     ease: 'pour',
+    easeCurve: { ...easeCurves.pour },
+    headEntry: 'fade',
     reveal: 'lift',
     stagger: 70,
     travel: 12,
@@ -76,7 +94,9 @@ export const streamVariants: Record<StreamVariant, StreamConfig> = {
     headScale: 1.45,
     washScale: 1.35,
     inkWidth: 2.5,
-    ease: 'ink',
+    ease: 'settle',
+    easeCurve: { ...easeCurves.settle },
+    headEntry: 'bloom',
     reveal: 'wash',
     stagger: 90,
     travel: 0,
@@ -91,6 +111,8 @@ export const streamVariants: Record<StreamVariant, StreamConfig> = {
     washScale: 0.7,
     inkWidth: 2,
     ease: 'snap',
+    easeCurve: { ...easeCurves.snap },
+    headEntry: 'instant',
     reveal: 'cut',
     stagger: 55,
     travel: 6,
@@ -104,7 +126,7 @@ export const defaultStreamConfig: StreamConfig = streamVariants.spill;
 export const streamCSSVariables = (config: StreamConfig): Record<string, string> => ({
   '--intro-duration': `${config.duration}ms`,
   '--intro-delay': `${config.delay}ms`,
-  '--intro-ease': streamEases[config.ease],
+  '--intro-ease': formatEase(easeCurveFor(config)),
   '--stream-head-scale': `${config.headScale}`,
   '--stream-wash-scale': `${config.washScale}`,
   '--stream-ink-width': `${config.inkWidth}px`,

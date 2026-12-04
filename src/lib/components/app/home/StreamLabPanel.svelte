@@ -3,9 +3,12 @@
 
   import {
     defaultStreamConfig,
+    easeCurves,
     streamVariants,
+    type EaseCurve,
     type StreamConfig,
     type StreamEase,
+    type StreamHeadEntry,
     type StreamReveal,
     type StreamVariant,
   } from './stream-config.ts';
@@ -26,8 +29,22 @@
 
   const eases: Array<{ id: StreamEase; label: string }> = [
     { id: 'pour', label: 'Pour' },
-    { id: 'ink', label: 'Settle' },
+    { id: 'settle', label: 'Settle' },
     { id: 'snap', label: 'Snap' },
+    { id: 'custom', label: 'Custom' },
+  ];
+
+  const easeControls: Array<{ key: keyof EaseCurve; label: string; max: number }> = [
+    { key: 'x1', label: 'X1', max: 1 },
+    { key: 'y1', label: 'Y1', max: 1.4 },
+    { key: 'x2', label: 'X2', max: 1 },
+    { key: 'y2', label: 'Y2', max: 1.4 },
+  ];
+
+  const headEntries: Array<{ id: StreamHeadEntry; label: string }> = [
+    { id: 'instant', label: 'Instant' },
+    { id: 'fade', label: 'Fade' },
+    { id: 'bloom', label: 'Bloom' },
   ];
 
   const reveals: Array<{ id: StreamReveal; label: string }> = [
@@ -39,7 +56,20 @@
   const activeVariant = $derived(variants.find((variant) => variant.id === config.variant));
 
   const applyVariant = (variant: StreamVariant) => {
-    Object.assign(config, streamVariants[variant]);
+    const preset = streamVariants[variant];
+
+    Object.assign(config, preset, { easeCurve: { ...preset.easeCurve } });
+  };
+
+  const applyEase = (ease: StreamEase) => {
+    config.ease = ease;
+
+    if (ease !== 'custom') config.easeCurve = { ...easeCurves[ease] };
+  };
+
+  const setEasePoint = (key: keyof EaseCurve, value: number) => {
+    config.easeCurve = { ...config.easeCurve, [key]: value };
+    config.ease = 'custom';
   };
 </script>
 
@@ -106,17 +136,52 @@
           <button
             type="button"
             aria-pressed={config.ease === ease.id}
-            onclick={() => (config.ease = ease.id)}
+            onclick={() => applyEase(ease.id)}
           >
             {ease.label}
           </button>
         {/each}
       </div>
     </div>
+
+    <div class="curve-controls">
+      {#each easeControls as control (control.key)}
+        <label class="control curve-control">
+          <span class="control-head">
+            <span>{control.label}</span>
+            <output>{config.easeCurve[control.key].toFixed(2)}</output>
+          </span>
+          <input
+            type="range"
+            min={control.key === 'x1' || control.key === 'x2' ? '0' : '-0.2'}
+            max={control.max}
+            step="0.01"
+            value={config.easeCurve[control.key]}
+            oninput={(event) => setEasePoint(control.key, event.currentTarget.valueAsNumber)}
+            aria-label={`Ease ${control.label}`}
+          />
+        </label>
+      {/each}
+    </div>
   </fieldset>
 
   <fieldset>
     <legend>Water</legend>
+
+    <div class="segmented-control">
+      <span class="control-head"><span>Head entry</span></span>
+      <div class="segments" role="group" aria-label="Head entry">
+        {#each headEntries as entry (entry.id)}
+          <button
+            type="button"
+            aria-pressed={config.headEntry === entry.id}
+            onclick={() => (config.headEntry = entry.id)}
+          >
+            {entry.label}
+          </button>
+        {/each}
+      </div>
+    </div>
 
     <label class="control">
       <span class="control-head">
@@ -244,7 +309,9 @@
       variant="ghost"
       size="sm"
       onclick={() => {
-        Object.assign(config, defaultStreamConfig);
+        Object.assign(config, defaultStreamConfig, {
+          easeCurve: { ...defaultStreamConfig.easeCurve },
+        });
       }}
     >
       Reset
@@ -394,9 +461,20 @@
     margin-top: var(--space-3);
   }
 
+  .curve-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-1) var(--space-3);
+    margin-top: var(--space-2);
+  }
+
+  .curve-control {
+    margin-top: 0;
+  }
+
   .segments {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(4rem, 1fr));
     gap: var(--space-1);
     margin-top: var(--space-1);
   }
