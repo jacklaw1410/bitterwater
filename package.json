@@ -40,7 +40,7 @@
     "@storybook/addon-a11y": "^10.5.7",
     "@storybook/addon-docs": "^10.5.7",
     "@storybook/addon-svelte-csf": "^5.1.2",
-    "@storybook/addon-vitest": "^10.5.7",
+    "@storybook/addon-vitest": "^11.0.0",
     "@storybook/sveltekit": "^10.5.7",
     "@sveltejs/adapter-static": "^4.0.1",
     "@sveltejs/kit": "^3.4.1",
