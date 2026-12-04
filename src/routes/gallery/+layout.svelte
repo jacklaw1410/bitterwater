@@ -19,7 +19,8 @@
 
   .gallery-page :global(h1) + :global(p),
   .gallery-page :global(h1) + :global(.ui-typography--body) {
-    max-width: 68ch;
+    max-width: 56ch;
+    text-wrap: pretty;
   }
 
   /* 24px clear, plus the tape overhang and its rotation */

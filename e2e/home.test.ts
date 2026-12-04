@@ -9,7 +9,20 @@ const settleScreenshot = (target: Locator) => target.screenshot();
 // Entrance delay (180 ms plus a per-card offset) can start an animation after the first frame.
 const settleAnimations = (page: Page) => waitForAnimations(page, { quietMs: 700 });
 
+// locator.hover() re-scrolls a tilted card that crosses the viewport edge, moving the hinge.
+const hoverCentre = async (page: Page, target: Locator) => {
+  const bounds = await target.boundingBox();
+  if (!bounds) throw new Error('Station element has no layout box');
+  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+};
+
+// Centre the slot once so element screenshots cannot scroll between the two frames.
+const centreInView = async (target: Locator) =>
+  target.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+
 test('home gallery navigates and station cards respond equally', async ({ page }) => {
+  // Tall enough that both stations fit without element screenshots auto-scrolling at max scroll.
+  await page.setViewportSize({ width: 1280, height: 1200 });
   await page.goto('./');
   await waitForFonts(page);
   // Smooth scrolling makes screenshots race the viewport; instant scrolling in tests.
@@ -40,15 +53,17 @@ test('home gallery navigates and station cards respond equally', async ({ page }
 
   const leftSurface = left.locator('.station-surface');
   const leftTape = left.locator('.tape');
-  // Keep the card fully in view so hovering cannot scroll the page between measurements.
-  await left.scrollIntoViewIfNeeded();
+  // Element screenshots scroll their target into view, so take the resting frame before
+  // measuring. Otherwise a scroll between rest and hover looks like a moving hinge.
+  await centreInView(leftSlot);
+  await settleAnimations(page);
+  const leftRest = await settleScreenshot(leftSlot);
   await settleAnimations(page);
   const leftRestSurface = await box(leftSurface);
   const leftRestTape = await box(leftTape);
 
   // The slot does not move, so the card peeling inside it is visible in these screenshots.
-  const leftRest = await settleScreenshot(leftSlot);
-  await left.hover();
+  await hoverCentre(page, left);
   await settleAnimations(page);
   const leftHoverSurface = await box(leftSurface);
   const leftHoverTape = await box(leftTape);
@@ -60,9 +75,10 @@ test('home gallery navigates and station cards respond equally', async ({ page }
   const leftCompare = await compareScreenshots(page, leftRest, leftHover);
 
   await page.mouse.move(0, 0);
+  await centreInView(rightSlot);
   await settleAnimations(page);
   const rightRest = await settleScreenshot(rightSlot);
-  await right.hover();
+  await hoverCentre(page, right);
   await settleAnimations(page);
   const rightHover = await settleScreenshot(rightSlot);
   const rightCompare = await compareScreenshots(page, rightRest, rightHover);
@@ -110,6 +126,7 @@ test('home gallery navigates and station cards respond equally', async ({ page }
 });
 
 test('station cards keep a visible state without motion', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1200 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./');
   await waitForFonts(page);
@@ -120,15 +137,35 @@ test('station cards keep a visible state without motion', async ({ page }) => {
   await expect(station).toBeVisible();
   await settleAnimations(page);
 
+  await centreInView(slot);
+  const relativeBox = async () => {
+    const slotBox = await slot.boundingBox();
+    const stationBox = await station.boundingBox();
+    if (!slotBox || !stationBox) throw new Error('Station has no layout box');
+
+    return {
+      top: stationBox.y - slotBox.y,
+      bottom: stationBox.y + stationBox.height - slotBox.y - slotBox.height,
+    };
+  };
+  const restBox = await relativeBox();
+  const surface = station.locator('.station-surface');
+  const isFlat = (element: Element) => {
+    const transform = getComputedStyle(element).transform;
+
+    return transform === 'none' || transform === 'matrix(1, 0, 0, 1, 0, 0)';
+  };
+  expect(await surface.evaluate(isFlat)).toBe(true);
   const rest = await settleScreenshot(slot);
-  await station.hover();
+  await hoverCentre(page, station);
   await settleAnimations(page);
-  const hover = await settleScreenshot(slot);
-  const compare = await compareScreenshots(page, rest, hover);
 
   // No movement or tilt change, but the card still shows its raised, inked state.
-  expect(compare.offset).toEqual({ x: 0, y: 0 });
-  expect(compare.diffRatio).toBeGreaterThan(0.001);
+  expect(await relativeBox()).toEqual(restBox);
+  expect(await surface.evaluate(isFlat)).toBe(true);
+
+  const hover = await settleScreenshot(slot);
+  expect((await compareScreenshots(page, rest, hover)).diffRatio).toBeGreaterThan(0.001);
 });
 
 test('gallery redirects home', async ({ page }) => {

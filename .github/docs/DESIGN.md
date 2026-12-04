@@ -1,396 +1,142 @@
-# Design System - Bitter Water
-
-Personal portfolio showcasing interactive experiments, creative coding. Svelte 5 + SvelteKit.
-
+---
+name: Bitter Water
+description: A hand-drawn field notebook for interactive water and garden experiments.
+colors:
+  paper: '#faf7ef'
+  paper-raised: '#f3ecdd'
+  ink: '#10233d'
+  ink-muted: '#54647a'
+  brand: '#2563eb'
+  brand-deep: '#1d4ed8'
+  marker: '#ffd98a'
+  marker-strong: '#f5c04a'
+  night-paper: '#0b1725'
+  night-raised: '#13253a'
+  night-text: '#edf3fb'
+  night-muted: '#a9bad2'
+typography:
+  display:
+    fontFamily: 'Itim, Segoe Print, cursive'
+    fontSize: '2.75rem'
+    fontWeight: 400
+    lineHeight: 1.12
+  title:
+    fontFamily: 'Itim, Segoe Print, cursive'
+    fontSize: '2.125rem'
+    fontWeight: 400
+    lineHeight: 1.3
+  body:
+    fontFamily: 'Itim, Segoe Print, cursive'
+    fontSize: '1.0625rem'
+    fontWeight: 400
+    lineHeight: 1.62
+  label:
+    fontFamily: 'Roboto Mono, ui-monospace, monospace'
+    fontSize: '0.75rem'
+    fontWeight: 500
+    lineHeight: 1.5
+    letterSpacing: '0.08em'
+rounded:
+  sm: '8px 6px 10px 7px / 7px 9px 6px 8px'
+  md: '14px 9px 16px 11px / 11px 15px 9px 14px'
+  lg: '19px 13px 22px 15px / 15px 20px 13px 18px'
+  full: '9999px'
+spacing:
+  tight: '0.5rem'
+  base: '0.75rem'
+  comfortable: '1.5rem'
+  section: '2.5rem'
+  page: '72rem'
+components:
+  button-primary:
+    backgroundColor: '{colors.brand}'
+    textColor: '#ffffff'
+    rounded: '{rounded.md}'
+    padding: '0.35rem 1.5rem'
+  button-secondary:
+    backgroundColor: '{colors.paper-raised}'
+    textColor: '{colors.ink}'
+    rounded: '{rounded.md}'
+    padding: '0.3rem 1rem'
+  station-card:
+    backgroundColor: '{colors.paper}'
+    textColor: '{colors.ink}'
+    rounded: '{rounded.md}'
+    padding: '1.25rem'
+  marker-highlight:
+    backgroundColor: '{colors.marker}'
+    textColor: '{colors.ink}'
 ---
 
-## Brand
+## Overview
 
-### Personality
+Bitter Water is a hand-drawn field notebook for interactive experiments. The drawing hand carries the personality: wobbly ink outlines, blue marker wash slightly off register, amber crayon highlights, taped paper, and coarse hatching. The result should feel cartoon-ish because a person drew it, never because it uses cartoon props.
 
-**Playful, Technical, Precise.** Delight in playfulness while maintaining high-quality execution.
-
-### Aesthetic Direction
-
-**Stripe, but more relaxed and playful.** Organic, less rigid than Swiss-style or corporate designs. Avoid overly serious or dry. Playful `Itim` typeface contrast with technical `Roboto Mono` and vibrant blue brand palette.
-
-### Design Principles
-
-1. **Playful Precision** - Harmonize handwritten charm with technical accuracy
-2. **Organic Quality** - Relaxed, organic layouts over rigid grids
-3. **Delightful Interaction** - Animations and micro-interactions that spark joy
-4. **Functional Transparency** - Codebase is part of portfolio
-5. **Accessible Inclusion** - WCAG AA, first-class light and dark modes
-
----
-
-## Token Architecture
-
-2-tier CSS token system in `static/app.css`.
-
-### Tier 1: Primitives
-
-Absolute values for building custom components.
-
-```css
---brand-500: #3b82f6;
---space-4: 1rem;
---font-sans: 'Itim', cursive;
-```
-
-### Tier 2: Semantics
-
-Contextual tokens for consistent theming.
-
-```css
---surface-default: #ffffff;
---text-primary: var(--gray-900);
---action-primary-bg: var(--brand-500);
-```
-
-### Dark Mode
-
-Semantic overrides via `[data-theme='dark']`.
-
-```css
-[data-theme='dark'] {
-  --surface-default: var(--gray-900);
-  --text-primary: var(--gray-50);
-}
-```
-
----
+The visual system belongs to the site, not to a framework. Light mode is warm cream field-notebook paper. Dark mode is ink on night paper, not a gray inversion. Itim carries voice and hierarchy; Roboto Mono carries measurements, labels, and technical asides.
 
 ## Colors
 
-### Brand Palette
+- **Paper** is the page and sheet surface: `--paper-50`, `--paper-100`, `--paper-200`, `--paper-300`. Keep it warm; amber is an accent, not the page tint.
+- **Ink** is the drawing and reading color: `--ink-900` through `--ink-100`, exposed as `--text-primary`, `--text-secondary`, and `--text-disabled`.
+- **Brand blue** is the water and the action color: `--brand-500`, `--brand-600`, `--brand-700`. Marker wash uses `--brand-200`; the stream uses `--brand-600` with a lighter current.
+- **Amber** is crayon emphasis, never a large fill: `--amber-300`, `--amber-400`, `--amber-500`, exposed as `--marker`, `--marker-soft`, and `--marker-text`.
+- **Night paper** keeps the same relationships: `--surface-page: #0b1725`, raised sheets at `#13253a`, primary text at `#edf3fb`, secondary text at `#a9bad2`, and focus at `#9dc0ff`.
 
-Blue primary for actions, branding.
-
-| Token         | Hex       | Usage              |
-| ------------- | --------- | ------------------ |
-| `--brand-50`  | `#eff6ff` | Light backgrounds  |
-| `--brand-100` | `#dbeafe` | Hover states       |
-| `--brand-200` | `#bfdbfe` | Borders            |
-| `--brand-300` | `#93c5fd` | Disabled           |
-| `--brand-400` | `#60a5fa` | Light text on dark |
-| `--brand-500` | `#3b82f6` | Primary actions    |
-| `--brand-600` | `#2563eb` | Primary hover      |
-| `--brand-700` | `#1d4ed8` | Primary active     |
-| `--brand-800` | `#1e40af` | Dark mode actions  |
-| `--brand-900` | `#1e3a8a` | Dark headers       |
-
-### Gray Scale
-
-Neutral palette for text, surfaces, borders.
-
-| Token        | Hex       | Usage                |
-| ------------ | --------- | -------------------- |
-| `--gray-50`  | `#f9fafb` | Light backgrounds    |
-| `--gray-100` | `#f3f4f6` | Raised surfaces      |
-| `--gray-200` | `#e5e7eb` | Borders              |
-| `--gray-300` | `#d1d5db` | Disabled borders     |
-| `--gray-400` | `#9ca3af` | Disabled text        |
-| `--gray-500` | `#6b7280` | Secondary text       |
-| `--gray-600` | `#4b5563` | Icons                |
-| `--gray-700` | `#374151` | Dark borders         |
-| `--gray-800` | `#1f2937` | Dark raised surfaces |
-| `--gray-900` | `#111827` | Dark backgrounds     |
-
-### Status Colors
-
-| Token           | Hex       | Usage          |
-| --------------- | --------- | -------------- |
-| `--success-500` | `#22c55e` | Success states |
-| `--warning-500` | `#f59e0b` | Warning states |
-| `--error-500`   | `#ef4444` | Error states   |
-
-### Semantic Tokens
-
-```css
-/* Surfaces */
---surface-default: #ffffff;
---surface-raised: var(--gray-50);
---surface-overlay: var(--gray-100);
-
-/* Text */
---text-primary: var(--gray-900);
---text-secondary: var(--gray-500);
---text-inverse: #ffffff;
---text-disabled: var(--gray-400);
-
-/* Actions */
---action-primary-bg: var(--brand-500);
---action-primary-hover: var(--brand-400);
---action-primary-active: var(--brand-600);
-
---action-secondary-hover: var(--gray-200);
---action-ghost-hover: var(--gray-100);
-
-/* Borders */
---border-default: var(--gray-200);
---border-focus: var(--brand-500);
-
-/* Status */
---status-success: var(--success-500);
---status-warning: var(--warning-500);
---status-error: var(--error-500);
-```
-
----
+Text, secondary text, links, placeholders, and marker text meet WCAG AA in both themes. Marker text switches to light ink on a deep amber wash in dark mode.
 
 ## Typography
 
-### Typefaces
-
-```css
---font-sans: 'Itim', cursive; /* Display - playful handwritten */
---font-mono: 'Roboto Mono', monospace; /* Mono - technical precision */
-```
-
-### Font Stack
-
-| Role    | Font        | Usage                    |
-| ------- | ----------- | ------------------------ |
-| Display | Itim        | Headlines, brand moments |
-| Mono    | Roboto Mono | Code, technical content  |
-
-### Type Scale
-
-| Token         | Size     | Example          |
-| ------------- | -------- | ---------------- |
-| `--text-xs`   | 0.75rem  | Captions, labels |
-| `--text-sm`   | 0.875rem | Secondary text   |
-| `--text-base` | 1rem     | Body text        |
-| `--text-lg`   | 1.125rem | Large body       |
-| `--text-xl`   | 1.25rem  | Small headings   |
-| `--text-2xl`  | 1.5rem   | Section headings |
-| `--text-3xl`  | 1.875rem | Page headings    |
-| `--text-4xl`  | 2.25rem  | Hero headings    |
-
-### Font Weights
-
-| Token             | Value | Usage           |
-| ----------------- | ----- | --------------- |
-| `--font-normal`   | 400   | Body text       |
-| `--font-medium`   | 500   | Emphasized body |
-| `--font-semibold` | 600   | Subheadings     |
-| `--font-bold`     | 700   | Headlines       |
-
-### Line Heights
-
-| Token                   | Value | Usage             |
-| ----------------------- | ----- | ----------------- |
-| `--line-height-tight`   | 1.25  | Headlines         |
-| `--line-height-normal`  | 1.5   | Body              |
-| `--line-height-relaxed` | 1.625 | Long-form content |
-
----
-
-## Spacing
-
-### Spacing Scale
-
-| Token        | rem     | px  | Usage           |
-| ------------ | ------- | --- | --------------- |
-| `--space-0`  | 0rem    | 0   | Reset           |
-| `--space-1`  | 0.25rem | 4   | Tight gaps      |
-| `--space-2`  | 0.5rem  | 8   | Icon gaps       |
-| `--space-3`  | 0.75rem | 12  | Small padding   |
-| `--space-4`  | 1rem    | 16  | Default padding |
-| `--space-5`  | 1.25rem | 20  | Medium padding  |
-| `--space-6`  | 1.5rem  | 24  | Section padding |
-| `--space-8`  | 2rem    | 32  | Large gaps      |
-| `--space-10` | 2.5rem  | 40  | XL gaps         |
-| `--space-12` | 3rem    | 48  | Section breaks  |
-| `--space-16` | 4rem    | 64  | Hero spacing    |
-
-### Icon Sizes
-
-| Token            | Size   |
-| ---------------- | ------ |
-| `--size-icon-sm` | 1rem   |
-| `--size-icon-md` | 1.5rem |
-| `--size-icon-lg` | 2rem   |
-
----
-
-## Border Radius
-
-| Token           | Value    | Usage                 |
-| --------------- | -------- | --------------------- |
-| `--radius-none` | 0px      | Sharp edges           |
-| `--radius-sm`   | 0.25rem  | Inputs, small buttons |
-| `--radius-md`   | 0.375rem | Cards, containers     |
-| `--radius-lg`   | 0.5rem   | Large cards, modals   |
-| `--radius-full` | 9999px   | Pills, avatars        |
-
-### Usage
-
-- **Buttons**: `--radius-sm`
-- **Inputs**: `--radius-sm`
-- **Cards**: `--radius-md`
-- **Modals**: `--radius-lg`
-- **Pills/Tags**: `--radius-full`
-
----
-
-## Shadows
-
-| Token           | Usage                    |
-| --------------- | ------------------------ |
-| `--shadow-none` | No shadow                |
-| `--shadow-sm`   | Subtle elevation, inputs |
-| `--shadow-md`   | Cards, dropdowns         |
-| `--shadow-lg`   | Modals, overlays         |
-
-### Shadow Direction
-
-All shadows cast downward for natural depth perception.
-
----
-
-## Motion
-
-### Duration
-
-| Token               | Value | Usage                |
-| ------------------- | ----- | -------------------- |
-| `--duration-fast`   | 150ms | Hover states         |
-| `--duration-normal` | 300ms | Standard transitions |
-| `--duration-slow`   | 500ms | Page transitions     |
-
-### Easing
-
-| Token               | Usage                               |
-| ------------------- | ----------------------------------- |
-| `--ease-in-out`     | Standard transitions                |
-| `--ease-out-bounce` | Playful feedback (buttons, toggles) |
-
-### Animation Principles
-
-1. **Purposeful** - Every animation serves a function
-2. **Quick** - Most interactions under 300ms
-3. **Playful** - Bounce easing for delight moments
-4. **Respectful** - Respect `prefers-reduced-motion`
-
----
-
-## Z-Index
-
-| Token          | Value | Usage            |
-| -------------- | ----- | ---------------- |
-| `--z-below`    | -1    | Behind content   |
-| `--z-default`  | 1     | Stacking context |
-| `--z-dropdown` | 40    | Dropdowns, menus |
-| `--z-modal`    | 50    | Modals, overlays |
-
----
-
-## Dark Mode
-
-Toggle via `data-theme` attribute on `<html>`:
-
-```html
-<html data-theme="dark"></html>
-```
-
-### What Changes
-
-| Token                 | Light         | Dark          |
-| --------------------- | ------------- | ------------- |
-| `--surface-default`   | `#ffffff`     | `--gray-900`  |
-| `--surface-raised`    | `--gray-50`   | `--gray-800`  |
-| `--surface-overlay`   | `--gray-100`  | `--gray-700`  |
-| `--text-primary`      | `--gray-900`  | `--gray-50`   |
-| `--text-secondary`    | `--gray-500`  | `--gray-400`  |
-| `--border-default`    | `--gray-200`  | `--gray-600`  |
-| `--action-primary-bg` | `--brand-500` | `--brand-600` |
-
----
-
-## Component Guidelines
-
-### Composition Strategy
-
-Two patterns:
-
-1. **bits-ui Wrappers** - Accessible primitives (Button, form controls)
-2. **Custom Components** - Project-specific UI (Typography, FeatureCard)
-
-### When to Use bits-ui
-
-bits-ui provides WAI-ARIA compliance, keyboard navigation, focus management, tested accessibility.
-
-Use for: `Button`, `Input`, `Select`, `Dropdown`, `Dialog`
-
-### When to Build Custom
-
-Build custom when:
-
-- bits-ui doesn't have the component
-- Need specific styling not achievable via CSS
-- Project-specific behavior
-
-Examples: `Typography`, `FeatureCard`, `PlayPauseToggle`
-
-### Button Pattern
-
-```svelte
-<script lang="ts">
-  import { Button as BitsButton } from 'bits-ui';
-  import './Button.css';
-
-  let { variant = 'primary', size = 'md', ... }: ButtonProps = $props();
-</script>
-
-<BitsButton.Root class={classes} {...restProps}>
-  {@render children?.()}
-</BitsButton.Root>
-```
-
-### Typography Pattern
-
-```svelte
-<script lang="ts">
-  let { variant = 'body', ... }: TypographyProps = $props();
-
-  let tag = $derived.by(() => {
-    // Map semantic variant to HTML tag
-  });
-</script>
-
-<svelte:element this={tag} class={classes}>
-  {@render children?.()}
-</svelte:element>
-```
-
----
-
-## File Structure
-
-```
-src/
-├── lib/
-│   └── components/
-│       └── ui/
-│           ├── button/      # bits-ui wrapper
-│           ├── typography/  # Custom semantic component
-│           └── form/        # Form controls (Input, Label)
-└── stories/
-    └── DesignSystem/        # Token documentation
-        ├── 1. Primitives/   # Color, Typography, Spacing, Radius, Shadows
-        └── 2. Semantics/     # Semantic color tokens
-
-static/
-└── app.css                  # Design tokens
-```
-
----
-
-## References
-
-- Tokens: `static/app.css`
-- Theme store: `src/lib/theme.ts`
-- Components: `src/lib/components/ui/`
-- Stories: `src/stories/DesignSystem/`
+- **Itim** is the voice: headings, body copy, buttons, and station text. It is always set with generous line height and no synthetic weight changes.
+- **Roboto Mono** is the instrument: labels, counters, measurements, and the small technical register. Uppercase labels may use letter spacing; prose never does.
+- The scale is token-driven from `--text-xs` to `--text-4xl`. The hero uses `--text-4xl`, section titles use `--text-3xl`, station titles use `--text-xl`, and body copy uses `--text-base`.
+- Keep measure narrow. Hero copy stays near 34rem; station descriptions stay near 30rem. Do not stretch handwritten prose across the full page.
+
+## Layout
+
+The home page is the gallery. It has one offer in the first viewport and one visual index below it.
+
+- The content column is capped by `--max-width: 72rem`.
+- The stream is a narrow vertical spine with two columns of station sheets alternating left and right. The spine is the index; do not add a separate register.
+- Every station connector must meet the stream. Left cards end at the stream, right cards begin at it.
+- Below `900px` the copy stays left and the stream stays right. Station sheets stack in one column, still ending at the stream.
+- At `560px` and `320px` the same order holds. Nothing may clip, overlap, or create horizontal scroll.
+- The page uses fluid spacing from the token scale, not per-breakpoint pixel patches.
+
+## Elevation & Depth
+
+Depth is pencil and paper, not glass or neon.
+
+- `--shadow-sm`, `--shadow-md`, and `--shadow-lg` are soft ink shadows.
+- `--shadow-sketch` adds a short offset pencil mark under cards and buttons.
+- Sheets sit above the page with `--surface-default`; raised or hovered surfaces use `--surface-raised`.
+- Tape is a translucent amber or paper strip. It overlaps the sheet edge and moves with the card, never against it.
+
+## Shapes
+
+- Corners are deliberately unequal, like cut paper: `--radius-sm`, `--radius-md`, `--radius-lg`, `--sketch-radius`, and `--sketch-radius-alt`.
+- Borders use `--stroke-thin`, `--stroke`, and `--stroke-bold`. A card has a visible ink edge; do not remove it in favour of a shadow-only card.
+- `InkFrame` draws the wobbly outline. The frame is decorative and `aria-hidden`.
+- The stream is a hand-drawn line with a marker wash, a head circle, and small radiating strokes at the top. The wash and head must never clip at the viewport edge.
+
+## Components
+
+- **Header**: wordmark as the only header link, theme toggle as the only control, and a hand-ruled divider. No Gallery nav item, no Home item.
+- **Hero**: one heading, one supporting paragraph, and one primary CTA. The CTA uses a blue marker fill and a drawn arrow. It has no underline; focus remains a visible ring.
+- **Station sheet**: linked paper card with a title, short description, optional thumbnail, `InkFrame`, and `Tape`. Left and right cards use the same lift and tilt on hover and keyboard focus. No sequence numbers and no ghost "Visit station" control.
+- **Stream**: decorative spine, `aria-hidden`, with a markered line and spring head.
+- **Buttons**: sketch radius, token color, and a small rotate. Primary buttons fill with brand blue; secondary buttons use paper; ghost buttons use tinted wash.
+- **Canvas demos**: each canvas carries fallback text that describes the visualization. Decorative SVGs are `aria-hidden`; meaningful SVGs need an accessible name.
+- **Motion**: `--duration-fast: 150ms`, `--duration-normal: 300ms`, `--duration-slow: 600ms` with `--ease-ink` and `--ease-out-bounce`. Hover lift is brief. Reduced motion removes entrance delays, stream motion, and smooth scrolling, leaving the final state.
+- **Focus**: `--border-focus` provides a visible 3px ring on every interactive element. Never remove it.
+
+## Do's and Don'ts
+
+- Do keep the drawing hand visible: uneven edges, marker wash, tape, and hatching.
+- Do keep the first viewport focused on the offer and the gallery action.
+- Do keep dark mode as ink on night paper.
+- Do preserve WCAG AA contrast, keyboard access, and reduced-motion behavior.
+- Do use Roboto Mono only for technical voice.
+- Don't add a second gallery navigation item, sequence numbers, or decorative CTA clones.
+- Don't wash the paper out to cool gray; the page stays warm.
+- Don't turn the style into literal cartoon furniture: no googly eyes, speech bubbles, mascots, or joke fonts.
+- Don't use hard offset blocks, glassmorphism, or neon glows for depth.

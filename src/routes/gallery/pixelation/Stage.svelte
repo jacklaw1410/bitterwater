@@ -18,7 +18,7 @@
   <header class="stage-header">
     <div class="stage-badge" aria-hidden="true">{badge}</div>
     <div>
-      <Typography variant="h3" id={headingId}>{heading}</Typography>
+      <Typography variant="h2" id={headingId}>{heading}</Typography>
       <Typography variant="muted">{description}</Typography>
     </div>
   </header>
@@ -41,7 +41,7 @@
     gap: var(--space-3);
   }
 
-  .stage-header :global(h3) {
+  .stage-header :global(h2) {
     margin-top: 0;
   }
 
