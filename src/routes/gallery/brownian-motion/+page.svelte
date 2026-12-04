@@ -13,7 +13,7 @@
   <title>Bitter Water - Brownian Motion</title>
 </svelte:head>
 
-<div class="experiment-page">
+<div class="experiment-page" role="region" aria-label="Brownian Motion">
   <h1>Brownian Motion Visualizer</h1>
   <p class="lede">
     Tiny random pushes set every particle drifting. Pause the motion, then tune the speed, size,

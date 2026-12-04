@@ -27,7 +27,7 @@
   }: Props = $props();
 </script>
 
-<div class="controls">
+<div class="controls" role="group" aria-label="Controls">
   <div class="layer playback" role="group" aria-label="Playback and canvas size">
     <PlayPauseToggle bind:playing />
     <Button variant="secondary" size="sm" onclick={onreset}>Reset</Button>
@@ -136,7 +136,7 @@
   @media (max-width: 600px) {
     .controls {
       display: grid;
-      gap: 4px;
+      gap: var(--space-1);
     }
 
     .tuning {
@@ -145,7 +145,7 @@
 
     .layer {
       width: 100%;
-      gap: 4px;
+      gap: var(--space-1);
       font-size: var(--text-sm);
     }
 
@@ -173,13 +173,13 @@
 
     .layer input[type='color'] {
       width: 44px;
-      padding: 2px;
+      padding: 0;
     }
 
     .layer input[type='checkbox'] {
       flex: 0 0 auto;
-      width: 24px;
-      height: 24px;
+      width: 44px;
+      height: 44px;
     }
 
     .layer.playback label {

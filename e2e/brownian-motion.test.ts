@@ -116,9 +116,10 @@ test('Brownian Motion layout stays in one readable column', async ({ page }) => 
   await page.goto('gallery/brownian-motion');
   await page.waitForTimeout(1500);
 
-  await expect(page.locator('.lede')).toBeVisible();
+  const lede = page.getByText(/Tiny random pushes set every particle drifting/);
+  await expect(lede).toBeVisible();
   expect(
-    await page.locator('.lede').evaluate((el) => {
+    await lede.evaluate((el) => {
       const probe = document.createElement('span');
       probe.style.width = '1ch';
       probe.style.position = 'absolute';
@@ -129,14 +130,16 @@ test('Brownian Motion layout stays in one readable column', async ({ page }) => 
     }),
   ).toBe(true);
 
-  const sheet = page.locator('.experiment-sheet');
-  const [canvasBox, controlsBox, statsBox, sheetBox] = await Promise.all([
-    page.locator('canvas').boundingBox(),
-    page.locator('.controls').boundingBox(),
-    page.locator('.experiment-sheet .container').boundingBox(),
-    sheet.boundingBox(),
+  const region = page.getByRole('region', { name: 'Brownian Motion', exact: true });
+  const controls = page.getByRole('group', { name: 'Controls', exact: true });
+  const stats = page.getByRole('group', { name: 'Statistics', exact: true });
+  const [canvasBox, controlsBox, statsBox, regionBox] = await Promise.all([
+    page.getByRole('img', { name: 'Brownian motion canvas' }).boundingBox(),
+    controls.boundingBox(),
+    stats.boundingBox(),
+    region.boundingBox(),
   ]);
-  expect(sheetBox?.width).toBeLessThanOrEqual(800);
+  expect(regionBox?.width).toBeLessThanOrEqual(800);
   for (const box of [canvasBox, controlsBox, statsBox]) {
     expect(box?.x).toBeCloseTo(controlsBox!.x, 0);
   }
@@ -153,29 +156,52 @@ test('Brownian Motion layout stays in one readable column', async ({ page }) => 
     const groups = ['Playback and canvas size', 'Motion sliders', 'Appearance'];
     const rowBoxes = [];
     for (const name of groups) {
-      const group = page.getByRole('group', { name });
+      const group = page.getByRole('group', { name, exact: true });
       await expect(group).toBeVisible();
       rowBoxes.push((await group.boundingBox())!);
     }
     if (width === 390) {
-      expect((await page.locator('.controls').boundingBox())!.height).toBeLessThanOrEqual(160);
+      expect((await controls.boundingBox())!.height).toBeLessThanOrEqual(160);
       expect(new Set(rowBoxes.map((box) => Math.round(box.y))).size).toBe(3);
     }
 
-    for (const label of await page.locator('.controls label').all()) {
-      expect((await label.innerText()).trim().length).toBeGreaterThan(0);
+    for (const label of [
+      'Width:',
+      'Height:',
+      'Particles:',
+      'Speed:',
+      'Size:',
+      'Color:',
+      'Trails:',
+    ]) {
+      await expect(controls.getByText(label, { exact: false }).first()).toBeVisible();
     }
-    for (const target of await page.locator('.controls button, .controls input').all()) {
+
+    const targets = [
+      ...(await controls.getByRole('button').all()),
+      ...(await controls.getByRole('spinbutton').all()),
+      ...(await controls.getByRole('slider').all()),
+      ...(await controls.getByRole('checkbox').all()),
+      controls.getByLabel('Particle color'),
+    ];
+    for (const target of targets) {
       const box = (await target.boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(44);
       expect(box.height).toBeGreaterThanOrEqual(44);
     }
 
-    const codes = await page.locator('.experiment-sheet .container code').evaluateAll((elements) =>
-      elements.map((element) => ({
-        rects: element.getClientRects().length,
-        right: element.getBoundingClientRect().right,
-        tableRight: element.closest('table')!.getBoundingClientRect().right,
-      })),
+    const values = page.getByRole('cell').filter({ hasText: /^-?\d+\.\d{4}$/ });
+    const codes = await values.evaluateAll((cells) =>
+      cells.map((cell) => {
+        const code = cell.querySelector('code')!;
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        return {
+          rects: range.getClientRects().length,
+          right: range.getBoundingClientRect().right,
+          tableRight: cell.closest('table')!.getBoundingClientRect().right,
+        };
+      }),
     );
     for (const code of codes) {
       expect(code.rects).toBe(1);
@@ -185,7 +211,6 @@ test('Brownian Motion layout stays in one readable column', async ({ page }) => 
 });
 
 test('Brownian Motion light and dark snapshots', async ({ page }) => {
-  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
   await page.addInitScript(() => localStorage.removeItem('theme'));
   await page.addInitScript(() => {
     let seed = 42;
@@ -200,7 +225,7 @@ test('Brownian Motion light and dark snapshots', async ({ page }) => {
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('gallery/brownian-motion');
-    await page.clock.runFor(1500);
+    await expect(page.getByRole('table', { name: 'Position statistics' })).toBeVisible();
     await expect(
       page.getByRole('button', {
         name: scheme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme',

@@ -14,7 +14,7 @@
 </script>
 
 {#if particles.length > 0}
-  <div class="container">
+  <div class="container" role="group" aria-label="Statistics">
     <table aria-label="Position statistics">
       <tbody>
         <tr>
@@ -78,7 +78,7 @@
       width: 100%;
     }
     td {
-      padding: 2px 4px;
+      padding: 0 var(--space-1);
     }
     code {
       font-size: 0.75em;
@@ -90,7 +90,7 @@
 
   @media (max-width: 360px) {
     td {
-      padding: 2px;
+      padding: 0;
     }
     code {
       font-size: 0.65em;
