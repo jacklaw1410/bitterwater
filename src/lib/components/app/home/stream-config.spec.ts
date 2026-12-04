@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vite-plus/test';
+
+import {
+  defaultStreamConfig,
+  revealDelayMs,
+  streamEases,
+  streamStyle,
+  streamVariants,
+  type StreamEase,
+} from './stream-config.ts';
+
+describe('stream entry config', () => {
+  it('gives every variation its own settings', () => {
+    const variants = Object.values(streamVariants);
+
+    expect(new Set(variants.map((variant) => variant.variant)).size).toBe(3);
+    expect(new Set(variants.map((variant) => variant.duration)).size).toBe(3);
+    expect(new Set(variants.map((variant) => variant.reveal)).size).toBe(3);
+  });
+
+  it('holds content until the crest reaches it', () => {
+    for (const ease of Object.keys(streamEases) as StreamEase[]) {
+      const config = { ...defaultStreamConfig, ease };
+      let previous = -1;
+
+      for (const progress of [0, 0.25, 0.5, 0.75, 1]) {
+        const delay = revealDelayMs(config, progress);
+
+        expect(delay).toBeGreaterThanOrEqual(previous);
+        previous = delay;
+      }
+    }
+  });
+
+  it('scales reveal timing with the pour', () => {
+    const quick = revealDelayMs({ ...defaultStreamConfig, duration: 900 }, 0.5);
+    const slow = revealDelayMs({ ...defaultStreamConfig, duration: 1800 }, 0.5);
+
+    expect(quick).toBeGreaterThan(0);
+    expect(slow).toBeGreaterThan(quick);
+  });
+
+  it('publishes timing and drawing values as CSS variables', () => {
+    const style = streamStyle({ ...defaultStreamConfig, duration: 1234, delay: 56 });
+
+    expect(style).toContain('--intro-duration: 1234ms');
+    expect(style).toContain('--intro-delay: 56ms');
+    expect(style).toContain('--stream-ink-width: 3px');
+  });
+});

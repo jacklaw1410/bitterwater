@@ -6,11 +6,24 @@
   import InkFrame from '#lib/components/app/paper/InkFrame.svelte';
   import Tape from '#lib/components/app/paper/Tape.svelte';
 
+  import {
+    defaultStreamConfig,
+    revealDelayMs,
+    type StreamConfig,
+  } from '#lib/components/app/home/stream-config.ts';
+
   interface Props {
     features: Feature[];
+    config?: StreamConfig;
   }
 
-  let { features }: Props = $props();
+  let { features, config = defaultStreamConfig }: Props = $props();
+
+  const revealAt = (index: number): number =>
+    0.3 + (features.length <= 1 ? 0.56 : (index / (features.length - 1)) * 0.56);
+
+  const revealDelay = (index: number): string =>
+    `${revealDelayMs(config, revealAt(index)) + config.stagger * index}ms`;
 </script>
 
 <ol class="stations" role="list">
@@ -18,7 +31,8 @@
     <li
       class:right={index % 2 === 1}
       class="station-slot"
-      style:--station-delay={`${index * 90}ms`}
+      data-reveal
+      style:--reveal-delay={revealDelay(index)}
     >
       <a
         class="station"
@@ -191,20 +205,6 @@
     font-size: var(--text-base);
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .station-slot {
-      animation: ink-in 620ms var(--ease-ink) both;
-      animation-delay: calc(180ms + var(--station-delay, 0ms));
-    }
-
-    @keyframes ink-in {
-      from {
-        opacity: 0;
-        translate: 0 14px;
-      }
-    }
-  }
-
   @media (prefers-reduced-motion: reduce) {
     .station-surface {
       transition:
@@ -218,7 +218,7 @@
     }
   }
 
-  @media (max-width: 900px) {
+  @container (max-width: 900px) {
     .stations {
       gap: var(--space-10);
     }

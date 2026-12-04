@@ -1,0 +1,468 @@
+<script lang="ts">
+  import Button from '#lib/components/ui/button/Button.svelte';
+
+  import {
+    defaultStreamConfig,
+    streamVariants,
+    type StreamConfig,
+    type StreamEase,
+    type StreamReveal,
+    type StreamVariant,
+  } from './stream-config.ts';
+
+  interface Props {
+    config: StreamConfig;
+    autoReplay?: boolean;
+    onreplay: () => void;
+  }
+
+  let { config, autoReplay = $bindable(true), onreplay }: Props = $props();
+
+  const variants: Array<{ id: StreamVariant; label: string; note: string }> = [
+    { id: 'spill', label: 'Spill', note: 'A bead leads the pour; content lifts in its wake.' },
+    { id: 'flood', label: 'Flood', note: 'A wide wash arrives first; content surfaces through it.' },
+    { id: 'thread', label: 'Thread', note: 'A fast hairline drops; content is cut into place.' },
+  ];
+
+  const eases: Array<{ id: StreamEase; label: string }> = [
+    { id: 'pour', label: 'Pour' },
+    { id: 'ink', label: 'Settle' },
+    { id: 'snap', label: 'Snap' },
+  ];
+
+  const reveals: Array<{ id: StreamReveal; label: string }> = [
+    { id: 'lift', label: 'Lift' },
+    { id: 'wash', label: 'Wash' },
+    { id: 'cut', label: 'Cut' },
+  ];
+
+  const activeVariant = $derived(variants.find((variant) => variant.id === config.variant));
+
+  const applyVariant = (variant: StreamVariant) => {
+    Object.assign(config, streamVariants[variant]);
+  };
+</script>
+
+<aside class="lab-panel" aria-labelledby="motion-title">
+  <header class="panel-head">
+    <div>
+      <h2 id="motion-title">Stream entry</h2>
+      <p>Tune the pour, then replay it.</p>
+    </div>
+    <Button variant="secondary" size="sm" onclick={onreplay}>Replay</Button>
+  </header>
+
+  <div class="presets" role="group" aria-label="Variation">
+    {#each variants as variant (variant.id)}
+      <button
+        type="button"
+        class="preset"
+        aria-pressed={config.variant === variant.id}
+        onclick={() => applyVariant(variant.id)}
+      >
+        {variant.label}
+      </button>
+    {/each}
+  </div>
+  <p class="preset-note">{activeVariant?.note}</p>
+
+  <fieldset>
+    <legend>Timing</legend>
+
+    <label class="control">
+      <span class="control-head">
+        <span>Duration</span>
+        <output>{config.duration} ms</output>
+      </span>
+      <input
+        type="range"
+        min="700"
+        max="2400"
+        step="50"
+        bind:value={config.duration}
+        aria-label="Duration"
+      />
+    </label>
+
+    <label class="control">
+      <span class="control-head">
+        <span>Hold before pour</span>
+        <output>{config.delay} ms</output>
+      </span>
+      <input
+        type="range"
+        min="0"
+        max="600"
+        step="10"
+        bind:value={config.delay}
+        aria-label="Hold before pour"
+      />
+    </label>
+
+    <div class="segmented-control">
+      <span class="control-head"><span>Ease</span></span>
+      <div class="segments" role="group" aria-label="Ease">
+        {#each eases as ease (ease.id)}
+          <button
+            type="button"
+            aria-pressed={config.ease === ease.id}
+            onclick={() => (config.ease = ease.id)}
+          >
+            {ease.label}
+          </button>
+        {/each}
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Water</legend>
+
+    <label class="control">
+      <span class="control-head">
+        <span>Head size</span>
+        <output>{config.headScale.toFixed(2)}×</output>
+      </span>
+      <input
+        type="range"
+        min="0.6"
+        max="1.8"
+        step="0.05"
+        bind:value={config.headScale}
+        aria-label="Head size"
+      />
+    </label>
+
+    <label class="control">
+      <span class="control-head">
+        <span>Wash width</span>
+        <output>{config.washScale.toFixed(2)}×</output>
+      </span>
+      <input
+        type="range"
+        min="0.4"
+        max="1.8"
+        step="0.05"
+        bind:value={config.washScale}
+        aria-label="Wash width"
+      />
+    </label>
+
+    <label class="control">
+      <span class="control-head">
+        <span>Ink weight</span>
+        <output>{config.inkWidth.toFixed(2)} px</output>
+      </span>
+      <input
+        type="range"
+        min="1.5"
+        max="5"
+        step="0.25"
+        bind:value={config.inkWidth}
+        aria-label="Ink weight"
+      />
+    </label>
+
+    <label class="check">
+      <input type="checkbox" bind:checked={config.dashed} />
+      <span>Show the dashed current</span>
+    </label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Reveal</legend>
+
+    <div class="segmented-control">
+      <span class="control-head"><span>Style</span></span>
+      <div class="segments" role="group" aria-label="Reveal style">
+        {#each reveals as reveal (reveal.id)}
+          <button
+            type="button"
+            aria-pressed={config.reveal === reveal.id}
+            onclick={() => (config.reveal = reveal.id)}
+          >
+            {reveal.label}
+          </button>
+        {/each}
+      </div>
+    </div>
+
+    <label class="control">
+      <span class="control-head">
+        <span>Stagger</span>
+        <output>{config.stagger} ms</output>
+      </span>
+      <input
+        type="range"
+        min="0"
+        max="200"
+        step="10"
+        bind:value={config.stagger}
+        aria-label="Stagger"
+      />
+    </label>
+
+    <label class="control">
+      <span class="control-head">
+        <span>Rise</span>
+        <output>{config.travel} px</output>
+      </span>
+      <input
+        type="range"
+        min="0"
+        max="32"
+        step="2"
+        bind:value={config.travel}
+        aria-label="Rise"
+        disabled={config.reveal === 'cut'}
+      />
+    </label>
+
+    <label class="control">
+      <span class="control-head">
+        <span>Softness</span>
+        <output>{config.blur} px</output>
+      </span>
+      <input
+        type="range"
+        min="0"
+        max="10"
+        step="1"
+        bind:value={config.blur}
+        aria-label="Softness"
+        disabled={config.reveal === 'cut'}
+      />
+    </label>
+  </fieldset>
+
+  <div class="panel-foot">
+    <label class="check">
+      <input type="checkbox" bind:checked={autoReplay} />
+      <span>Replay after every change</span>
+    </label>
+    <Button
+      variant="ghost"
+      size="sm"
+      onclick={() => {
+        Object.assign(config, defaultStreamConfig);
+      }}
+    >
+      Reset
+    </Button>
+  </div>
+</aside>
+
+<style>
+  .lab-panel {
+    position: sticky;
+    top: var(--space-4);
+    align-self: start;
+    box-sizing: border-box;
+    max-height: calc(100dvh - 9rem);
+    overflow-y: auto;
+    padding: var(--space-5);
+    border: var(--stroke-thin) solid var(--border-default);
+    border-radius: var(--radius-lg);
+    background: var(--surface-default);
+    box-shadow: var(--shadow-md);
+    scrollbar-width: thin;
+  }
+
+  .panel-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  .panel-head h2 {
+    margin: 0;
+    font-size: var(--text-xl);
+    line-height: var(--line-height-tight);
+  }
+
+  .panel-head p {
+    margin: var(--space-1) 0 0;
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+    line-height: var(--line-height-snug);
+  }
+
+  .presets {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+  }
+
+  .preset {
+    min-height: 2.5rem;
+    padding: var(--space-1) var(--space-2);
+    border: var(--stroke-thin) solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast) var(--ease-in-out),
+      color var(--duration-fast) var(--ease-in-out),
+      transform var(--duration-fast) var(--ease-out-bounce);
+  }
+
+  .preset:hover {
+    background: var(--action-secondary-hover);
+    transform: translateY(-1px);
+  }
+
+  .preset[aria-pressed='true'] {
+    background: var(--action-primary-bg);
+    border-color: var(--action-primary-bg);
+    color: var(--text-inverse);
+  }
+
+  .preset-note {
+    min-height: 2.6em;
+    margin: var(--space-2) 0 0;
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+    line-height: var(--line-height-snug);
+  }
+
+  fieldset {
+    margin: var(--space-5) 0 0;
+    padding: var(--space-4) 0 0;
+    border: 0;
+    border-top: var(--stroke-thin) solid var(--border-default);
+  }
+
+  legend {
+    float: left;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    font-size: var(--text-base);
+    color: var(--text-primary);
+  }
+
+  legend + * {
+    clear: both;
+  }
+
+  .control {
+    display: grid;
+    gap: var(--space-1);
+    margin-top: var(--space-3);
+  }
+
+  .control-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+    line-height: var(--line-height-snug);
+  }
+
+  output {
+    flex: none;
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-sm);
+    background: var(--surface-raised);
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  input[type='range'] {
+    width: 100%;
+    height: 1.5rem;
+    margin: 0;
+    accent-color: var(--action-primary-bg);
+    cursor: pointer;
+  }
+
+  input[type='range']:disabled {
+    opacity: var(--opacity-disabled);
+    cursor: not-allowed;
+  }
+
+  .segmented-control {
+    margin-top: var(--space-3);
+  }
+
+  .segments {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-1);
+    margin-top: var(--space-1);
+  }
+
+  .segments button {
+    min-height: 2.25rem;
+    padding: 0 var(--space-2);
+    border: var(--stroke-thin) solid var(--border-default);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    cursor: pointer;
+  }
+
+  .segments button:hover {
+    background: var(--action-secondary-hover);
+    color: var(--text-primary);
+  }
+
+  .segments button[aria-pressed='true'] {
+    border-color: var(--border-strong);
+    background: var(--surface-raised);
+    color: var(--text-primary);
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+  }
+
+  .check {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+    line-height: var(--line-height-snug);
+    cursor: pointer;
+  }
+
+  .check input {
+    flex: none;
+    width: 1.15rem;
+    height: 1.15rem;
+    margin: 0;
+    accent-color: var(--action-primary-bg);
+    cursor: pointer;
+  }
+
+  .panel-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-top: var(--space-5);
+    padding-top: var(--space-3);
+    border-top: var(--stroke-thin) solid var(--border-default);
+  }
+
+  .panel-foot .check {
+    margin-top: 0;
+  }
+
+  @media (max-width: 1100px) {
+    .lab-panel {
+      position: static;
+      max-height: none;
+    }
+  }
+</style>
