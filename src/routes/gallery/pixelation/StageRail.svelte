@@ -14,15 +14,17 @@
 
   $effect(() => {
     if (!rail) return;
-    const height = rail.getBoundingClientRect().height;
-    document.documentElement.style.setProperty("--stage-rail-height", `${height}px`);
-    return () => document.documentElement.style.removeProperty("--stage-rail-height");
-  });
+    const railElement = rail;
+    let railHeight = 0;
 
-  $effect(() => {
     const update = () => {
-      if (!rail) return;
-      const line = rail.getBoundingClientRect().bottom + ACTIVATION_OFFSET;
+      const box = railElement.getBoundingClientRect();
+      if (box.height !== railHeight) {
+        railHeight = box.height;
+        document.documentElement.style.setProperty("--stage-rail-height", `${box.height}px`);
+      }
+
+      const line = box.bottom + ACTIVATION_OFFSET;
       let current = stages[0].id;
 
       for (const stage of stages) {
@@ -47,6 +49,7 @@
     return () => {
       window.removeEventListener("scroll", update);
       window.removeEventListener("resize", update);
+      document.documentElement.style.removeProperty("--stage-rail-height");
     };
   });
 </script>
