@@ -4,9 +4,9 @@ import type { Locator } from '@playwright/test';
 import { waitForAnimationEnd } from './utils';
 
 const VIEWPORTS = {
-  desktop: { width: 1280, height: 720 },
+  desktop: { width: 1440, height: 900 },
   tablet: { width: 640, height: 480 },
-  mobile: { width: 375, height: 667 },
+  mobile: { width: 390, height: 844 },
 } as const;
 
 /**
@@ -136,6 +136,13 @@ test.describe('Cover Flow page', () => {
       await waitForAnimationEnd(carousel);
       await expect(carousel).toBeVisible();
 
+      await expect(page.getByRole('banner')).toBeVisible();
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      await expect(page.getByText('16 covers', { exact: true })).toBeVisible();
+
+      const progress = page.getByRole('progressbar', { name: 'Cover flow scroll position' });
+      const initialProgress = Number(await progress.getAttribute('aria-valuenow'));
+
       // The page centres Image 8 on mount.
       await centerCard(carousel, 'Image 8');
 
@@ -147,8 +154,52 @@ test.describe('Cover Flow page', () => {
       });
 
       await centerCard(carousel, 'Image 6');
+      await expect
+        .poll(async () => Number(await progress.getAttribute('aria-valuenow')))
+        .toBeLessThan(initialProgress);
 
       await expect(page).toHaveScreenshot(`cover-flow-${name}-scrolled.png`, {
+        animations: 'allow',
+        fullPage: true,
+        maxDiffPixelRatio: 0.03,
+      });
+    });
+  }
+
+  test('does not scroll horizontally at 320px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto('gallery/cover-flow');
+
+    const carousel = page.getByRole('list', { name: 'Cover flow of images' });
+    await waitForMountCentring(carousel);
+
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+      ),
+    ).toBe(true);
+  });
+});
+
+test.describe('Cover Flow dark theme', () => {
+  for (const name of ['desktop', 'mobile'] as const) {
+    test(`${name} viewport`, async ({ page }) => {
+      await page.setViewportSize(VIEWPORTS[name]);
+      await page.emulateMedia({ colorScheme: 'dark' });
+      await page.goto('gallery/cover-flow');
+      await page.addStyleTag({ content: '.carousell { scroll-snap-type: none !important; }' });
+
+      await page.evaluate(() => document.fonts.ready);
+      await page.evaluate(() =>
+        Promise.all(Array.from(document.images, (image) => image.decode().catch(() => undefined))),
+      );
+
+      const carousel = page.getByRole('list', { name: 'Cover flow of images' });
+      await waitForMountCentring(carousel);
+      await waitForAnimationEnd(carousel);
+      await centerCard(carousel, 'Image 8');
+
+      await expect(page).toHaveScreenshot(`cover-flow-${name}-dark.png`, {
         animations: 'allow',
         fullPage: true,
         maxDiffPixelRatio: 0.03,

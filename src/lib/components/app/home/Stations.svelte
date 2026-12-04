@@ -38,7 +38,7 @@
         <img
           class="station-thumb"
           src={feature.metadata.thumbnail}
-          alt=""
+          alt={`${feature.metadata.title} preview`}
           width="104"
           height="78"
           loading="lazy"
@@ -55,15 +55,21 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: var(--space-12);
+    gap: 0;
     margin: 0;
     padding: 0;
     list-style: none;
     z-index: 1;
   }
 
+  @media (min-width: 901px) {
+    .station-slot + .station-slot {
+      margin-top: calc(-1 * var(--space-8));
+    }
+  }
+
   .station-slot {
-    width: min(27rem, 46%);
+    width: min(26.25rem, 46%);
     margin-right: auto;
     padding-right: var(--space-8);
   }
@@ -219,18 +225,28 @@
   }
 
   @media (max-width: 560px) {
+    .station {
+      padding: var(--space-3) var(--space-4);
+    }
+
     .station.has-thumb {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-areas:
-        'thumb'
-        'title'
-        'desc';
-      row-gap: var(--space-2);
+      --station-thumb-size: 5rem;
+      grid-template-columns: minmax(0, 1fr) var(--station-thumb-size);
+      column-gap: var(--space-3);
+    }
+
+    .station h3 {
+      font-size: var(--text-lg);
+    }
+
+    .station p {
+      font-size: var(--text-sm);
     }
 
     .station-thumb {
-      width: 100%;
-      aspect-ratio: 16 / 9;
+      box-sizing: border-box;
+      width: var(--station-thumb-size);
+      height: var(--station-thumb-size);
     }
   }
 </style>

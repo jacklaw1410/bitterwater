@@ -2,6 +2,8 @@ import { expect, test } from '@playwright/test';
 
 test('Pi Estimation page', async ({ page }) => {
   await page.goto('gallery/pi-estimation');
+  // Wait for client hydration so the first play click is handled.
+  await page.waitForLoadState('networkidle');
 
   await expect(page).toHaveTitle('Bitter Water - π Estimation');
 
