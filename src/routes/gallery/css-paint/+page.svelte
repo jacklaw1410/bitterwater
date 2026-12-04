@@ -40,7 +40,8 @@
             <code>background: paint(checkerboard)</code> — draws a checkerboard pattern with size and colours controlled by properties.
           </Typography>
         </div>
-        <div class="showcase">
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+        <div class="showcase" role="group" aria-labelledby="checkerboard" tabindex="0">
           <div class="paint-box checkerboard"></div>
           <div class="paint-box checkerboard"></div>
           <div class="paint-box checkerboard" data-thumbnail-target></div>
@@ -54,7 +55,8 @@
             <code>background: paint(punch-hole)</code> — uses geometry to draw an aspect-ratio-aware circle.
           </Typography>
         </div>
-        <div class="showcase">
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+        <div class="showcase" role="group" aria-labelledby="punch-hole" tabindex="0">
           <div class="paint-box punch-hole"></div>
           <div class="paint-box punch-hole"></div>
           <div class="paint-box punch-hole"></div>
@@ -68,10 +70,26 @@
             <code>background: paint(circle)</code> — uses geometry to draw an aspect-ratio-aware circle.
           </Typography>
         </div>
-        <div class="showcase">
-          <div class="paint-box circle"></div>
-          <div class="paint-box circle"></div>
-          <div class="paint-box circle"></div>
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+        <div class="showcase" role="group" aria-labelledby="circle" tabindex="0">
+          <figure class="tile">
+            <div class="paint-box circle"></div>
+            <figcaption class="ratio-badge">
+              <Typography variant="small" class="ratio-label">1:1</Typography>
+            </figcaption>
+          </figure>
+          <figure class="tile">
+            <div class="paint-box circle"></div>
+            <figcaption class="ratio-badge">
+              <Typography variant="small" class="ratio-label">16:9</Typography>
+            </figcaption>
+          </figure>
+          <figure class="tile">
+            <div class="paint-box circle"></div>
+            <figcaption class="ratio-badge">
+              <Typography variant="small" class="ratio-label">2:3</Typography>
+            </figcaption>
+          </figure>
         </div>
       </section>
     </div>
@@ -89,6 +107,7 @@
   .gallery {
     display: grid;
     gap: var(--space-4);
+    min-width: 0;
   }
 
   .example {
@@ -106,6 +125,27 @@
   .showcase {
     display: grid;
     grid-template-columns: repeat(3, 33.33%);
+    max-width: 100%;
+    align-items: start;
+  }
+
+  .tile {
+    position: relative;
+    margin: 0;
+  }
+
+  .ratio-badge {
+    position: absolute;
+    inset-block-end: var(--space-2);
+    inset-inline-start: var(--space-2);
+    border: var(--border-width-thin) solid var(--border-default);
+    border-radius: 999px;
+    background: var(--surface-default);
+    padding: var(--space-1) var(--space-2);
+  }
+
+  .ratio-badge :global(.ratio-label) {
+    font-family: var(--font-mono);
   }
 
   .paint-box {
@@ -159,21 +199,39 @@
 
     &.circle {
       background: paint(circle);
+    }
+  }
 
-      &:nth-child(1) {
-        --circle-color: #3b82f6;
-        aspect-ratio: 1;
-      }
+  .tile:nth-child(1) .paint-box {
+    --circle-color: #3b82f6;
+    aspect-ratio: 1;
+  }
 
-      &:nth-child(2) {
-        --circle-color: #8b5cf6;
-        aspect-ratio: 16/9;
-      }
+  .tile:nth-child(2) .paint-box {
+    --circle-color: #8b5cf6;
+    aspect-ratio: 16/9;
+  }
 
-      &:nth-child(3) {
-        --circle-color: #10b981;
-        aspect-ratio: 2/3;
-      }
+  .tile:nth-child(3) .paint-box {
+    --circle-color: #10b981;
+    aspect-ratio: 2/3;
+  }
+
+  @media (max-width: 640px) {
+    .showcase {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: 72%;
+      gap: var(--space-3);
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      padding-bottom: var(--space-2);
+    }
+
+    .showcase > * {
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
     }
   }
 
