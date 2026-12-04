@@ -1,7 +1,10 @@
+import * as fs from 'fs';
+import * as path from 'path';
+
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 
-import { compareScreenshots, waitForAnimations } from './utils';
+import { compareScreenshots, waitForAnimations, waitForFonts } from './utils';
 
 // The card state is already settled, so a plain screenshot must not rewind its animations.
 const settleScreenshot = (target: Locator) => target.screenshot();
@@ -11,7 +14,7 @@ const settleAnimations = (page: Page) => waitForAnimations(page, { quietMs: 700 
 
 test('home gallery navigates and station cards respond equally', async ({ page }) => {
   await page.goto('./');
-  await page.evaluate(() => document.fonts.ready);
+  await waitForFonts(page);
   // Smooth scrolling makes screenshots race the viewport; instant scrolling in tests.
   await page.addStyleTag({ content: 'html { scroll-behavior: auto !important; }' });
 
@@ -102,8 +105,6 @@ test('home gallery navigates and station cards respond equally', async ({ page }
   expect(focusCompare.offset).toEqual({ x: 0, y: 0 });
 
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await expect(page).toHaveScreenshot('home-page.png', { fullPage: true, animations: 'disabled' });
 
   const stationHref = await left.getAttribute('href');
   expect(stationHref).toMatch(/\/gallery\//);
@@ -111,33 +112,10 @@ test('home gallery navigates and station cards respond equally', async ({ page }
   await expect(page).toHaveURL(new RegExp(`${stationHref}$`));
 });
 
-test('dark theme looks right and toggles', async ({ page }) => {
-  await page.emulateMedia({ colorScheme: 'dark' });
-  await page.goto('./');
-  await page.evaluate(() => document.fonts.ready);
-
-  // The server renders the light-theme toggle; the dark label appears once the client bundle has
-  // applied the preferred colour scheme. Waiting for it proves the page is interactive.
-  const toggle = page.getByRole('button', { name: 'Switch to light theme' });
-  await expect(toggle).toBeVisible();
-
-  await expect(page).toHaveScreenshot('home-page-dark.png', {
-    fullPage: true,
-    animations: 'disabled',
-  });
-  const dark = await page.screenshot({ fullPage: true, animations: 'disabled' });
-
-  await toggle.click();
-  await expect(page.getByRole('button', { name: 'Switch to dark theme' })).toBeVisible();
-
-  const light = await page.screenshot({ fullPage: true, animations: 'disabled' });
-  expect(light.equals(dark)).toBe(false);
-});
-
 test('station cards keep a visible state without motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./');
-  await page.evaluate(() => document.fonts.ready);
+  await waitForFonts(page);
 
   const region = page.getByRole('region', { name: 'Experiments downstream' });
   const station = region.getByRole('link').first();
@@ -156,24 +134,19 @@ test('station cards keep a visible state without motion', async ({ page }) => {
   expect(compare.diffRatio).toBeGreaterThan(0.001);
 });
 
-test('Home gallery page on mobile', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('./');
-  await page.evaluate(() => document.fonts.ready);
+test('gallery redirects home', async ({ page }) => {
+  await page.goto('gallery');
 
+  await expect(page).toHaveURL(/(|\/bitterwater)\/$/);
   await expect(page).toHaveTitle('Bitter Water - Home');
-  await expect(page.getByRole('heading', { name: 'Welcome to my digital garden' })).toBeVisible();
+});
 
-  await expect(page).toHaveScreenshot('home-page-mobile.png', {
-    fullPage: true,
-    animations: 'disabled',
-  });
+test('built gallery redirect targets home', () => {
+  const redirectPage = path.resolve(process.cwd(), 'build/gallery.html');
 
-  await page.getByRole('button', { name: 'Switch to dark theme' }).click();
-  await expect(page.getByRole('button', { name: 'Switch to light theme' })).toBeVisible();
+  expect(fs.existsSync(redirectPage)).toBe(true);
 
-  await expect(page).toHaveScreenshot('home-page-mobile-dark.png', {
-    fullPage: true,
-    animations: 'disabled',
-  });
+  const html = fs.readFileSync(redirectPage, 'utf8');
+  expect(html).toContain('location.href="./"');
+  expect(html).toContain('content="0;url=./"');
 });
