@@ -40,6 +40,7 @@
             <code>background: paint(checkerboard)</code> — draws a checkerboard pattern with size and colours controlled by properties.
           </Typography>
         </div>
+        <!-- tabindex lets keyboard users focus each snap row and arrow through it; Svelte's a11y rule does not model scroll containers. -->
         <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
         <div class="showcase" role="group" aria-labelledby="checkerboard" tabindex="0">
           <div class="paint-box checkerboard"></div>
