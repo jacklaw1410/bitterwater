@@ -56,6 +56,10 @@ export const test = base.extend<VisualRunner>({
       }
 
       await page.goto(visualCase.route);
+      if (visualCase.preset === 'deterministic') {
+        // Fake timers can delay client hydration; settle the network before the page drives the clock.
+        await page.waitForLoadState('networkidle');
+      }
       // Full-page captures hide scrollbars; reserve the gutter so the layout cannot reflow mid-capture.
       await page.addStyleTag({ content: 'html { scrollbar-gutter: stable; }' });
 

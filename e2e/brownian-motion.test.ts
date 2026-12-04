@@ -112,33 +112,3 @@ test('Brownian Motion page', async ({ page }) => {
     canvasBeforeReset,
   );
 });
-
-test('Brownian Motion light and dark snapshots', async ({ page }) => {
-  await page.addInitScript(() => localStorage.removeItem('theme'));
-  await page.addInitScript(() => {
-    let seed = 42;
-    Math.random = () => {
-      seed = (seed * 16807) % 2147483647;
-      return (seed - 1) / 2147483646;
-    };
-    window.requestAnimationFrame = () => 0;
-    window.cancelAnimationFrame = () => {};
-  });
-
-  for (const scheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: scheme });
-    await page.goto('gallery/brownian-motion');
-    await expect(page.getByRole('table', { name: 'Position statistics' })).toBeVisible();
-    await expect(
-      page.getByRole('button', {
-        name: scheme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme',
-      }),
-    ).toBeVisible();
-    await page.evaluate(() => document.fonts.ready);
-
-    await expect(page.getByRole('group', { name: 'Experiment', exact: true })).toHaveScreenshot(
-      `brownian-motion-${scheme}.png`,
-      { animations: 'disabled' },
-    );
-  }
-});

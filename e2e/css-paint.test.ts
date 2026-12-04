@@ -24,13 +24,6 @@ test('CSS Paint page', async ({ page }) => {
   for (const label of ['1:1', '16:9', '2:3']) {
     await expect(page.getByText(label, { exact: true })).toBeVisible();
   }
-
-  await expect(page).toHaveScreenshot('css-paint-page.png', {
-    animations: 'disabled',
-    fullPage: true,
-    maxDiffPixelRatio: 0.01,
-    timeout: 30_000,
-  });
 });
 
 test('CSS Paint page in dark theme', async ({ page }) => {
@@ -47,13 +40,6 @@ test('CSS Paint page in dark theme', async ({ page }) => {
   for (const label of ['1:1', '16:9', '2:3']) {
     await expect(page.getByText(label, { exact: true })).toBeVisible();
   }
-
-  await expect(page).toHaveScreenshot('css-paint-page-dark.png', {
-    animations: 'disabled',
-    fullPage: true,
-    maxDiffPixelRatio: 0.01,
-    timeout: 30_000,
-  });
 });
 
 test('CSS Paint page on mobile', async ({ page }) => {
@@ -90,13 +76,6 @@ test('CSS Paint page on mobile', async ({ page }) => {
     await expect(page.getByText(label, { exact: true })).toBeVisible();
   }
 
-  await expect(page).toHaveScreenshot('css-paint-page-mobile.png', {
-    animations: 'disabled',
-    fullPage: true,
-    maxDiffPixelRatio: 0.01,
-    timeout: 30_000,
-  });
-
   const checkerboard = page.getByRole('group', { name: 'Checkerboard' });
   await checkerboard.focus();
   expect(await checkerboard.evaluate((el) => el.scrollLeft)).toBe(0);
@@ -112,11 +91,4 @@ test('CSS Paint page on mobile in dark theme', async ({ page }) => {
   await page.evaluate(() => document.fonts.ready);
 
   await expect(page.getByRole('button', { name: 'Switch to light theme' })).toBeVisible();
-
-  await expect(page).toHaveScreenshot('css-paint-page-mobile-dark.png', {
-    animations: 'disabled',
-    fullPage: true,
-    maxDiffPixelRatio: 0.01,
-    timeout: 30_000,
-  });
 });

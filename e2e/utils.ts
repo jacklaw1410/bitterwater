@@ -55,8 +55,13 @@ export const waitForAnimations = async (
 
         const running = document.getAnimations().filter((animation) => {
           const timing = animation.effect?.getComputedTiming();
+          const timeDriven = !animation.timeline || animation.timeline instanceof DocumentTimeline;
 
-          return timing?.iterations !== Infinity && animation.playState === 'running';
+          return (
+            timeDriven &&
+            timing?.iterations !== Infinity &&
+            animation.playState === 'running'
+          );
         });
 
         if (running.length > 0) {

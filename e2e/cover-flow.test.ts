@@ -182,30 +182,3 @@ test.describe('Cover Flow page', () => {
     ).toBe(true);
   });
 });
-
-test.describe('Cover Flow dark theme', () => {
-  for (const name of ['desktop', 'mobile'] as const) {
-    test(`${name} viewport`, async ({ page }) => {
-      await page.setViewportSize(VIEWPORTS[name]);
-      await page.emulateMedia({ colorScheme: 'dark' });
-      await page.goto('gallery/cover-flow');
-      await page.addStyleTag({ content: '.carousell { scroll-snap-type: none !important; }' });
-
-      await page.evaluate(() => document.fonts.ready);
-      await page.evaluate(() =>
-        Promise.all(Array.from(document.images, (image) => image.decode().catch(() => undefined))),
-      );
-
-      const carousel = page.getByRole('list', { name: 'Cover flow of images' });
-      await waitForMountCentring(carousel);
-      await waitForAnimationEnd(carousel);
-      await centerCard(carousel, 'Image 8');
-
-      await expect(page).toHaveScreenshot(`cover-flow-${name}-dark.png`, {
-        animations: 'allow',
-        fullPage: true,
-        maxDiffPixelRatio: 0.03,
-      });
-    });
-  }
-});
