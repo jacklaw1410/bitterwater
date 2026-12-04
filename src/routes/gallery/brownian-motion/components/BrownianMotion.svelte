@@ -60,11 +60,15 @@
   });
 </script>
 
-<canvas bind:this={canvasElement} {width} {height} data-thumbnail-target></canvas>
+<div role="img" aria-label="Brownian motion canvas">
+  <canvas bind:this={canvasElement} {width} {height} data-thumbnail-target></canvas>
+</div>
 
 <style>
   canvas {
     display: block;
+    max-width: 100%;
+    height: auto;
     border: 0;
     border-radius: 0;
     background: transparent;
