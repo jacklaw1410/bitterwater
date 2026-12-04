@@ -145,7 +145,7 @@
 <div class={['pipeline', 'experiment-sheet', loading ? 'loading' : '']}>
   <Tape side="left" />
   <Tape side="right" rotate={2.5} />
-  <Stage id="input-stage" badge={0} heading="Input Stage" description="Original image to be pixelated">
+  <Stage badge={0} heading="Input Stage" description="Original image to be pixelated">
     <div class="controls-row">
       <div class="controls">
         <Button size="sm" onclick={() => input.click()}>Upload</Button>
@@ -176,7 +176,7 @@
 
   <FlowArrow />
 
-  <Stage id="edge-detection-stage" badge={1} heading="Edge Detection Stage" description="Preprocessing and edge detection">
+  <Stage badge={1} heading="Edge Detection Stage" description="Preprocessing and edge detection">
     <PhaseGroup>
       <Phase label="Preprocessed">
         <canvas bind:this={canvas1}></canvas>
@@ -192,7 +192,7 @@
 
   <FlowArrow />
 
-  <Stage id="mesh-analysis-stage" badge={2} heading="Mesh Analysis Stage" description="Line detection and homogenization">
+  <Stage badge={2} heading="Mesh Analysis Stage" description="Line detection and homogenization">
     <PhaseGroup>
       <Phase label="Mesh Applied">
         <canvas bind:this={canvas4}></canvas>
@@ -205,7 +205,7 @@
 
   <FlowArrow />
 
-  <Stage id="result-stage" badge={3} heading="Result Stage" description="Downsampling to form the final pixel art">
+  <Stage badge={3} heading="Result Stage" description="Downsampling to form the final pixel art">
     <PhaseGroup>
       <Phase label="Downsampled">
         <canvas bind:this={canvas6}></canvas>

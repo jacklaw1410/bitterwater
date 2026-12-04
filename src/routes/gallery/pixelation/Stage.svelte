@@ -5,17 +5,16 @@
     badge: number;
     heading: string;
     description: string;
-    id?: string;
     isFinal?: boolean;
     children?: import("svelte").Snippet;
   }
 
-  let { badge, heading, description, id, children }: Props = $props();
+  let { badge, heading, description, children }: Props = $props();
 
   const headingId = $derived(`stage-${heading.toLowerCase().replace(/\s+/g, "-")}-heading`);
 </script>
 
-<section {id} class="stage" aria-labelledby={headingId}>
+<section class="stage" aria-labelledby={headingId}>
   <header class="stage-header">
     <div class="stage-badge" aria-hidden="true">{badge}</div>
     <div>

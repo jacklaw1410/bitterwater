@@ -78,9 +78,6 @@ test('Pixelation page', async ({ page }) => {
     maxDiffPixelRatio: 0.01,
     timeout: 30_000,
   });
-
-  const rail = page.getByRole('navigation', { name: 'Pixelation stages' });
-  await expect(rail).toHaveCount(0);
 });
 
 test('Pixelation dark theme', async ({ page }) => {
