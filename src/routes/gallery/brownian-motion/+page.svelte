@@ -20,7 +20,7 @@
     and trails to see how a simple rule turns into a spreading cloud.
   </p>
 
-  <div class="experiment-sheet">
+  <div class="experiment-sheet" role="group" aria-label="Experiment">
     <Tape side="left" />
     <Tape side="right" rotate={2.5} />
     <Controls

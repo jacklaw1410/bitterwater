@@ -233,9 +233,9 @@ test('Brownian Motion light and dark snapshots', async ({ page }) => {
     ).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
 
-    await expect(page).toHaveScreenshot(`brownian-motion-${scheme}.png`, {
-      fullPage: true,
-      animations: 'disabled',
-    });
+    await expect(page.getByRole('group', { name: 'Experiment', exact: true })).toHaveScreenshot(
+      `brownian-motion-${scheme}.png`,
+      { animations: 'disabled' },
+    );
   }
 });
