@@ -43,7 +43,7 @@
     onclick={() => jumpToBlob(index)}
   >
     <svg
-      viewBox="0 0 900 900"
+      viewBox="32 91 836 718"
       width="100"
       height="100"
       xmlns="http://www.w3.org/2000/svg"
@@ -67,7 +67,7 @@
   to the path of the SVG.
 </p>
 
-<div class="experiment-sheet" role="region" aria-label="Blob morphing specimen sheet">
+<div class="experiment-sheet">
   <Tape side="left" />
   <Tape side="right" rotate={2.5} />
   <PlayPauseToggle bind:playing {onplay} {onpause} />
@@ -77,7 +77,7 @@
       bind:this={svgElement}
       role="img"
       aria-label="Animated blob morphing"
-      viewBox="0 0 900 900"
+      viewBox="32 91 836 718"
       width="360"
       height="360"
       xmlns="http://www.w3.org/2000/svg"
@@ -130,6 +130,7 @@
     display: block;
     width: 100%;
     height: auto;
+    aspect-ratio: 836 / 718;
   }
 
   ol {
