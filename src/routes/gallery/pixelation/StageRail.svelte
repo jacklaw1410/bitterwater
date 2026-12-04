@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { onMount } from "svelte";
+
   interface Stage {
     id: string;
     label: string;
@@ -12,7 +14,7 @@
   let active = $state<string>();
   let rail: HTMLElement | undefined = $state();
 
-  $effect(() => {
+  onMount(() => {
     if (!rail) return;
     const railElement = rail;
     let railHeight = 0;
