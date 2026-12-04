@@ -272,4 +272,10 @@
     color: var(--text-secondary);
     margin: 0;
   }
+
+  @media (max-width: 640px) {
+    .pipeline {
+      padding: var(--space-3);
+    }
+  }
 </style>

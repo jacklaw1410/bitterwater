@@ -70,6 +70,7 @@
     display: inline-flex;
     flex: none;
     align-items: center;
+    box-sizing: border-box;
     min-height: 44px;
     padding-inline: var(--space-3);
     border: var(--stroke-thin) solid transparent;
@@ -94,5 +95,18 @@
   .stage-rail a:focus-visible {
     outline: var(--stroke) solid var(--text-primary);
     outline-offset: 2px;
+  }
+
+  @media (max-width: 640px) {
+    .stage-rail {
+      gap: var(--space-1);
+      padding: var(--space-1) var(--space-2);
+      min-height: calc(var(--space-12) + var(--space-2));
+    }
+
+    .stage-rail a {
+      padding-inline: var(--space-2);
+      font-size: var(--text-xs);
+    }
   }
 </style>

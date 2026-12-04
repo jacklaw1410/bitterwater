@@ -56,4 +56,11 @@
     font-size: var(--text-sm);
     flex-shrink: 0;
   }
+
+  @media (max-width: 640px) {
+    .stage-header :global(h2) {
+      font-size: var(--text-xl);
+      margin-top: 0;
+    }
+  }
 </style>
