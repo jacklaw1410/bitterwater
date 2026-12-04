@@ -2,6 +2,8 @@ import { expect, test } from '@playwright/test';
 
 import { pauseSVGAnimations } from './utils';
 
+const MOBILE_VIEWPORT = { width: 390, height: 844 };
+
 test.describe('Blob Morphing page', () => {
   test('Animation sequences', async ({ page }) => {
     await page.goto('gallery/blob-morphing');
@@ -75,6 +77,22 @@ test.describe('Blob Morphing page', () => {
     });
     expect(afterResume).not.toEqual(afterPause);
   });
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`Mobile layout snapshot (${colorScheme})`, async ({ page }) => {
+      await page.setViewportSize(MOBILE_VIEWPORT);
+      await page.emulateMedia({ colorScheme });
+      await page.goto('gallery/blob-morphing');
+
+      const blob = page.getByRole('img', { name: 'Animated blob morphing' });
+      await pauseSVGAnimations(blob);
+      await blob.evaluate((svg) => (svg as SVGSVGElement).setCurrentTime(0.25));
+
+      await expect(page).toHaveScreenshot(`blob-morphing-mobile-${colorScheme}.png`, {
+        fullPage: true,
+      });
+    });
+  }
 
   test('Clicking snapshot button pauses animation and jumps to time', async ({ page }) => {
     await page.goto('gallery/blob-morphing');
