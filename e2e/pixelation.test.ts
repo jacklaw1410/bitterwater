@@ -78,4 +78,85 @@ test('Pixelation page', async ({ page }) => {
     maxDiffPixelRatio: 0.01,
     timeout: 30_000,
   });
+
+  const rail = page.getByRole('navigation', { name: 'Pixelation stages' });
+  await expect(rail.getByRole('link')).toHaveCount(4);
+
+  await page.evaluate(() => window.scrollTo(0, 1000));
+  await expect
+    .poll(() => rail.evaluate((element) => Math.round(element.getBoundingClientRect().top)))
+    .toBe(0);
+
+  await rail.getByRole('link', { name: 'Result', exact: true }).click();
+  await expect(rail.getByRole('link', { name: 'Result', exact: true })).toHaveAttribute(
+    'aria-current',
+    'location',
+  );
+
+  const landing = await page.evaluate(() => ({
+    headingTop: document.querySelector('#result-stage h2')!.getBoundingClientRect().top,
+    railBottom: document.querySelector('.stage-rail')!.getBoundingClientRect().bottom,
+  }));
+  expect(landing.headingTop).toBeGreaterThanOrEqual(landing.railBottom);
+});
+
+test('Pixelation dark theme', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('gallery/pixelation');
+  await page.evaluate(() => document.fonts.ready);
+  await page.getByText('Processing image...').waitFor({ state: 'hidden', timeout: TIMEOUT });
+
+  await expect(page).toHaveScreenshot('pixelation-page-dark.png', {
+    fullPage: true,
+    maxDiffPixelRatio: 0.01,
+    timeout: 30_000,
+  });
+});
+
+test('Pixelation mobile layout', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('gallery/pixelation');
+  await page.evaluate(() => document.fonts.ready);
+  await page.getByText('Processing image...').waitFor({ state: 'hidden', timeout: TIMEOUT });
+
+  const rail = page.getByRole('navigation', { name: 'Pixelation stages' });
+  await expect(rail).toBeVisible();
+
+  const metrics = await page.evaluate(() => {
+    const nav = document.querySelector('.stage-rail')!;
+    const group = document.querySelector('.phase-group')!;
+    return {
+      documentHeight: document.documentElement.scrollHeight,
+      documentWidth: document.documentElement.scrollWidth,
+      viewportWidth: document.documentElement.clientWidth,
+      columns: getComputedStyle(group).gridTemplateColumns.split(' ').length,
+      linkHeight: nav.querySelector('a')!.getBoundingClientRect().height,
+      railWidth: nav.clientWidth,
+      railScrollWidth: nav.scrollWidth,
+    };
+  });
+
+  expect(metrics.documentHeight).toBeLessThanOrEqual(2400);
+  expect(metrics.documentWidth).toBeLessThanOrEqual(metrics.viewportWidth);
+  expect(metrics.columns).toBe(2);
+  expect(metrics.linkHeight).toBeGreaterThanOrEqual(44);
+  expect(metrics.railScrollWidth).toBeGreaterThan(metrics.railWidth);
+
+  await expect(page).toHaveScreenshot('pixelation-page-mobile.png', {
+    fullPage: true,
+    maxDiffPixelRatio: 0.01,
+    timeout: 30_000,
+  });
+
+  await page.setViewportSize({ width: 320, height: 800 });
+
+  const narrow = await page.evaluate(() => ({
+    documentWidth: document.documentElement.scrollWidth,
+    viewportWidth: document.documentElement.clientWidth,
+    railWidth: document.querySelector('.stage-rail')!.clientWidth,
+    railScrollWidth: document.querySelector('.stage-rail')!.scrollWidth,
+  }));
+
+  expect(narrow.documentWidth).toBeLessThanOrEqual(narrow.viewportWidth);
+  expect(narrow.railScrollWidth).toBeGreaterThan(narrow.railWidth);
 });
