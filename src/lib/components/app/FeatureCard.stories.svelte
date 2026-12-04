@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import FeatureCard from './FeatureCard.svelte';
   import type { RouteId } from '$app/types';
   import type { ComponentProps } from 'svelte';
@@ -15,7 +15,7 @@
       title: { control: 'text' },
       description: { control: 'text' },
       href: { control: 'text' },
-      thumbnail: { control: 'select', options, defaultValue: options[0] },
+      thumbnail: { control: 'select', options },
     },
     render: template,
   });
