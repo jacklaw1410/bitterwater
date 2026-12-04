@@ -1,6 +1,4 @@
 <script lang="ts">
-  import { onMount } from "svelte";
-
   interface Stage {
     id: string;
     label: string;
@@ -12,56 +10,39 @@
   let { stages }: { stages: Stage[] } = $props();
 
   let active = $state<string>();
-  let rail: HTMLElement | undefined = $state();
+  let currentStage = $derived(active ?? stages[0].id);
+  let rail = $state<HTMLElement>();
 
-  onMount(() => {
+  function update() {
     if (!rail) return;
-    const railElement = rail;
-    let railHeight = 0;
 
-    const update = () => {
-      const box = railElement.getBoundingClientRect();
-      if (box.height !== railHeight) {
-        railHeight = box.height;
-        document.documentElement.style.setProperty("--stage-rail-height", `${box.height}px`);
+    const line = rail.getBoundingClientRect().bottom + ACTIVATION_OFFSET;
+    let current = stages[0].id;
+
+    for (const stage of stages) {
+      const element = document.getElementById(stage.id);
+      if (element && element.getBoundingClientRect().top <= line) {
+        current = stage.id;
       }
+    }
 
-      const line = box.bottom + ACTIVATION_OFFSET;
-      let current = stages[0].id;
-
-      for (const stage of stages) {
-        const element = document.getElementById(stage.id);
-        if (element && element.getBoundingClientRect().top <= line) {
-          current = stage.id;
-        }
-      }
-
-      const scrollable =
-        document.documentElement.scrollHeight > window.innerHeight + BOTTOM_TOLERANCE;
-      const atBottom =
-        window.scrollY + window.innerHeight >=
-        document.documentElement.scrollHeight - BOTTOM_TOLERANCE;
-      active = scrollable && atBottom ? stages[stages.length - 1].id : current;
-    };
-
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-
-    return () => {
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
-      document.documentElement.style.removeProperty("--stage-rail-height");
-    };
-  });
+    const scrollable =
+      document.documentElement.scrollHeight > window.innerHeight + BOTTOM_TOLERANCE;
+    const atBottom =
+      window.scrollY + window.innerHeight >=
+      document.documentElement.scrollHeight - BOTTOM_TOLERANCE;
+    active = scrollable && atBottom ? stages[stages.length - 1].id : current;
+  }
 </script>
+
+<svelte:window onscroll={update} onresize={update} />
 
 <nav class="stage-rail" aria-label="Pixelation stages" bind:this={rail}>
   {#each stages as stage (stage.id)}
     <a
       href={`#${stage.id}`}
-      class:active={active === stage.id}
-      aria-current={active === stage.id ? "location" : undefined}
+      class:active={currentStage === stage.id}
+      aria-current={currentStage === stage.id ? "location" : undefined}
     >
       {stage.label}
     </a>
@@ -76,6 +57,7 @@
     display: flex;
     gap: var(--space-2);
     width: 100%;
+    min-height: var(--space-16);
     box-sizing: border-box;
     margin-top: var(--space-4);
     padding: var(--space-2);
