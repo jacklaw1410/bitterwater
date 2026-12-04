@@ -6,6 +6,12 @@
 <script lang="ts">
   // oxlint-disable-next-line no-unassigned-vars
   let carousell: HTMLUListElement;
+  let progress = $state(0);
+
+  const updateProgress = () => {
+    const max = carousell.scrollWidth - carousell.clientWidth;
+    progress = max > 0 ? Math.min(1, Math.max(0, carousell.scrollLeft / max)) : 0;
+  };
 
   const srcs = Array.from(
     { length: 16 },
@@ -13,12 +19,16 @@
   );
 
   $effect(() => {
-    const child = carousell.children[Math.floor(carousell.children.length / 2) - 1];
+    const child = carousell.children[Math.floor(carousell.children.length / 2) - 1] as
+      | HTMLElement
+      | undefined;
     if (child) {
-      child.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'center' });
+      carousell.scrollLeft =
+        child.offsetLeft - carousell.offsetLeft - (carousell.clientWidth - child.offsetWidth) / 2;
     } else {
       carousell.scrollBy({ left: (carousell.scrollWidth - carousell.clientWidth) / 2 });
     }
+    updateProgress();
   });
 </script>
 
@@ -26,27 +36,93 @@
   <title>Bitter Water - Cover Flow</title>
 </svelte:head>
 
-<h1>Cover Flow</h1>
-<p>
-  Experience the <a href="https://en.wikipedia.org/wiki/Cover_Flow">Cover Flow</a> effect by scrolling
-  through the images. This effect is achieved using 100% CSS, making it fast and efficient.
-</p>
+<div class="cover-flow-page">
+  <h1>Cover Flow</h1>
+  <p>
+    Experience the <a href="https://en.wikipedia.org/wiki/Cover_Flow">Cover Flow</a> effect by
+    scrolling through the images. This effect is achieved using 100% CSS, making it fast and
+    efficient.
+  </p>
 
-<ul
-  class="carousell"
-  aria-roledescription="carousell"
-  aria-label="Cover flow of images"
-  bind:this={carousell}
-  data-thumbnail-target
->
-  <li class="placeholder"></li>
-  {#each srcs as [src, alt] (src)}
-    <li class="card" aria-label={alt}><img src={src} alt={alt} draggable="false" /></li>
-  {/each}
-  <li class="placeholder"></li>
-</ul>
+  <div class="cover-flow-stage">
+    <ul
+      class="carousell"
+      aria-roledescription="carousell"
+      aria-label="Cover flow of images"
+      bind:this={carousell}
+      onscroll={updateProgress}
+      data-thumbnail-target
+    >
+      <li class="placeholder"></li>
+      {#each srcs as [src, alt] (src)}
+        <li class="card" aria-label={alt}><img src={src} alt={alt} draggable="false" /></li>
+      {/each}
+      <li class="placeholder"></li>
+    </ul>
+
+    <div class="readout">
+      <span class="cover-count">{srcs.length} covers</span>
+      <div
+        class="progress"
+        role="progressbar"
+        aria-label="Cover flow scroll position"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow={Math.round(progress * 100)}
+      >
+        <span class="progress-fill" style:transform={`scaleX(${progress})`}></span>
+      </div>
+    </div>
+  </div>
+</div>
 
 <style>
+  .cover-flow-page {
+    display: flex;
+    min-height: calc(100svh - 13rem);
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .cover-flow-stage {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .readout {
+    display: flex;
+    width: 100%;
+    max-width: 44rem;
+    align-items: center;
+    gap: var(--space-4);
+    margin: var(--space-4) auto 0;
+  }
+
+  .cover-count {
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    line-height: var(--line-height-tight);
+    white-space: nowrap;
+  }
+
+  .progress {
+    flex: 1;
+    height: var(--stroke-bold);
+    overflow: hidden;
+    background: var(--surface-overlay);
+    border-radius: 999px;
+  }
+
+  .progress-fill {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--action-primary-bg);
+    border-radius: inherit;
+    transform-origin: left center;
+  }
+
   :root {
     --cover-size: 250px;
   }
@@ -106,14 +182,15 @@
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
-    padding: 64px 0px;
+    padding: var(--space-6) 0;
     perspective: 40em;
 
     /*
      * We use a fade-in animation to gracefully introduce the carousel.
-     * On load, we programmatically scroll to a starting element. Using
-     * `scrollIntoView({ behavior: 'instant' })` causes a jump, which this
-     * animation hides to prevent a jarring flicker.
+     * On load, we programmatically scroll to a starting element by setting
+     * `scrollLeft`. `scrollIntoView` would also scroll the page vertically
+     * and move the header out of view. The fade-in hides the jump to
+     * prevent a jarring flicker.
      *
      * Note that `scrollIntoView({ behavior: 'smooth' })` is not used
      * because its smooth scrolling animation does not respect the
