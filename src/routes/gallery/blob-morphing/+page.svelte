@@ -67,7 +67,7 @@
   to the path of the SVG.
 </p>
 
-<div class="experiment-sheet">
+<div class="experiment-sheet" role="region" aria-label="Blob morphing specimen sheet">
   <Tape side="left" />
   <Tape side="right" rotate={2.5} />
   <PlayPauseToggle bind:playing {onplay} {onpause} />
@@ -122,28 +122,62 @@
 
   .blob-specimen {
     width: min(360px, 100%);
+    min-width: 0;
     margin-inline: auto;
   }
 
   #blob-svg {
     display: block;
+    width: 100%;
+    height: auto;
   }
 
   ol {
     display: flex;
-    flex-wrap: wrap;
-    gap: 1rem;
+    flex-wrap: nowrap;
+    gap: var(--space-4);
+    width: 100%;
     margin: 0;
     padding: 0;
   }
 
+  ol li {
+    display: flex;
+    flex: 0 1 100px;
+    min-width: 44px;
+  }
+
   button.blob-snapshot {
+    width: 100%;
+    min-height: 44px;
     padding: 0;
     border: 0;
     background: transparent;
     cursor: pointer;
     border-radius: var(--radius-sm);
     transition: box-shadow 0.2s ease, transform 0.2s ease;
+  }
+
+  button.blob-snapshot svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  @media (max-width: 480px) {
+    ol {
+      gap: var(--space-2);
+    }
+  }
+
+  @media (max-width: 360px) {
+    .experiment-sheet {
+      padding: var(--space-3);
+    }
+
+    ol {
+      gap: var(--space-1);
+    }
   }
 
   button.blob-snapshot:hover,
