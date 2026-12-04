@@ -1,9 +1,10 @@
 export type ColorScheme = 'light' | 'dark';
 
+/** One viewport and colour-scheme pair that a visual project runs. */
 export interface VisualMode {
-  name: string;
-  viewport: { width: number; height: number };
-  colorScheme: ColorScheme;
+  readonly name: string;
+  readonly viewport: { readonly width: number; readonly height: number };
+  readonly colorScheme: ColorScheme;
 }
 
 const viewports = {
@@ -12,11 +13,11 @@ const viewports = {
   mobile: { width: 390, height: 844 },
 } as const;
 
+const devices = ['desktop', 'tablet', 'mobile'] as const;
 const colorSchemes: readonly ColorScheme[] = ['light', 'dark'];
 
-export const modes: readonly VisualMode[] = (
-  Object.keys(viewports) as (keyof typeof viewports)[]
-).flatMap((device) =>
+/** Canonical desktop, tablet, and mobile modes in both colour schemes. */
+export const modes: readonly VisualMode[] = devices.flatMap((device) =>
   colorSchemes.map((colorScheme) => ({
     name: `${device}-${colorScheme}`,
     viewport: viewports[device],

@@ -3,16 +3,19 @@ import type { Page } from '@playwright/test';
 
 import { waitForAnimations, waitForFonts } from '../utils';
 
+/** How long a case needs before its page is stable enough to capture. */
 export type VisualPreset = 'static' | 'animated' | 'expensive' | 'deterministic';
 
+/** One page state in the visual registry. */
 export interface VisualCase {
-  name: string;
-  route: string;
-  preset?: VisualPreset;
-  ready?: (page: Page) => Promise<void>;
+  readonly name: string;
+  readonly route: string;
+  readonly preset?: VisualPreset;
+  readonly ready?: (page: Page) => Promise<void>;
 }
 
 const seed = 0x2f6e2b1;
+const deterministicTime = new Date('2020-01-01T00:00:00.000Z');
 
 const settle: Record<VisualPreset, (page: Page) => Promise<void>> = {
   static: async () => undefined,
@@ -36,6 +39,7 @@ declare global {
   }
 }
 
+/** Playwright test with the visual registry runner. */
 export const test = base.extend<VisualRunner>({
   runVisualCase: async ({ page }, use) => {
     await use(async (visualCase) => {
@@ -48,7 +52,7 @@ export const test = base.extend<VisualRunner>({
       }, seed);
 
       if (visualCase.preset === 'deterministic') {
-        await page.clock.install();
+        await page.clock.install({ time: deterministicTime });
       }
 
       await page.goto(visualCase.route);

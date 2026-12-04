@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 
+/** Wait for fonts, including faces the page has not used yet, and let layout settle. */
 export const waitForFonts = async (page: Page) =>
   page.evaluate(async () => {
     await document.fonts.ready;
