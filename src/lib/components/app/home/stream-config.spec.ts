@@ -4,6 +4,7 @@ import {
   defaultStreamConfig,
   revealDelayMs,
   streamEases,
+  streamSpinePath,
   streamStyle,
   streamVariants,
   type StreamEase,
@@ -18,6 +19,14 @@ describe('stream entry config', () => {
     expect(new Set(variants.map((variant) => variant.headEntry)).size).toBe(3);
     expect(new Set(variants.map((variant) => variant.reveal)).size).toBeGreaterThanOrEqual(5);
     expect(variants.every((variant) => typeof variant.bead === 'boolean')).toBe(true);
+  });
+
+  it('builds a smooth spine from amplitude and turns', () => {
+    const path = streamSpinePath({ ...defaultStreamConfig, curveAmplitude: 15, curveTurns: 3 });
+
+    expect(path).toBe(
+      'M50 0C50 83.33 65 166.67 65 250C65 333.33 35 416.67 35 500C35 583.33 65 666.67 65 750C65 833.33 50 916.67 50 1000',
+    );
   });
 
   it('holds content until the crest reaches it', () => {

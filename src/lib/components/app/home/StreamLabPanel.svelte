@@ -72,6 +72,8 @@
   ];
 
   const activeVariant = $derived(variants.find((variant) => variant.id === config.variant));
+  const spineMin = $derived(50 - config.curveAmplitude);
+  const spineMax = $derived(50 + config.curveAmplitude);
   const activeWater = $derived(
     waters.find(({ id }) => {
       const preset = streamWaters[id];
@@ -198,6 +200,40 @@
         </label>
       {/each}
     </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Spine</legend>
+
+    <label class="control">
+      <span class="control-head">
+        <span>Spine swing</span>
+        <output>{spineMin}–{spineMax}</output>
+      </span>
+      <input
+        type="range"
+        min="0"
+        max="35"
+        step="1"
+        bind:value={config.curveAmplitude}
+        aria-label="Spine swing"
+      />
+    </label>
+
+    <label class="control">
+      <span class="control-head">
+        <span>Turns</span>
+        <output>{config.curveTurns}</output>
+      </span>
+      <input
+        type="range"
+        min="1"
+        max="6"
+        step="1"
+        bind:value={config.curveTurns}
+        aria-label="Spine turns"
+      />
+    </label>
   </fieldset>
 
   <fieldset>

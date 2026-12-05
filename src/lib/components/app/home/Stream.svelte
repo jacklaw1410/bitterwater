@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { StreamConfig } from './stream-config.ts';
+  import { streamSpinePath, type StreamConfig } from './stream-config.ts';
 
   interface Props {
     config: StreamConfig;
@@ -8,8 +8,7 @@
   let { config }: Props = $props();
 
   const uid = $props.id();
-  const path =
-    'M50 0C50 80 65 170 65 250C65 330 35 420 35 500C35 580 65 670 65 750C65 830 50 920 50 1000';
+  const path = $derived(streamSpinePath(config));
 </script>
 
 <div

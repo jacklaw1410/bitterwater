@@ -22,6 +22,8 @@ export interface StreamConfig {
   easeCurve: EaseCurve;
   headEntry: StreamHeadEntry;
   bead: boolean;
+  curveAmplitude: number;
+  curveTurns: number;
   reveal: StreamReveal;
   stagger: number;
   travel: number;
@@ -71,6 +73,33 @@ const easeTime = (progress: number, curve: EaseCurve): number => {
   return cubic((low + high) / 2, x1, x2);
 };
 
+const round = (value: number): number => Number(value.toFixed(2));
+
+/** Builds a smooth spine: every knot shares a vertical tangent, so no corner appears. */
+export const streamSpinePath = (config: StreamConfig): string => {
+  const center = 50;
+  const amplitude = Math.min(40, Math.max(0, config.curveAmplitude));
+  const turns = Math.min(8, Math.max(1, Math.round(config.curveTurns)));
+  const segment = 1000 / (turns + 1);
+  let path = `M${center} 0`;
+  let from = center;
+
+  for (let index = 1; index <= turns; index += 1) {
+    const to = center + (index % 2 === 1 ? amplitude : -amplitude);
+    const startY = (index - 1) * segment;
+    const endY = index * segment;
+
+    path += `C${from} ${round(startY + segment / 3)} ${to} ${round(endY - segment / 3)} ${to} ${round(endY)}`;
+    from = to;
+  }
+
+  const startY = turns * segment;
+
+  path += `C${from} ${round(startY + segment / 3)} ${center} ${round(1000 - segment / 3)} ${center} 1000`;
+
+  return path;
+};
+
 /** Delay before a block should start revealing, so its top meets the crest. */
 export const revealDelayMs = (config: StreamConfig, progress: number): number => {
   const at = Math.min(1, Math.max(0, progress));
@@ -90,6 +119,8 @@ export const streamVariants: Record<StreamVariant, StreamConfig> = {
     easeCurve: { ...easeCurves.pour },
     headEntry: 'fade',
     bead: true,
+    curveAmplitude: 15,
+    curveTurns: 3,
     reveal: 'lift',
     stagger: 70,
     travel: 12,
@@ -107,6 +138,8 @@ export const streamVariants: Record<StreamVariant, StreamConfig> = {
     easeCurve: { ...easeCurves.settle },
     headEntry: 'bloom',
     bead: true,
+    curveAmplitude: 12,
+    curveTurns: 2,
     reveal: 'wash',
     stagger: 90,
     travel: 0,
@@ -124,6 +157,8 @@ export const streamVariants: Record<StreamVariant, StreamConfig> = {
     easeCurve: { ...easeCurves.snap },
     headEntry: 'instant',
     bead: true,
+    curveAmplitude: 8,
+    curveTurns: 4,
     reveal: 'cut',
     stagger: 55,
     travel: 6,
@@ -141,6 +176,8 @@ export const streamVariants: Record<StreamVariant, StreamConfig> = {
     easeCurve: { ...easeCurves.glide },
     headEntry: 'fade',
     bead: true,
+    curveAmplitude: 18,
+    curveTurns: 2,
     reveal: 'wash',
     stagger: 100,
     travel: 0,
@@ -158,6 +195,8 @@ export const streamVariants: Record<StreamVariant, StreamConfig> = {
     easeCurve: { ...easeCurves.swell },
     headEntry: 'bloom',
     bead: false,
+    curveAmplitude: 10,
+    curveTurns: 2,
     reveal: 'blur',
     stagger: 120,
     travel: 8,
@@ -175,6 +214,8 @@ export const streamVariants: Record<StreamVariant, StreamConfig> = {
     easeCurve: { ...easeCurves.surge },
     headEntry: 'instant',
     bead: true,
+    curveAmplitude: 14,
+    curveTurns: 4,
     reveal: 'fade',
     stagger: 60,
     travel: 18,
