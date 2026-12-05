@@ -1,115 +1,139 @@
 ---
-description: Visual regression testing strategy using Playwright screenshots. Snapshot conventions, platform handling, tolerance.
+description: Visual regression testing strategy using the shared Playwright visual runner. Covers the case registry, the 2×3 project matrix, presets, deterministic setup, snapshot naming, and the update workflow.
 ---
 
 # Visual Regression Testing Strategy
 
 ## Overview
 
-Playwright's `toHaveScreenshot()` provides:
+All visual checks run through one Playwright suite, `e2e/visual/visual.test.ts`. The suite reads a case registry and captures every case once per project mode. It does not loop over viewports inside a single test.
 
-- **Automatic platform detection**: `*-darwin.png`, `*-linux.png`
-- **Pixel-level comparison**: Configurable tolerance
-- **Integrated test suite**: No separate runner
+| File                        | Responsibility                                       |
+| --------------------------- | ---------------------------------------------------- |
+| `e2e/visual/modes.ts`       | Canonical viewport and colour-scheme modes           |
+| `e2e/visual/cases.ts`       | Case registry: route, preset, and per-case readiness |
+| `e2e/visual/runner.ts`      | Fixture: seeding, clock, readiness, and capture      |
+| `e2e/visual/visual.test.ts` | One test per registry entry                          |
+
+## Project Matrix
+
+`playwright.config.ts` generates six visual projects from three viewports and two colour schemes. Each visual project uses Desktop Chrome.
+
+| Device  | Viewport   | Colour schemes |
+| ------- | ---------- | -------------- |
+| desktop | 1440 × 900 | light, dark    |
+| tablet  | 834 × 1112 | light, dark    |
+| mobile  | 390 × 844  | light, dark    |
+
+The project names are `desktop-light`, `desktop-dark`, `tablet-light`, `tablet-dark`, `mobile-light`, and `mobile-dark`.
+
+A seventh project, `behaviour`, runs every e2e spec outside `e2e/visual/`. It keeps the existing behaviour baselines unsuffixed through an explicit `snapshotPathTemplate`:
+
+```text
+{snapshotDir}/{testFileDir}/{testFileName}-snapshots/{arg}{-snapshotSuffix}{ext}
+```
+
+Only the six visual projects add the project name to snapshot filenames.
+
+## Case Registry
+
+Every captured page state is an entry in `e2e/visual/cases.ts`. Each entry supplies a stable `name`, the `route` to open, an optional `preset`, and an optional `ready` hook.
+
+```typescript
+{
+  name: 'pi-estimation',
+  route: 'gallery/pi-estimation',
+  preset: 'deterministic',
+  ready: async (page, runFor) => {
+    await page.getByRole('button', { name: 'Play' }).click();
+    await runFor(1_000);
+    await page.getByRole('button', { name: 'Pause' }).click();
+  },
+}
+```
+
+The runner navigates to the route, prepares deterministic state, calls `ready`, waits for the page to settle, and captures a full-page screenshot. Add a case to the registry; do not add a new test file or viewport loop.
+
+## Presets
+
+The `preset` field selects how the runner waits for stable content.
+
+| Preset          | Behaviour                                                                                    |
+| --------------- | -------------------------------------------------------------------------------------------- |
+| `static`        | Default. Captures after fonts and images settle, with animations disabled.                   |
+| `animated`      | Waits for page animations to go quiet (700 ms), then captures with animations still allowed. |
+| `expensive`     | Same as `animated`, with a 20 s quiet-wait timeout for heavy canvases and image processing.  |
+| `deterministic` | Installs a fake clock, lets `ready` advance it through `runFor`, then resumes the clock.     |
+
+All presets capture after a second font wait and a stable document height. `static`, `expensive`, and `deterministic` capture with `animations: 'disabled'`; `animated` captures with `animations: 'allow'`.
+
+## Deterministic Setup
+
+The runner applies the same setup to every case before navigation:
+
+- **Global random seeding**: an init script replaces `Math.random` with a seeded linear congruential generator. Random particle placement, jitter, and generated geometry are reproducible across runs.
+- **Deterministic clock**: `deterministic` cases install `page.clock` at `2020-01-01T00:00:00.000Z`. The clock pauses around `ready`, so `runFor(milliseconds)` advances animation by an exact amount. It resumes in a `finally` block, even when `ready` throws.
+- **Hydration settle**: `deterministic` cases wait for `networkidle` after navigation, because fake timers can delay client hydration.
+- **Full-page capture**: every screenshot uses `fullPage: true`. The runner injects `html { scrollbar-gutter: stable; }` so hiding the scrollbar cannot reflow the layout mid-capture.
 
 ## Snapshot Directory
 
-Snapshots stored alongside test files:
+Snapshots live beside the visual test:
 
-```
+```text
 e2e/
-├── home.test.ts
-├── home.test.ts-snapshots/
-│   └── home-page-linux.png
-├── cover-flow.test.ts
-├── cover-flow.test.ts-snapshots/
-│   ├── cover-flow-desktop-initial-linux.png
-│   └── ...
+└── visual/
+    ├── cases.ts
+    ├── modes.ts
+    ├── runner.ts
+    ├── visual.test.ts
+    └── visual.test.ts-snapshots/
+        ├── home-page-desktop-light-linux.png
+        ├── home-page-desktop-dark-linux.png
+        └── ...
 ```
 
 ## Naming Conventions
 
-- Format: `{description}-{platform}.png`
-- Suffix: `-darwin.png`, `-linux.png`
+Visual snapshot names combine the case name, the project mode, and the platform:
 
-```typescript
-test.describe('Cover Flow page', () => {
-  test('desktop viewport', async ({ page }) => {
-    await expect(page).toHaveScreenshot('cover-flow-desktop-initial.png');
-  });
-});
+```text
+{case-name}-{project-name}-{platform}.png
 ```
 
-## Configuration Options
+For example, `cover-flow-tablet-dark-linux.png` is the `cover-flow` case in the `tablet-dark` project on Linux. Playwright adds the `-darwin` or `-linux` platform suffix automatically.
+
+Do not encode viewport sizes or colour schemes in `toHaveScreenshot()` arguments. The project supplies them, and Playwright adds the project suffix.
+
+## Configuration
+
+The comparison tolerance is configured once in `playwright.config.ts`:
 
 ```typescript
-await expect(page).toHaveScreenshot('snapshot-name.png', {
-  animations: 'disabled',
-  fullPage: true,
-  maxDiffPixelRatio: 0.01,
-});
+expect: {
+  toHaveScreenshot: { maxDiffPixelRatio: 0.01 },
+},
 ```
 
-### Tolerance Guidelines
+| Tolerance   | Use Case                      |
+| ----------- | ----------------------------- |
+| `0.01` (1%) | Default for every project     |
+| `0.03` (3%) | Animations, complex rendering |
 
-| Tolerance      | Use Case                          |
-| -------------- | --------------------------------- |
-| `0.01` (1%)    | Static layouts, minimal animation |
-| `0.018` (1.8%) | Slight visual variance            |
-| `0.03` (3%)    | Animations, complex rendering     |
-
-## Best Practices
-
-### 1. Wait for Fonts
-
-```typescript
-await page.goto('./');
-await page.evaluate(() => document.fonts.ready);
-await expect(page).toHaveScreenshot('page.png');
-```
-
-### 2. Handle Animations
-
-`animations: 'disabled'` freezes animations for deterministic screenshots.
-
-### 3. Test Multiple Viewports
-
-```typescript
-const VIEWPORTS = {
-  desktop: { width: 1280, height: 720 },
-  tablet: { width: 640, height: 480 },
-  mobile: { width: 375, height: 667 },
-} as const;
-
-for (const [name, size] of Object.entries(VIEWPORTS)) {
-  test(`${name} viewport`, async ({ page }) => {
-    await page.setViewportSize(size);
-  });
-}
-```
-
-### 4. Test Element State
-
-```typescript
-const header = page.locator('header');
-await expect(header).toHaveScreenshot('navigation-header.png');
-```
-
-### 5. Control Animation Timing
-
-```typescript
-await page.clock.install();
-await page.goto('cover-flow');
-await expect(page).toHaveScreenshot('initial.png');
-await page.clock.fastForward(1000);
-await expect(page).toHaveScreenshot('after-animation.png');
-```
+Prefer fixing nondeterministic rendering over loosening the global tolerance.
 
 ## Running Tests
 
 ```bash
-vp run test:e2e
-vp run test:e2e -- e2e/home.test.ts
+bun run test:e2e
+bun run test:e2e -- e2e/visual
+bun run test:e2e -- --project=desktop-light
+```
+
+The full gate runs the behaviour project, all six visual projects, and the rest of the repository checks:
+
+```bash
+bun run verify
 ```
 
 ### Update Snapshots
@@ -123,35 +147,40 @@ vp run test:e2e -- e2e/home.test.ts
 **Local (macOS):**
 
 ```bash
-vp run test:e2e -- --update-snapshots
+bun run test:e2e -- --update-snapshots
 ```
 
 **CI (Linux):**
 
 ```bash
-vp run test:e2e:ci-snapshot
+bun run test:e2e:ci-snapshot
 ```
 
-> Both darwin + linux snapshots must be committed together.
+Use `--project <name>` to narrow an update to one mode. Both `-darwin` and `-linux` snapshots must be committed together.
 
 ## Common Issues
 
 ### Font Rendering Differences
 
-- Await `document.fonts.ready`
-- `animations: 'disabled'` for static screenshots
+- The runner awaits `document.fonts.ready` before and after `ready`.
+- Route chunks can register fonts late; the second wait covers that case.
 
 ### Animated Content
 
-- `animations: 'disabled'`
-- `page.clock.fastForward()` for deterministic timing
-- Tolerance ≤ 3%
+- Use `animated` only for content that settles on its own.
+- Use `deterministic` when a case must advance time by an exact duration.
+- Freeze SVGs with `freezeSVGAt()` when a case needs one frame of an infinite animation.
+
+### Height Changes
+
+- The runner waits for a stable `document.documentElement.scrollHeight` before capture.
+- A full-page capture that keeps growing usually means an animation or async layout is still running.
 
 ### Platform Differences
 
-- Keep both versions (Playwright handles automatically)
-- `maxDiffPixelRatio` ≤ 3%
-- Check if difference indicates real bug
+- Keep both platform variants; Playwright selects the suffix automatically.
+- The default tolerance is 1%.
+- Check whether a difference indicates a real bug before updating.
 
 ## Snapshot Review Checklist
 
@@ -159,7 +188,7 @@ vp run test:e2e:ci-snapshot
 - [ ] Verify change is intentional UI update
 - [ ] Check both darwin + linux variants exist
 - [ ] Review diff for unexpected changes
-- [ ] Ensure tests pass with new snapshots
+- [ ] Ensure the affected project passes with new snapshots
 - [ ] Descriptive commit message for visual changes
 
-> If snapshot fails, don't immediately reach for `--update-snapshots`. Determine if mismatch indicates legitimate issue needing fix in code.
+> If a snapshot fails, don't immediately reach for `--update-snapshots`. Determine if the mismatch indicates a legitimate issue that needs a code fix.
