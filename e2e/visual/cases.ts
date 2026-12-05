@@ -1,13 +1,5 @@
-import type { Page } from '@playwright/test';
-
 import { freezeSVGAt, waitForAnimationEnd } from '../utils';
 import type { VisualCase } from './fixture';
-
-/** Only for `deterministic` cases; the fixture installs and resumes the clock. */
-const pauseClock = async (page: Page) => {
-  const now = await page.evaluate(() => Date.now());
-  await page.clock.pauseAt(new Date(Math.ceil((now + 5_000) / 1_000) * 1_000));
-};
 
 /** Every visual page state, captured once per project mode. */
 export const cases: readonly VisualCase[] = [
@@ -29,10 +21,9 @@ export const cases: readonly VisualCase[] = [
     name: 'pi-estimation',
     route: 'gallery/pi-estimation',
     preset: 'deterministic',
-    ready: async (page) => {
-      await pauseClock(page);
+    ready: async (page, runFor) => {
       await page.getByRole('button', { name: 'Play' }).click();
-      await page.clock.runFor(1_000);
+      await runFor(1_000);
       await page.getByRole('button', { name: 'Pause' }).click();
     },
   },
@@ -40,14 +31,13 @@ export const cases: readonly VisualCase[] = [
     name: 'brownian-motion',
     route: 'gallery/brownian-motion',
     preset: 'deterministic',
-    ready: async (page) => {
-      await pauseClock(page);
+    ready: async (page, runFor) => {
       await page.getByRole('button', { name: 'Pause' }).click();
       const particles = page.getByLabel('Number of particles');
       await particles.fill('0');
       await particles.fill('100');
       await page.getByRole('button', { name: 'Play' }).click();
-      await page.clock.runFor(1_000);
+      await runFor(1_000);
       await page.getByRole('button', { name: 'Pause' }).click();
     },
   },
@@ -55,7 +45,6 @@ export const cases: readonly VisualCase[] = [
     name: 'cover-flow',
     route: 'gallery/cover-flow',
     preset: 'animated',
-    animations: 'allow',
     ready: async (page) => {
       await waitForAnimationEnd(page.getByRole('list', { name: 'Cover flow of images' }));
     },

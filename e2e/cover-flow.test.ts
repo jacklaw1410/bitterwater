@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Locator } from '@playwright/test';
 
-import { waitForAnimationEnd } from './utils';
+import { waitForAnimationEnd, waitForImages } from './utils';
 
 const VIEWPORTS = {
   desktop: { width: 1440, height: 900 },
@@ -124,9 +124,7 @@ test.describe('Cover Flow page', () => {
       await page.addStyleTag({ content: '.carousell { scroll-snap-type: none !important; }' });
 
       await page.evaluate(() => document.fonts.ready);
-      await page.evaluate(() =>
-        Promise.all(Array.from(document.images, (image) => image.decode().catch(() => undefined))),
-      );
+      await waitForImages(page);
 
       await expect(page).toHaveTitle('Bitter Water - Cover Flow');
 

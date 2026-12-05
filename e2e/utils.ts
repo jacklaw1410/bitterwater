@@ -10,6 +10,12 @@ export const waitForFonts = async (page: Page) =>
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   });
 
+/** Wait for every rendered image to finish decoding. */
+export const waitForImages = async (page: Page) =>
+  page.evaluate(() =>
+    Promise.all(Array.from(document.images, (image) => image.decode().catch(() => undefined))),
+  );
+
 export const waitForAnimationEnd = async (locator: Locator) => {
   return locator.evaluate((element) =>
     Promise.all(element.getAnimations().map((animation) => animation.finished)),
@@ -59,11 +65,7 @@ export const waitForAnimations = async (
           const timing = animation.effect?.getComputedTiming();
           const timeDriven = !animation.timeline || animation.timeline instanceof DocumentTimeline;
 
-          return (
-            timeDriven &&
-            timing?.iterations !== Infinity &&
-            animation.playState === 'running'
-          );
+          return timeDriven && timing?.iterations !== Infinity && animation.playState === 'running';
         });
 
         if (running.length > 0) {
