@@ -4,6 +4,7 @@ import {
   defaultStreamConfig,
   revealDelayMs,
   streamSpinePath,
+  streamSpineX,
   streamStyle,
 } from './stream-config.ts';
 
@@ -14,6 +15,15 @@ describe('stream entry config', () => {
     expect(path).toBe(
       'M50 0C50 83.33 65 166.67 65 250C65 333.33 35 416.67 35 500C35 583.33 65 666.67 65 750C65 833.33 50 916.67 50 1000',
     );
+  });
+
+  it('finds the spine x at any vertical position', () => {
+    const segment = 1000 / (defaultStreamConfig.curveTurns + 1);
+
+    expect(streamSpineX(defaultStreamConfig, 0)).toBe(50);
+    expect(streamSpineX(defaultStreamConfig, segment / 2)).toBeCloseTo(50 + 32 / 2);
+    expect(streamSpineX(defaultStreamConfig, segment)).toBeCloseTo(50 + 32);
+    expect(streamSpineX(defaultStreamConfig, 1000)).toBe(50);
   });
 
   it('holds content until the crest reaches it', () => {

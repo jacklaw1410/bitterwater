@@ -9,6 +9,7 @@
   import {
     defaultStreamConfig,
     revealDelayMs,
+    streamSpineX,
     type StreamConfig,
   } from '#lib/components/app/home/stream-config.ts';
 
@@ -24,6 +25,57 @@
 
   const revealDelay = (index: number): string =>
     `${revealDelayMs(config, revealAt(index)) + config.stagger * index}ms`;
+
+  /** Reach the wavy spine from the card edge, measured after layout settles. */
+  const aimConnector = (node: HTMLElement) => {
+    const column = node.closest('.stream-column');
+    let frame = 0;
+    let destroyed = false;
+
+    const measure = () => {
+      frame = 0;
+      if (destroyed) return;
+
+      const stream = column?.querySelector<HTMLElement>('.stream');
+      const flow = column?.querySelector<SVGElement>('.stream-flow--ink');
+      if (!stream || !flow) return;
+
+      const station = node.getBoundingClientRect();
+      const flowBox = flow.getBoundingClientRect();
+      const streamBox = stream.getBoundingClientRect();
+      if (flowBox.height === 0 || streamBox.width === 0) return;
+
+      const progress = (station.top + station.height / 2 - flowBox.top) / flowBox.height;
+      const spine = streamSpineX(config, progress * 1000);
+      const target = streamBox.left + (spine / 100) * streamBox.width;
+      const distance =
+        target < station.left + station.width / 2
+          ? station.left - target
+          : target - station.right;
+
+      node.style.setProperty('--station-connector-length', `${Math.max(0, distance)}px`);
+    };
+
+    const schedule = () => {
+      if (frame || destroyed) return;
+      frame = requestAnimationFrame(measure);
+    };
+
+    const observer = new ResizeObserver(schedule);
+    observer.observe(node);
+    if (node.parentElement) observer.observe(node.parentElement);
+    if (column) observer.observe(column);
+    schedule();
+    void document.fonts?.ready.then(schedule);
+
+    return {
+      destroy() {
+        destroyed = true;
+        observer.disconnect();
+        if (frame) cancelAnimationFrame(frame);
+      },
+    };
+  };
 </script>
 
 <ol class="stations" role="list">
@@ -39,6 +91,7 @@
         class:has-thumb={Boolean(feature.metadata.thumbnail)}
         href={resolve(feature.href)}
         aria-labelledby={`station-title-${feature.slug}`}
+        use:aimConnector
       >
         <div class="station-surface">
           <InkFrame radius={index % 2 === 1 ? 16 : 14} seed={index + 3} />
@@ -156,13 +209,13 @@
     transform: rotate(1.6deg);
   }
 
-  /* The short leader from the sheet to the stream */
+  /* The leader from the sheet to the stream */
   .station::after {
     content: '';
     position: absolute;
     top: 50%;
-    right: calc(-1 * var(--station-connector));
-    width: var(--station-connector);
+    right: calc(-1 * var(--station-connector-length, var(--station-connector)));
+    width: var(--station-connector-length, var(--station-connector));
     height: 2px;
     background: var(--action-primary-bg);
     opacity: 0.55;
@@ -171,7 +224,7 @@
 
   .station-slot.right .station::after {
     right: auto;
-    left: calc(-1 * var(--station-connector));
+    left: calc(-1 * var(--station-connector-length, var(--station-connector)));
   }
 
   .station:hover,
@@ -233,9 +286,9 @@
 
     .station::after,
     .station-slot.right .station::after {
-      right: calc(-1 * var(--station-connector));
+      right: calc(-1 * var(--station-connector-length, var(--station-connector)));
       left: auto;
-      width: var(--station-connector);
+      width: var(--station-connector-length, var(--station-connector));
     }
 
     .station-slot .station {
