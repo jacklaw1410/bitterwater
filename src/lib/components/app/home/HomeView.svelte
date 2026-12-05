@@ -176,6 +176,22 @@
       animation-timing-function: var(--ease-in-out);
     }
 
+    .stream-column[data-reveal-mode='fade'] :global([data-reveal]) {
+      animation-name: stream-content-fade;
+      animation-duration: 520ms;
+    }
+
+    .stream-column[data-reveal-mode='blur'] :global([data-reveal]) {
+      animation-name: stream-content-blur;
+      animation-duration: 680ms;
+    }
+
+    .stream-column[data-reveal-mode='wipe'] :global([data-reveal]) {
+      animation-name: stream-content-wipe;
+      animation-duration: 620ms;
+      animation-timing-function: var(--ease-in-out);
+    }
+
     @keyframes stream-content-lift {
       from {
         opacity: 0;
@@ -195,6 +211,29 @@
     @keyframes stream-content-cut {
       from {
         clip-path: inset(0 0 100% 0);
+      }
+
+      to {
+        clip-path: inset(0 0 0 0);
+      }
+    }
+
+    @keyframes stream-content-fade {
+      from {
+        opacity: 0;
+      }
+    }
+
+    @keyframes stream-content-blur {
+      from {
+        opacity: 0;
+        filter: blur(var(--reveal-blur, 12px));
+      }
+    }
+
+    @keyframes stream-content-wipe {
+      from {
+        clip-path: inset(0 100% 0 0);
       }
 
       to {

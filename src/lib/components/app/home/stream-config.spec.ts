@@ -13,10 +13,11 @@ describe('stream entry config', () => {
   it('gives every variation its own settings', () => {
     const variants = Object.values(streamVariants);
 
-    expect(new Set(variants.map((variant) => variant.variant)).size).toBe(3);
-    expect(new Set(variants.map((variant) => variant.duration)).size).toBe(3);
+    expect(new Set(variants.map((variant) => variant.variant)).size).toBe(6);
+    expect(new Set(variants.map((variant) => variant.duration)).size).toBe(6);
     expect(new Set(variants.map((variant) => variant.headEntry)).size).toBe(3);
-    expect(new Set(variants.map((variant) => variant.reveal)).size).toBe(3);
+    expect(new Set(variants.map((variant) => variant.reveal)).size).toBeGreaterThanOrEqual(5);
+    expect(variants.every((variant) => typeof variant.bead === 'boolean')).toBe(true);
   });
 
   it('holds content until the crest reaches it', () => {

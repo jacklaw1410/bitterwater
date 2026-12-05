@@ -9,7 +9,7 @@
 
   const uid = $props.id();
   const path =
-    'M50 0c-18 80 18 170 15 250c-18 80-18 170-30 250c18 80 18 170 30 250c-18 80-18 170-15 250';
+    'M50 0C50 80 65 170 65 250C65 330 35 420 35 500C35 580 65 670 65 750C65 830 50 920 50 1000';
 </script>
 
 <div
@@ -116,27 +116,29 @@
     </g>
   </svg>
 
-  <div class="stream-crest-track">
-    {#if config.variant === 'thread'}
-      <svg class="stream-crest stream-crest--thread" viewBox="0 0 60 92">
-        <circle class="crest-aura" cx="30" cy="46" r="22" />
-        <circle class="crest-thread" cx="30" cy="46" r="15" />
-        <circle class="crest-thread-core" cx="30" cy="46" r="3.2" />
-      </svg>
-    {:else}
-      <svg class="stream-crest" viewBox="0 0 60 92">
-        <path
-          class="crest-aura"
-          d="M30 4C19 20 8 33 8 51a22 22 0 0 0 44 0C52 33 41 20 30 4Z"
-        />
-        <path
-          class="crest-body"
-          d="M30 13C22 26 13 37 13 52a17 17 0 0 0 34 0C47 37 38 26 30 13Z"
-        />
-        <path class="crest-glint" d="M22 46c0-7 4-12 9-17" />
-      </svg>
-    {/if}
-  </div>
+  {#if config.bead}
+    <div class="stream-crest-track">
+      {#if config.variant === 'thread'}
+        <svg class="stream-crest stream-crest--thread" viewBox="0 0 60 92">
+          <circle class="crest-aura" cx="30" cy="46" r="22" />
+          <circle class="crest-thread" cx="30" cy="46" r="15" />
+          <circle class="crest-thread-core" cx="30" cy="46" r="3.2" />
+        </svg>
+      {:else}
+        <svg class="stream-crest" viewBox="0 0 60 92">
+          <path
+            class="crest-aura"
+            d="M30 4C19 20 8 33 8 51a22 22 0 0 0 44 0C52 33 41 20 30 4Z"
+          />
+          <path
+            class="crest-body"
+            d="M30 13C22 26 13 37 13 52a17 17 0 0 0 34 0C47 37 38 26 30 13Z"
+          />
+          <path class="crest-glint" d="M22 46c0-7 4-12 9-17" />
+        </svg>
+      {/if}
+    </div>
+  {/if}
 
   <svg class="stream-source" viewBox="0 0 80 80">
     <circle cx="40" cy="40" r="19" fill="var(--stream-wash)" stroke="var(--stream-ink)" />

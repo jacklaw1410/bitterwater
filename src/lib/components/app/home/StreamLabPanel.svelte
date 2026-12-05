@@ -5,12 +5,14 @@
     defaultStreamConfig,
     easeCurves,
     streamVariants,
+    streamWaters,
     type EaseCurve,
     type StreamConfig,
     type StreamEase,
     type StreamHeadEntry,
     type StreamReveal,
     type StreamVariant,
+    type StreamWater,
   } from './stream-config.ts';
 
   interface Props {
@@ -25,12 +27,18 @@
     { id: 'spill', label: 'Spill', note: 'A bead leads the pour; content lifts in its wake.' },
     { id: 'flood', label: 'Flood', note: 'A wide wash arrives first; content surfaces through it.' },
     { id: 'thread', label: 'Thread', note: 'A fast hairline drops; content is cut into place.' },
+    { id: 'cascade', label: 'Cascade', note: 'A steady sheet rolls down; content surfaces in layers.' },
+    { id: 'mist', label: 'Mist', note: 'A soft veil drifts without a bead; content fades through haze.' },
+    { id: 'spring', label: 'Spring', note: 'A quick surge snaps forward; content springs into place.' },
   ];
 
   const eases: Array<{ id: StreamEase; label: string }> = [
     { id: 'pour', label: 'Pour' },
+    { id: 'glide', label: 'Glide' },
     { id: 'settle', label: 'Settle' },
+    { id: 'surge', label: 'Surge' },
     { id: 'snap', label: 'Snap' },
+    { id: 'swell', label: 'Swell' },
     { id: 'custom', label: 'Custom' },
   ];
 
@@ -47,13 +55,36 @@
     { id: 'bloom', label: 'Bloom' },
   ];
 
+  const waters: Array<{ id: StreamWater; label: string }> = [
+    { id: 'bead', label: 'Bead' },
+    { id: 'veil', label: 'Veil' },
+    { id: 'needle', label: 'Needle' },
+    { id: 'surge', label: 'Surge' },
+  ];
+
   const reveals: Array<{ id: StreamReveal; label: string }> = [
     { id: 'lift', label: 'Lift' },
     { id: 'wash', label: 'Wash' },
     { id: 'cut', label: 'Cut' },
+    { id: 'fade', label: 'Fade' },
+    { id: 'blur', label: 'Blur' },
+    { id: 'wipe', label: 'Wipe' },
   ];
 
   const activeVariant = $derived(variants.find((variant) => variant.id === config.variant));
+  const activeWater = $derived(
+    waters.find(({ id }) => {
+      const preset = streamWaters[id];
+
+      return (
+        config.headScale === preset.headScale &&
+        config.washScale === preset.washScale &&
+        config.inkWidth === preset.inkWidth &&
+        config.headEntry === preset.headEntry &&
+        config.dashed === preset.dashed
+      );
+    })?.id,
+  );
 
   const applyVariant = (variant: StreamVariant) => {
     const preset = streamVariants[variant];
@@ -65,6 +96,10 @@
     config.ease = ease;
 
     if (ease !== 'custom') config.easeCurve = { ...easeCurves[ease] };
+  };
+
+  const applyWater = (water: StreamWater) => {
+    Object.assign(config, streamWaters[water]);
   };
 
   const setEasePoint = (key: keyof EaseCurve, value: number) => {
@@ -169,6 +204,21 @@
     <legend>Water</legend>
 
     <div class="segmented-control">
+      <span class="control-head"><span>Water preset</span></span>
+      <div class="segments" role="group" aria-label="Water preset">
+        {#each waters as water (water.id)}
+          <button
+            type="button"
+            aria-pressed={activeWater === water.id}
+            onclick={() => applyWater(water.id)}
+          >
+            {water.label}
+          </button>
+        {/each}
+      </div>
+    </div>
+
+    <div class="segmented-control">
       <span class="control-head"><span>Head entry</span></span>
       <div class="segments" role="group" aria-label="Head entry">
         {#each headEntries as entry (entry.id)}
@@ -231,6 +281,11 @@
     <label class="check">
       <input type="checkbox" bind:checked={config.dashed} />
       <span>Show the dashed current</span>
+    </label>
+
+    <label class="check">
+      <input type="checkbox" bind:checked={config.bead} />
+      <span>Show the leading bead</span>
     </label>
   </fieldset>
 

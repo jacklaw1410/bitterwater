@@ -1,7 +1,8 @@
-export type StreamVariant = 'spill' | 'flood' | 'thread';
-export type StreamEase = 'pour' | 'settle' | 'snap' | 'custom';
+export type StreamVariant = 'spill' | 'flood' | 'thread' | 'cascade' | 'mist' | 'spring';
+export type StreamEase = 'pour' | 'glide' | 'settle' | 'surge' | 'snap' | 'swell' | 'custom';
 export type StreamHeadEntry = 'instant' | 'fade' | 'bloom';
-export type StreamReveal = 'lift' | 'wash' | 'cut';
+export type StreamReveal = 'lift' | 'wash' | 'cut' | 'fade' | 'blur' | 'wipe';
+export type StreamWater = 'bead' | 'veil' | 'needle' | 'surge';
 
 export interface EaseCurve {
   x1: number;
@@ -20,6 +21,7 @@ export interface StreamConfig {
   ease: StreamEase;
   easeCurve: EaseCurve;
   headEntry: StreamHeadEntry;
+  bead: boolean;
   reveal: StreamReveal;
   stagger: number;
   travel: number;
@@ -29,8 +31,11 @@ export interface StreamConfig {
 
 export const easeCurves: Record<Exclude<StreamEase, 'custom'>, EaseCurve> = {
   pour: { x1: 0.42, y1: 0.05, x2: 0.2, y2: 1 },
+  glide: { x1: 0.35, y1: 0.12, x2: 0.3, y2: 1 },
   settle: { x1: 0.45, y1: 0.25, x2: 0.35, y2: 1 },
+  surge: { x1: 0.5, y1: 0.02, x2: 0.18, y2: 1 },
   snap: { x1: 0.55, y1: 0.1, x2: 0.35, y2: 1.12 },
+  swell: { x1: 0.3, y1: 0.2, x2: 0.45, y2: 1.08 },
 };
 
 const formatEase = (curve: EaseCurve): string =>
@@ -38,8 +43,11 @@ const formatEase = (curve: EaseCurve): string =>
 
 export const streamEases: Record<Exclude<StreamEase, 'custom'>, string> = {
   pour: formatEase(easeCurves.pour),
+  glide: formatEase(easeCurves.glide),
   settle: formatEase(easeCurves.settle),
+  surge: formatEase(easeCurves.surge),
   snap: formatEase(easeCurves.snap),
+  swell: formatEase(easeCurves.swell),
 };
 
 export const easeCurveFor = (config: StreamConfig): EaseCurve =>
@@ -81,6 +89,7 @@ export const streamVariants: Record<StreamVariant, StreamConfig> = {
     ease: 'pour',
     easeCurve: { ...easeCurves.pour },
     headEntry: 'fade',
+    bead: true,
     reveal: 'lift',
     stagger: 70,
     travel: 12,
@@ -97,6 +106,7 @@ export const streamVariants: Record<StreamVariant, StreamConfig> = {
     ease: 'settle',
     easeCurve: { ...easeCurves.settle },
     headEntry: 'bloom',
+    bead: true,
     reveal: 'wash',
     stagger: 90,
     travel: 0,
@@ -113,10 +123,96 @@ export const streamVariants: Record<StreamVariant, StreamConfig> = {
     ease: 'snap',
     easeCurve: { ...easeCurves.snap },
     headEntry: 'instant',
+    bead: true,
     reveal: 'cut',
     stagger: 55,
     travel: 6,
     blur: 0,
+    dashed: true,
+  },
+  cascade: {
+    variant: 'cascade',
+    duration: 2100,
+    delay: 70,
+    headScale: 1.25,
+    washScale: 1.15,
+    inkWidth: 2.8,
+    ease: 'glide',
+    easeCurve: { ...easeCurves.glide },
+    headEntry: 'fade',
+    bead: true,
+    reveal: 'wash',
+    stagger: 100,
+    travel: 0,
+    blur: 7,
+    dashed: false,
+  },
+  mist: {
+    variant: 'mist',
+    duration: 1900,
+    delay: 120,
+    headScale: 0.9,
+    washScale: 1.55,
+    inkWidth: 1.5,
+    ease: 'swell',
+    easeCurve: { ...easeCurves.swell },
+    headEntry: 'bloom',
+    bead: false,
+    reveal: 'blur',
+    stagger: 120,
+    travel: 8,
+    blur: 14,
+    dashed: false,
+  },
+  spring: {
+    variant: 'spring',
+    duration: 1250,
+    delay: 60,
+    headScale: 0.78,
+    washScale: 0.88,
+    inkWidth: 2.2,
+    ease: 'surge',
+    easeCurve: { ...easeCurves.surge },
+    headEntry: 'instant',
+    bead: true,
+    reveal: 'fade',
+    stagger: 60,
+    travel: 18,
+    blur: 0,
+    dashed: true,
+  },
+};
+
+export const streamWaters: Record<
+  StreamWater,
+  Pick<StreamConfig, 'headScale' | 'washScale' | 'inkWidth' | 'headEntry' | 'dashed'>
+> = {
+  bead: {
+    headScale: 1,
+    washScale: 1,
+    inkWidth: 3,
+    headEntry: 'fade',
+    dashed: true,
+  },
+  veil: {
+    headScale: 1.3,
+    washScale: 1.6,
+    inkWidth: 1.5,
+    headEntry: 'bloom',
+    dashed: false,
+  },
+  needle: {
+    headScale: 0.65,
+    washScale: 0.7,
+    inkWidth: 1.6,
+    headEntry: 'instant',
+    dashed: true,
+  },
+  surge: {
+    headScale: 1.55,
+    washScale: 1.2,
+    inkWidth: 3.4,
+    headEntry: 'fade',
     dashed: true,
   },
 };
