@@ -1,15 +1,12 @@
 <script lang="ts">
   import type { Feature } from '#lib/features.ts';
 
-  import Arrow from '#lib/components/app/home/Arrow.svelte';
   import Stations from '#lib/components/app/home/Stations.svelte';
   import Stream from '#lib/components/app/home/Stream.svelte';
-  import Button from '#lib/components/ui/button/Button.svelte';
   import Typography from '#lib/components/ui/typography/Typography.svelte';
 
   import {
     defaultStreamConfig,
-    revealDelayMs,
     streamStyle,
     type StreamConfig,
   } from '#lib/components/app/home/stream-config.ts';
@@ -24,8 +21,6 @@
 
   let stage = $state<HTMLElement>();
   let lastReplay = 0;
-
-  const actionDelay = $derived(`${revealDelayMs(config, 0.01) + config.stagger}ms`);
 
   const restartIntro = (root: HTMLElement) => {
     for (const animation of root.getAnimations({ subtree: true })) {
@@ -64,13 +59,6 @@
           code. Think of it as a visualization playground and creative coding lab rolled into one.
         </Typography>
       </div>
-
-      <div class="hero-actions" data-reveal style:--reveal-delay={actionDelay}>
-        <Button variant="primary" size="lg" href="#stations">
-          Explore the Gallery
-          <Arrow />
-        </Button>
-      </div>
     </section>
 
     <section class="downstream" id="stations" aria-labelledby="downstream-title">
@@ -100,16 +88,11 @@
 
   .hero {
     position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas: 'copy actions';
-    column-gap: var(--space-8);
-    align-items: start;
+    display: block;
     padding: 0 0 var(--space-12);
   }
 
   .hero-copy {
-    grid-area: copy;
     position: relative;
     z-index: 1;
     max-width: 40rem;
@@ -123,18 +106,6 @@
   :global(.hero-lead) {
     max-width: calc(100% - var(--stream-clearance) - var(--space-4));
     margin-top: var(--space-5);
-  }
-
-  .hero-actions {
-    grid-area: actions;
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-self: end;
-    gap: var(--space-4) var(--space-6);
-    margin-top: var(--space-4);
   }
 
   .downstream {
@@ -248,22 +219,12 @@
     }
 
     .hero {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-areas:
-        'copy'
-        'actions';
-      gap: var(--space-4);
       padding-right: var(--stream-mobile-gutter);
       padding-bottom: var(--space-10);
     }
 
     :global(.hero-lead) {
       max-width: 42ch;
-    }
-
-    .hero-actions {
-      justify-self: start;
-      margin-top: 0;
     }
 
     .downstream {
@@ -274,22 +235,6 @@
   @container (max-width: 560px) {
     .hero {
       padding-top: var(--space-2);
-    }
-
-    .hero-actions {
-      align-items: flex-start;
-    }
-
-    .hero-actions :global(.ui-button--lg) {
-      padding-inline: var(--space-4);
-      font-size: var(--text-base);
-    }
-  }
-
-  @container (max-width: 360px) {
-    .hero-actions :global(.ui-button--lg) {
-      gap: var(--space-1);
-      padding-inline: var(--space-2);
     }
   }
 </style>
