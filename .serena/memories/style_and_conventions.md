@@ -34,7 +34,7 @@
 - Props/functions: camelCase
 - Types/interfaces: PascalCase
 
-# Formatting (Vite+ Oxfmt)
+# Formatting (Oxfmt)
 
 - 2 spaces, no tabs
 - Single quotes

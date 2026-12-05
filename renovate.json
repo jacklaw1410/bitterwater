@@ -24,6 +24,7 @@
     },
     {
       "matchPackageNames": [
+        "vite",
         "/vitest/",
         "/playwright/",
         "/@vitest/",

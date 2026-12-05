@@ -28,12 +28,8 @@ jobs:
           key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
           restore-keys: |
             ${{ runner.os }}-bun-
-      - name: Install vite-plus
-        run: bun add -g vite-plus@1.8.0
       - name: Install dependencies
         run: bun install
-      - name: Check toolchain conformance
-        run: bun scripts/check-toolchain.ts
       - name: Check formatting
         run: bun run format:check
       - name: Lint
@@ -41,7 +37,7 @@ jobs:
       - name: Check types
         run: bun run check
       - name: Build
-        run: bunx vp build
+        run: bun run build
       - name: Check home bundle
         run: bun run check:home-bundle
       - name: Build Storybook
@@ -71,12 +67,8 @@ jobs:
           key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
           restore-keys: |
             ${{ runner.os }}-bun-
-      - name: Install vite-plus
-        run: bun add -g vite-plus@1.8.0
       - name: Install dependencies
         run: bun install
-      - name: Check toolchain conformance
-        run: bun scripts/check-toolchain.ts
       - name: Cache Playwright browsers
         uses: actions/cache@v6
         id: playwright-cache
@@ -89,7 +81,7 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: bunx playwright install --with-deps
       - name: Run unit tests
-        run: bunx vp test
+        run: bunx vitest --run
 
   test-e2e:
     runs-on: ubuntu-latest
@@ -107,12 +99,8 @@ jobs:
           key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
           restore-keys: |
             ${{ runner.os }}-bun-
-      - name: Install vite-plus
-        run: bun add -g vite-plus@1.8.0
       - name: Install dependencies
         run: bun install
-      - name: Check toolchain conformance
-        run: bun scripts/check-toolchain.ts
       - name: Cache Playwright browsers
         uses: actions/cache@v6
         id: playwright-cache
@@ -125,7 +113,7 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: bunx playwright install --with-deps
       - name: Run e2e tests
-        run: bunx vp run test:e2e
+        run: bun run test:e2e
       - name: Upload e2e artifacts on failure
         if: failure()
         uses: actions/upload-artifact@v7

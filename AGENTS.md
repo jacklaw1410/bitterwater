@@ -1,6 +1,6 @@
 # Bitter Water
 
-Svelte 5 web app. Vite+, SvelteKit, Bun package manager.
+Svelte 5 web app. Vite, SvelteKit, Bun package manager.
 
 ## Commands & Strict Rules
 
@@ -64,7 +64,7 @@ When your changes create orphans:
 
 **Define success criteria. Loop until verified.**
 
-Run `bun run verify` (toolchain conformance + CI-equivalent check/test/build) before pushing; see DEVELOPMENT.md → Verification.
+Run `bun run verify` (CI-equivalent check/test/build) before pushing; see DEVELOPMENT.md → Verification.
 
 Transform tasks into verifiable goals:
 

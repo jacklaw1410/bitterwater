@@ -6,7 +6,7 @@ Bitter Water is a personal digital garden and gallery of interactive web experie
 
 - **Framework**: Svelte 5 (with Runes: `$state`, `$derived`, `$props`, `$effect`, `$bindable`, `$effect.root`, `$inspect`)
 - **Meta-framework**: SvelteKit 2.57
-- **Build/Lint/Format**: Vite+ (via `vp` CLI)
+- **Build/Lint/Format**: Vite + Bun built-ins (Oxfmt/Oxlint)
 - **Package Manager**: Bun
 - **UI Libraries**: Bits UI 2.18 (headless UI - MANDATORY for primitives)
 - **Media Processing**: OpenCV.js, heic-to
