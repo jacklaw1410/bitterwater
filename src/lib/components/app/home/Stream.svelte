@@ -41,7 +41,6 @@
 
 <div
   class="stream"
-  data-variant={config.variant}
   data-head-entry={config.headEntry}
   aria-hidden="true"
 >
@@ -97,25 +96,14 @@
 
   {#if config.bead}
     <div class="stream-crest-track">
-      {#if config.variant === 'thread'}
-        <svg class="stream-crest stream-crest--thread" viewBox="0 0 60 92">
-          <circle class="crest-aura" cx="30" cy="46" r="22" />
-          <circle class="crest-thread" cx="30" cy="46" r="15" />
-          <circle class="crest-thread-core" cx="30" cy="46" r="3.2" />
-        </svg>
-      {:else}
-        <svg class="stream-crest" viewBox="0 0 60 92">
-          <path
-            class="crest-aura"
-            d="M30 4C19 20 8 33 8 51a22 22 0 0 0 44 0C52 33 41 20 30 4Z"
-          />
-          <path
-            class="crest-body"
-            d="M30 13C22 26 13 37 13 52a17 17 0 0 0 34 0C47 37 38 26 30 13Z"
-          />
-          <path class="crest-glint" d="M22 46c0-7 4-12 9-17" />
-        </svg>
-      {/if}
+      <svg class="stream-crest" viewBox="0 0 60 92">
+        <path class="crest-aura" d="M30 4C19 20 8 33 8 51a22 22 0 0 0 44 0C52 33 41 20 30 4Z" />
+        <path
+          class="crest-body"
+          d="M30 13C22 26 13 37 13 52a17 17 0 0 0 34 0C47 37 38 26 30 13Z"
+        />
+        <path class="crest-glint" d="M22 46c0-7 4-12 9-17" />
+      </svg>
     </div>
   {/if}
 
@@ -142,7 +130,7 @@
     top: 0;
     bottom: 0;
     left: 50%;
-    width: 9rem;
+    width: var(--stream-desktop-width, 9rem);
     height: 100%;
     transform: translateX(-50%);
     z-index: 0;
@@ -228,17 +216,6 @@
     opacity: 0.9;
   }
 
-  .crest-thread {
-    fill: none;
-    stroke: var(--stream-ink);
-    stroke-width: 2.4px;
-    vector-effect: non-scaling-stroke;
-  }
-
-  .crest-thread-core {
-    fill: var(--stream-ink);
-  }
-
   .stream-source {
     position: absolute;
     top: 0;
@@ -255,14 +232,6 @@
   .stream-source path {
     stroke-width: 2.6px;
     vector-effect: non-scaling-stroke;
-  }
-
-  .stream[data-variant='flood'] {
-    --crest-width: calc(var(--stream-wash-width) * var(--stream-wash-scale, 1) * 1.55);
-  }
-
-  .stream[data-variant='thread'] {
-    --crest-width: calc(var(--stream-wash-width) * var(--stream-wash-scale, 1) * 0.9);
   }
 
   .stream[data-head-entry='instant'] {
@@ -307,10 +276,6 @@
     .stream-crest {
       animation: stream-crest-sway var(--intro-duration) var(--intro-ease) var(--intro-delay)
         both;
-    }
-
-    .stream-crest--thread {
-      animation-timing-function: var(--ease-out-bounce);
     }
 
     .crest-aura {

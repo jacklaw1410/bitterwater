@@ -3,24 +3,11 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
   defaultStreamConfig,
   revealDelayMs,
-  streamEases,
   streamSpinePath,
   streamStyle,
-  streamVariants,
-  type StreamEase,
 } from './stream-config.ts';
 
 describe('stream entry config', () => {
-  it('gives every variation its own settings', () => {
-    const variants = Object.values(streamVariants);
-
-    expect(new Set(variants.map((variant) => variant.variant)).size).toBe(6);
-    expect(new Set(variants.map((variant) => variant.duration)).size).toBe(6);
-    expect(new Set(variants.map((variant) => variant.headEntry)).size).toBe(3);
-    expect(new Set(variants.map((variant) => variant.reveal)).size).toBeGreaterThanOrEqual(4);
-    expect(variants.every((variant) => typeof variant.bead === 'boolean')).toBe(true);
-  });
-
   it('builds a smooth spine from amplitude and turns', () => {
     const path = streamSpinePath({ ...defaultStreamConfig, curveAmplitude: 15, curveTurns: 3 });
 
@@ -30,16 +17,13 @@ describe('stream entry config', () => {
   });
 
   it('holds content until the crest reaches it', () => {
-    for (const ease of Object.keys(streamEases) as StreamEase[]) {
-      const config = { ...defaultStreamConfig, ease };
-      let previous = -1;
+    let previous = -1;
 
-      for (const progress of [0, 0.25, 0.5, 0.75, 1]) {
-        const delay = revealDelayMs(config, progress);
+    for (const progress of [0, 0.25, 0.5, 0.75, 1]) {
+      const delay = revealDelayMs(defaultStreamConfig, progress);
 
-        expect(delay).toBeGreaterThanOrEqual(previous);
-        previous = delay;
-      }
+      expect(delay).toBeGreaterThanOrEqual(previous);
+      previous = delay;
     }
   });
 
@@ -61,10 +45,9 @@ describe('stream entry config', () => {
     expect(style).toContain('--reveal-blur: 3px');
   });
 
-  it('publishes a custom easing curve', () => {
+  it('publishes the easing curve as a CSS timing function', () => {
     const style = streamStyle({
       ...defaultStreamConfig,
-      ease: 'custom',
       easeCurve: { x1: 0.5, y1: 0.25, x2: 0.4, y2: 1.2 },
     });
 
