@@ -11,6 +11,7 @@ export interface VisualCase {
   readonly name: string;
   readonly route: string;
   readonly preset?: VisualPreset;
+  readonly animations?: 'allow' | 'disabled';
   readonly ready?: (page: Page) => Promise<void>;
 }
 
@@ -92,7 +93,7 @@ export const test = base.extend<VisualRunner>({
 
       await expect(page).toHaveScreenshot(`${visualCase.name}.png`, {
         fullPage: true,
-        animations: 'disabled',
+        animations: visualCase.animations ?? 'disabled',
         timeout: 15_000,
       });
     });

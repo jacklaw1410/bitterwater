@@ -59,6 +59,7 @@ export const cases: readonly VisualCase[] = [
     name: 'cover-flow',
     route: 'gallery/cover-flow',
     preset: 'animated',
+    animations: 'allow',
     ready: async (page) => {
       await waitForAnimationEnd(page.getByRole('list', { name: 'Cover flow of images' }));
     },
