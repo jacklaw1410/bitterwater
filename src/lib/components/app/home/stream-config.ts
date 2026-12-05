@@ -4,6 +4,14 @@ export type StreamHeadEntry = 'instant' | 'fade' | 'bloom';
 export type StreamReveal = 'lift' | 'wash' | 'cut' | 'fade' | 'blur' | 'wipe';
 export type StreamWater = 'bead' | 'veil' | 'needle' | 'surge';
 
+export const streamWaterKeys = [
+  'headScale',
+  'washScale',
+  'inkWidth',
+  'headEntry',
+  'dashed',
+] as const;
+
 export interface EaseCurve {
   x1: number;
   y1: number;
@@ -226,7 +234,7 @@ export const streamVariants: Record<StreamVariant, StreamConfig> = {
 
 export const streamWaters: Record<
   StreamWater,
-  Pick<StreamConfig, 'headScale' | 'washScale' | 'inkWidth' | 'headEntry' | 'dashed'>
+  Pick<StreamConfig, (typeof streamWaterKeys)[number]>
 > = {
   bead: {
     headScale: 1,
@@ -260,6 +268,12 @@ export const streamWaters: Record<
 
 export const defaultStreamConfig: StreamConfig = streamVariants.spill;
 
+export const matchesWater = (config: StreamConfig, water: StreamWater): boolean => {
+  const preset = streamWaters[water];
+
+  return streamWaterKeys.every((key) => config[key] === preset[key]);
+};
+
 export const streamCSSVariables = (config: StreamConfig): Record<string, string> => ({
   '--intro-duration': `${config.duration}ms`,
   '--intro-delay': `${config.delay}ms`,
@@ -267,7 +281,6 @@ export const streamCSSVariables = (config: StreamConfig): Record<string, string>
   '--stream-head-scale': `${config.headScale}`,
   '--stream-wash-scale': `${config.washScale}`,
   '--stream-ink-width': `${config.inkWidth}px`,
-  '--reveal-stagger': `${config.stagger}ms`,
   '--reveal-travel': `${config.travel}px`,
   '--reveal-blur': `${config.blur}px`,
   '--stream-dash-opacity': config.dashed ? '1' : '0',

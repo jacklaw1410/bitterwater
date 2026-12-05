@@ -11,6 +11,34 @@
   const path = $derived(streamSpinePath(config));
 </script>
 
+{#snippet streamDefs(tone: 'wash' | 'ink')}
+  <defs>
+    <linearGradient id={`stream-tail-${tone}-${uid}`} x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0.88" stop-color="white" />
+      <stop offset="1" stop-color="white" stop-opacity="0" />
+    </linearGradient>
+    <mask
+      id={`stream-tail-mask-${tone}-${uid}`}
+      maskUnits="userSpaceOnUse"
+      x="0"
+      y="0"
+      width="100"
+      height="1000"
+    >
+      <rect
+        x="0"
+        y="0"
+        width="100"
+        height="1000"
+        fill={`url(#stream-tail-${tone}-${uid})`}
+      />
+    </mask>
+    <clipPath id={`stream-reveal-${tone}-${uid}`} clipPathUnits="userSpaceOnUse">
+      <path class="stream-reveal" d="M0 0H100V950Q100 1000 50 1000Q0 1000 0 950Z" />
+    </clipPath>
+  </defs>
+{/snippet}
+
 <div
   class="stream"
   data-variant={config.variant}
@@ -18,31 +46,7 @@
   aria-hidden="true"
 >
   <svg class="stream-flow stream-flow--wash" viewBox="0 0 100 1000" preserveAspectRatio="none">
-    <defs>
-      <linearGradient id={`stream-tail-wash-${uid}`} x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0.88" stop-color="white" />
-        <stop offset="1" stop-color="white" stop-opacity="0" />
-      </linearGradient>
-      <mask
-        id={`stream-tail-mask-wash-${uid}`}
-        maskUnits="userSpaceOnUse"
-        x="0"
-        y="0"
-        width="100"
-        height="1000"
-      >
-        <rect
-          x="0"
-          y="0"
-          width="100"
-          height="1000"
-          fill={`url(#stream-tail-wash-${uid})`}
-        />
-      </mask>
-      <clipPath id={`stream-reveal-wash-${uid}`} clipPathUnits="userSpaceOnUse">
-        <path class="stream-reveal" d="M0 0H100V950Q100 1000 50 1000Q0 1000 0 950Z" />
-      </clipPath>
-    </defs>
+    {@render streamDefs('wash')}
     <g
       mask={`url(#stream-tail-mask-wash-${uid})`}
       clip-path={`url(#stream-reveal-wash-${uid})`}
@@ -58,31 +62,7 @@
   </svg>
 
   <svg class="stream-flow stream-flow--ink" viewBox="0 0 100 1000" preserveAspectRatio="none">
-    <defs>
-      <linearGradient id={`stream-tail-ink-${uid}`} x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0.88" stop-color="white" />
-        <stop offset="1" stop-color="white" stop-opacity="0" />
-      </linearGradient>
-      <mask
-        id={`stream-tail-mask-ink-${uid}`}
-        maskUnits="userSpaceOnUse"
-        x="0"
-        y="0"
-        width="100"
-        height="1000"
-      >
-        <rect
-          x="0"
-          y="0"
-          width="100"
-          height="1000"
-          fill={`url(#stream-tail-ink-${uid})`}
-        />
-      </mask>
-      <clipPath id={`stream-reveal-ink-${uid}`} clipPathUnits="userSpaceOnUse">
-        <path class="stream-reveal" d="M0 0H100V950Q100 1000 50 1000Q0 1000 0 950Z" />
-      </clipPath>
-    </defs>
+    {@render streamDefs('ink')}
     <g
       mask={`url(#stream-tail-mask-ink-${uid})`}
       clip-path={`url(#stream-reveal-ink-${uid})`}
@@ -364,11 +344,11 @@
 
     @keyframes stream-crest-fall {
       from {
-        top: calc(var(--head-size) / 2 - var(--crest-height) * 0.565);
+        translate: 0 calc(var(--head-size) / 2 - var(--crest-height) * 0.565);
       }
 
       to {
-        top: calc(100% - var(--crest-height) * 0.565);
+        translate: 0 calc(100% - var(--crest-height) * 0.565);
       }
     }
 

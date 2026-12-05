@@ -6,6 +6,7 @@
   import {
     defaultStreamConfig,
     easeCurves,
+    matchesWater,
     streamVariants,
     streamWaters,
     type EaseCurve,
@@ -76,19 +77,7 @@
   const activeVariant = $derived(variants.find((variant) => variant.id === config.variant));
   const spineMin = $derived(50 - config.curveAmplitude);
   const spineMax = $derived(50 + config.curveAmplitude);
-  const activeWater = $derived(
-    waters.find(({ id }) => {
-      const preset = streamWaters[id];
-
-      return (
-        config.headScale === preset.headScale &&
-        config.washScale === preset.washScale &&
-        config.inkWidth === preset.inkWidth &&
-        config.headEntry === preset.headEntry &&
-        config.dashed === preset.dashed
-      );
-    })?.id,
-  );
+  const activeWater = $derived(waters.find(({ id }) => matchesWater(config, id))?.id);
 
   const applyVariant = (variant: StreamVariant) => {
     const preset = streamVariants[variant];
