@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { onDestroy } from 'svelte';
+
   import Button from '#lib/components/ui/button/Button.svelte';
 
   import {
@@ -108,6 +110,34 @@
     config.easeCurve = { ...config.easeCurve, [key]: value };
     config.ease = 'custom';
   };
+
+  let exportStatus = $state('');
+  let exportTimer: ReturnType<typeof setTimeout> | undefined;
+
+  onDestroy(() => clearTimeout(exportTimer));
+
+  const exportConfig = async () => {
+    const json = JSON.stringify(config, null, 2);
+
+    try {
+      await navigator.clipboard.writeText(json);
+      exportStatus = 'Copied';
+    } catch {
+      const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+      const link = document.createElement('a');
+
+      link.href = url;
+      link.download = 'stream-config.json';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      exportStatus = 'Downloaded';
+    }
+
+    clearTimeout(exportTimer);
+    exportTimer = setTimeout(() => (exportStatus = ''), 1800);
+  };
 </script>
 
 <aside class="lab-panel" aria-labelledby="motion-title">
@@ -116,7 +146,12 @@
       <h2 id="motion-title">Stream entry</h2>
       <p>Tune the pour, then replay it.</p>
     </div>
-    <Button variant="secondary" size="sm" onclick={onreplay}>Replay</Button>
+    <div class="panel-actions">
+      <Button variant="secondary" size="sm" onclick={onreplay}>Replay</Button>
+      <Button variant="ghost" size="sm" onclick={exportConfig}>
+        {exportStatus || 'Export'}
+      </Button>
+    </div>
   </header>
 
   <div class="presets" role="group" aria-label="Variation">
@@ -444,6 +479,14 @@
     color: var(--text-secondary);
     font-size: var(--text-sm);
     line-height: var(--line-height-snug);
+  }
+
+  .panel-actions {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-1);
   }
 
   .presets {
