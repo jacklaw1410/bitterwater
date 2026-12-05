@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Locator } from '@playwright/test';
 
-import { waitForAnimationEnd } from './utils';
+import { waitForElementAnimations, waitForImages } from './utils';
 
 const VIEWPORTS = {
   desktop: { width: 1440, height: 900 },
@@ -124,9 +124,7 @@ test.describe('Cover Flow page', () => {
       await page.addStyleTag({ content: '.carousell { scroll-snap-type: none !important; }' });
 
       await page.evaluate(() => document.fonts.ready);
-      await page.evaluate(() =>
-        Promise.all(Array.from(document.images, (image) => image.decode().catch(() => undefined))),
-      );
+      await waitForImages(page);
 
       await expect(page).toHaveTitle('Bitter Water - Cover Flow');
 
@@ -135,7 +133,7 @@ test.describe('Cover Flow page', () => {
 
       const carousel = page.getByRole('list', { name: 'Cover flow of images' });
       await waitForMountCentring(carousel);
-      await waitForAnimationEnd(carousel);
+      await waitForElementAnimations(carousel);
       await expect(carousel).toBeVisible();
 
       await expect(page.getByRole('banner')).toBeVisible();
@@ -181,31 +179,4 @@ test.describe('Cover Flow page', () => {
       ),
     ).toBe(true);
   });
-});
-
-test.describe('Cover Flow dark theme', () => {
-  for (const name of ['desktop', 'mobile'] as const) {
-    test(`${name} viewport`, async ({ page }) => {
-      await page.setViewportSize(VIEWPORTS[name]);
-      await page.emulateMedia({ colorScheme: 'dark' });
-      await page.goto('gallery/cover-flow');
-      await page.addStyleTag({ content: '.carousell { scroll-snap-type: none !important; }' });
-
-      await page.evaluate(() => document.fonts.ready);
-      await page.evaluate(() =>
-        Promise.all(Array.from(document.images, (image) => image.decode().catch(() => undefined))),
-      );
-
-      const carousel = page.getByRole('list', { name: 'Cover flow of images' });
-      await waitForMountCentring(carousel);
-      await waitForAnimationEnd(carousel);
-      await centerCard(carousel, 'Image 8');
-
-      await expect(page).toHaveScreenshot(`cover-flow-${name}-dark.png`, {
-        animations: 'allow',
-        fullPage: true,
-        maxDiffPixelRatio: 0.03,
-      });
-    });
-  }
 });

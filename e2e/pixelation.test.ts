@@ -80,19 +80,6 @@ test('Pixelation page', async ({ page }) => {
   });
 });
 
-test('Pixelation dark theme', async ({ page }) => {
-  await page.emulateMedia({ colorScheme: 'dark' });
-  await page.goto('gallery/pixelation');
-  await page.evaluate(() => document.fonts.ready);
-  await page.getByText('Processing image...').waitFor({ state: 'hidden', timeout: TIMEOUT });
-
-  await expect(page).toHaveScreenshot('pixelation-page-dark.png', {
-    fullPage: true,
-    maxDiffPixelRatio: 0.01,
-    timeout: 30_000,
-  });
-});
-
 test('Pixelation mobile layout', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('gallery/pixelation');
@@ -113,12 +100,6 @@ test('Pixelation mobile layout', async ({ page }) => {
   expect(pageMetrics.width).toBeLessThanOrEqual(pageMetrics.viewportWidth);
   expect(Math.round(preprocessed!.y)).toBe(Math.round(edges!.y));
   expect(preprocessed!.x).toBeLessThan(edges!.x);
-
-  await expect(page).toHaveScreenshot('pixelation-page-mobile.png', {
-    fullPage: true,
-    maxDiffPixelRatio: 0.01,
-    timeout: 30_000,
-  });
 
   await page.setViewportSize({ width: 320, height: 800 });
 

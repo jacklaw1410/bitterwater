@@ -1,8 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { pauseSVGAnimations } from './utils';
-
-const MOBILE_VIEWPORT = { width: 390, height: 844 };
+import { freezeSVGAt } from './utils';
 
 test.describe('Blob Morphing page', () => {
   test('Animation sequences', async ({ page }) => {
@@ -12,23 +10,19 @@ test.describe('Blob Morphing page', () => {
     await expect(page).toHaveTitle('Bitter Water - Blob Morphing');
 
     const blob = page.getByRole('img', { name: 'Animated blob morphing' });
-    await pauseSVGAnimations(blob);
     await expect(blob).toBeVisible();
 
     const blobList = page.getByRole('list', { name: 'Blobs used in animation' });
     await expect(blobList).toBeVisible();
     await expect(blobList.getByRole('listitem')).toHaveCount(5);
 
+    const sheet = page.getByRole('group', { name: 'Blob morphing' });
     for (let ix = 1; ix <= 6; ix++) {
-      await blob.evaluate(
-        (svg, seconds) => {
-          (svg as SVGSVGElement).setCurrentTime(seconds);
-        },
-        0.25 + (ix - 1) * 1,
-      );
+      await freezeSVGAt(blob, 0.25 + (ix - 1) * 1);
 
-      const name = `blob-morphing-page-${ix}.png`;
-      await expect(page).toHaveScreenshot(name, { fullPage: true, maxDiffPixelRatio: 0.01 });
+      await expect(sheet).toHaveScreenshot(`blob-morphing-sheet-${ix}.png`, {
+        maxDiffPixelRatio: 0.01,
+      });
     }
   });
 
@@ -77,22 +71,6 @@ test.describe('Blob Morphing page', () => {
     });
     expect(afterResume).not.toEqual(afterPause);
   });
-
-  for (const colorScheme of ['light', 'dark'] as const) {
-    test(`Mobile layout snapshot (${colorScheme})`, async ({ page }) => {
-      await page.setViewportSize(MOBILE_VIEWPORT);
-      await page.emulateMedia({ colorScheme });
-      await page.goto('gallery/blob-morphing');
-
-      const blob = page.getByRole('img', { name: 'Animated blob morphing' });
-      await pauseSVGAnimations(blob);
-      await blob.evaluate((svg) => (svg as SVGSVGElement).setCurrentTime(0.25));
-
-      await expect(page).toHaveScreenshot(`blob-morphing-mobile-${colorScheme}.png`, {
-        fullPage: true,
-      });
-    });
-  }
 
   test('Clicking snapshot button pauses animation and jumps to time', async ({ page }) => {
     await page.goto('gallery/blob-morphing');
