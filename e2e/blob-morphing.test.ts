@@ -16,7 +16,7 @@ test.describe('Blob Morphing page', () => {
     await expect(blobList).toBeVisible();
     await expect(blobList.getByRole('listitem')).toHaveCount(5);
 
-    const sheet = page.getByRole('group', { name: 'Experiment' });
+    const sheet = page.getByRole('group', { name: 'Blob morphing' });
     for (let ix = 1; ix <= 6; ix++) {
       await freezeSVGAt(blob, 0.25 + (ix - 1) * 1);
 
