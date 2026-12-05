@@ -9,7 +9,7 @@ export default defineConfig({
     toHaveScreenshot: { maxDiffPixelRatio: 0.01 },
   },
   webServer: {
-    command: process.env.CI ? 'vp build && vp preview' : 'vp dev --port 4173',
+    command: process.env.CI ? 'vite build && vite preview' : 'vite dev --port 4173',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
     url,

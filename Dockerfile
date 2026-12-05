@@ -13,4 +13,4 @@ COPY . .
 
 ENV CI=true
 
-CMD ["bun", "vp", "run", "test:e2e", "-u"]
+CMD ["bun", "run", "test:e2e", "-u"]

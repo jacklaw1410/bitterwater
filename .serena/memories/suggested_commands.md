@@ -32,11 +32,11 @@ bun run test:e2e        # E2E tests (Playwright)
 bun run test:e2e:ci-snapshot  # Docker-based E2E snapshot CI
 ```
 
-### Single Test (via vp directly)
+### Single Test (via Vitest directly)
 
 ```bash
-bunx vp test src/routes/gallery/brownian-motion/utils.spec.ts
-bunx vp test src/stories/Button.stories.svelte --project storybook
+bunx vitest src/routes/gallery/brownian-motion/utils.spec.ts
+bunx vitest src/stories/Button.stories.svelte --project storybook
 ```
 
 ## Storybook
@@ -50,19 +50,20 @@ bun run generate:thumbnails  # Generate thumbnails
 ## Docker (E2E CI)
 
 ```bash
-bunx vp docker:build    # Build Docker image
-bunx vp docker:run     # Run E2E in Docker
+bun run docker:build    # Build Docker image
+bun run docker:run      # Run E2E in Docker
 ```
 
-## Git (via vp staged)
+## Git (via .githooks/pre-commit)
 
 ```bash
-bunx vp staged '*'       # Run check --fix on staged files
+bun fmt --staged         # Format staged files and re-stage them
+bun lint --staged --fix  # Lint staged files and apply fixes
 ```
 
 ## Notes
 
-- Uses `vp` (Vite+ CLI) for linting, formatting, testing
+- Uses Bun built-in `bun fmt`/`bun lint` (Oxfmt/Oxlint) for formatting and linting
 - Unit tests via `vitest` browser mode (not separate script)
 - Three test projects: `client`, `server`, `storybook`
 - Visual regression uses platform-specific snapshots (`*-darwin.png`, `*-linux.png`)

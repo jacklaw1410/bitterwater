@@ -4,7 +4,7 @@
 
 - Test pure functions, utilities in `*.spec.ts` files alongside code
 - Mock external dependencies (APIs, stores)
-- Run via `bunx vp test` or `bun run test:all`
+- Run via `bunx vitest` or `bun run test:all`
 
 ## Component Tests (Storybook)
 
@@ -30,8 +30,8 @@ Run in order until all pass:
 1. **Format**: `bun run format` (fix formatting)
 2. **Lint**: `bun run lint` (check linting)
 3. **Type Check**: `bun run check` (svelte-check + TypeScript)
-4. **Unit Tests**: `bunx vp test --project client` or `--project server`
-5. **Storybook Tests**: `bunx vp test --project storybook`
+4. **Unit Tests**: `bunx vitest --project client` or `--project server`
+5. **Storybook Tests**: `bunx vitest --project storybook`
 6. **E2E Tests**: `bun run test:e2e`
 7. **Build**: `bun run build` (production build)
 

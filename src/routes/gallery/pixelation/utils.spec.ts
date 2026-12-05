@@ -1,5 +1,5 @@
 import type { CV, Mat } from '@techstark/opencv-js';
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vitest';
 
 import {
   getOpenCv,
