@@ -6,7 +6,7 @@ description: Visual regression testing strategy using the shared Playwright visu
 
 ## Overview
 
-All visual checks run through one Playwright suite, `e2e/visual/visual.test.ts`. The suite reads a case registry and captures every case once per project mode. It does not loop over viewports inside a single test.
+Visual-matrix checks run through one Playwright suite, `e2e/visual/visual.test.ts`. The suite reads a case registry and captures every case once per project mode. It does not loop over viewports inside a single test. The `behaviour` project keeps targeted screenshots in individual specs.
 
 | File                        | Responsibility                                       |
 | --------------------------- | ---------------------------------------------------- |
@@ -69,12 +69,12 @@ All presets capture after a second font wait and a stable document height. `stat
 
 ## Deterministic Setup
 
-The runner applies the same setup to every case before navigation:
+The runner applies shared setup to every case, then adds preset-specific setup:
 
-- **Global random seeding**: an init script replaces `Math.random` with a seeded linear congruential generator. Random particle placement, jitter, and generated geometry are reproducible across runs.
-- **Deterministic clock**: `deterministic` cases install `page.clock` at `2020-01-01T00:00:00.000Z`. The clock pauses around `ready`, so `runFor(milliseconds)` advances animation by an exact amount. It resumes in a `finally` block, even when `ready` throws.
-- **Hydration settle**: `deterministic` cases wait for `networkidle` after navigation, because fake timers can delay client hydration.
-- **Full-page capture**: every screenshot uses `fullPage: true`. The runner injects `html { scrollbar-gutter: stable; }` so hiding the scrollbar cannot reflow the layout mid-capture.
+- **Global random seeding**: an init script runs before navigation and replaces `Math.random` with a seeded linear congruential generator. Random particle placement, jitter, and generated geometry are reproducible across runs.
+- **Deterministic clock**: `deterministic` cases install `page.clock` before navigation at `2020-01-01T00:00:00.000Z`. The clock pauses before `ready`, so `runFor(milliseconds)` advances animation by an exact amount. It resumes in a `finally` block, even when `ready` throws.
+- **Hydration settle**: after navigation, `deterministic` cases wait for `networkidle`, because fake timers can delay client hydration.
+- **Full-page capture**: every screenshot uses `fullPage: true`. The runner injects `html { scrollbar-gutter: stable; }` after navigation, so hiding the scrollbar cannot reflow the layout mid-capture.
 
 ## Snapshot Directory
 
@@ -152,7 +152,7 @@ bun run test:e2e -- --update-snapshots
 bun run test:e2e:ci-snapshot
 ```
 
-Use `--project <name>` to narrow an update to one mode. Both `-darwin` and `-linux` snapshots must be committed together.
+Use `--project <name>` to narrow an update to one mode. The repository commits Linux baselines, and `test:e2e:ci-snapshot` regenerates them in the Docker image.
 
 ## Common Issues
 
@@ -174,7 +174,7 @@ Use `--project <name>` to narrow an update to one mode. Both `-darwin` and `-lin
 
 ### Platform Differences
 
-- Keep both platform variants; Playwright selects the suffix automatically.
+- Playwright selects the platform suffix automatically. This repository commits Linux baselines; CI regenerates them in Docker.
 - The default tolerance is 1%.
 - Check whether a difference indicates a real bug before updating.
 
@@ -182,7 +182,7 @@ Use `--project <name>` to narrow an update to one mode. Both `-darwin` and `-lin
 
 - [ ] Investigate WHY snapshot no longer matches
 - [ ] Verify change is intentional UI update
-- [ ] Check both darwin + linux variants exist
+- [ ] Check the Linux baseline required by CI exists
 - [ ] Review diff for unexpected changes
 - [ ] Ensure the affected project passes with new snapshots
 - [ ] Descriptive commit message for visual changes
