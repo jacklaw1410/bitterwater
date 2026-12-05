@@ -115,12 +115,7 @@ expect: {
 },
 ```
 
-| Tolerance   | Use Case                      |
-| ----------- | ----------------------------- |
-| `0.01` (1%) | Default for every project     |
-| `0.03` (3%) | Animations, complex rendering |
-
-Prefer fixing nondeterministic rendering over loosening the global tolerance.
+Every project uses `0.01` (1%). Presets handle animation; keep the tolerance global. If a case cannot be made deterministic, raise the tolerance only for that case, and prefer fixing the rendering first.
 
 ## Running Tests
 
@@ -130,9 +125,10 @@ bun run test:e2e -- e2e/visual
 bun run test:e2e -- --project=desktop-light
 ```
 
-The full gate runs the behaviour project, all six visual projects, and the rest of the repository checks:
+`test:e2e` runs the behaviour project and all six visual projects. `test:all` adds the unit suite. `verify` covers format, lint, type checks, unit tests, and builds, but it does not run Playwright. Run both gates before pushing:
 
 ```bash
+bun run test:e2e
 bun run verify
 ```
 
