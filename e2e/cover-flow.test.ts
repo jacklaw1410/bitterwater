@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Locator } from '@playwright/test';
 
-import { waitForAnimationEnd, waitForImages } from './utils';
+import { waitForElementAnimations, waitForImages } from './utils';
 
 const VIEWPORTS = {
   desktop: { width: 1440, height: 900 },
@@ -133,7 +133,7 @@ test.describe('Cover Flow page', () => {
 
       const carousel = page.getByRole('list', { name: 'Cover flow of images' });
       await waitForMountCentring(carousel);
-      await waitForAnimationEnd(carousel);
+      await waitForElementAnimations(carousel);
       await expect(carousel).toBeVisible();
 
       await expect(page.getByRole('banner')).toBeVisible();

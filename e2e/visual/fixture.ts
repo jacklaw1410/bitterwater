@@ -1,7 +1,7 @@
 import { test as base, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-import { waitForAnimations, waitForFonts, waitForImages } from '../utils';
+import { waitForPageAnimations, waitForFonts, waitForImages } from '../utils';
 
 /** How long a case needs before its page is stable enough to capture. */
 export type VisualPreset = 'static' | 'animated' | 'expensive' | 'deterministic';
@@ -117,10 +117,10 @@ export const test = base.extend<VisualRunner>({
           case 'static':
             break;
           case 'animated':
-            await waitForAnimations(page, { quietMs: 700 });
+            await waitForPageAnimations(page, { quietMs: 700 });
             break;
           case 'expensive':
-            await waitForAnimations(page, { quietMs: 700, timeoutMs: 20_000 });
+            await waitForPageAnimations(page, { quietMs: 700, timeoutMs: 20_000 });
             break;
           case 'deterministic':
             // The clock resumes in `finally`, even when `ready` throws.

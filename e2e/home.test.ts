@@ -1,13 +1,13 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 
-import { compareScreenshots, waitForAnimations, waitForFonts } from './utils';
+import { compareScreenshots, waitForPageAnimations, waitForFonts } from './utils';
 
 // The card state is already settled, so a plain screenshot must not rewind its animations.
 const settleScreenshot = (target: Locator) => target.screenshot();
 
 // Entrance delay (180 ms plus a per-card offset) can start an animation after the first frame.
-const settleAnimations = (page: Page) => waitForAnimations(page, { quietMs: 700 });
+const settleAnimations = (page: Page) => waitForPageAnimations(page, { quietMs: 700 });
 
 // locator.hover() re-scrolls a tilted card that crosses the viewport edge, moving the hinge.
 const hoverCentre = async (page: Page, target: Locator) => {

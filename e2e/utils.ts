@@ -16,7 +16,7 @@ export const waitForImages = async (page: Page) =>
     Promise.all(Array.from(document.images, (image) => image.decode().catch(() => undefined))),
   );
 
-export const waitForAnimationEnd = async (locator: Locator) => {
+export const waitForElementAnimations = async (locator: Locator) => {
   return locator.evaluate((element) =>
     Promise.all(element.getAnimations().map((animation) => animation.finished)),
   );
@@ -36,7 +36,7 @@ export const freezeSVGAt = async (locator: Locator, seconds: number) => {
   }, seconds);
 };
 
-interface WaitForAnimationsOptions {
+interface WaitForPageAnimationsOptions {
   /** How long the page must stay free of finite animations before returning. */
   quietMs?: number;
   /** Fails the test instead of waiting forever. */
@@ -49,9 +49,9 @@ interface WaitForAnimationsOptions {
  * Infinite animations are ignored; waiting on them would never finish. The quiet window catches
  * animations that hydration or an interaction creates after the first check.
  */
-export const waitForAnimations = async (
+export const waitForPageAnimations = async (
   page: Page,
-  { quietMs = 250, timeoutMs = 10_000 }: WaitForAnimationsOptions = {},
+  { quietMs = 250, timeoutMs = 10_000 }: WaitForPageAnimationsOptions = {},
 ) => {
   await page.evaluate(
     async ({ quiet, timeout }) => {

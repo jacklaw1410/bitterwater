@@ -1,4 +1,4 @@
-import { freezeSVGAt, waitForAnimationEnd } from '../utils';
+import { freezeSVGAt, waitForElementAnimations } from '../utils';
 import type { VisualCase } from './fixture';
 
 /** Every visual page state, captured once per project mode. */
@@ -46,7 +46,7 @@ export const cases: readonly VisualCase[] = [
     route: 'gallery/cover-flow',
     preset: 'animated',
     ready: async (page) => {
-      await waitForAnimationEnd(page.getByRole('list', { name: 'Cover flow of images' }));
+      await waitForElementAnimations(page.getByRole('list', { name: 'Cover flow of images' }));
     },
   },
   {
