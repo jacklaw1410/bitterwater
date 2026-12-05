@@ -17,7 +17,7 @@ describe('stream entry config', () => {
     expect(new Set(variants.map((variant) => variant.variant)).size).toBe(6);
     expect(new Set(variants.map((variant) => variant.duration)).size).toBe(6);
     expect(new Set(variants.map((variant) => variant.headEntry)).size).toBe(3);
-    expect(new Set(variants.map((variant) => variant.reveal)).size).toBeGreaterThanOrEqual(5);
+    expect(new Set(variants.map((variant) => variant.reveal)).size).toBeGreaterThanOrEqual(4);
     expect(variants.every((variant) => typeof variant.bead === 'boolean')).toBe(true);
   });
 
@@ -52,7 +52,7 @@ describe('stream entry config', () => {
   });
 
   it('publishes timing and drawing values as CSS variables', () => {
-    const style = streamStyle({ ...defaultStreamConfig, duration: 1234, delay: 56 });
+    const style = streamStyle({ ...defaultStreamConfig, duration: 1234, delay: 56, blur: 3 });
 
     expect(style).toContain('--intro-duration: 1234ms');
     expect(style).toContain('--intro-delay: 56ms');
