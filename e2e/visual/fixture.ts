@@ -69,7 +69,12 @@ export const test = base.extend<VisualRunner>({
         Promise.all(Array.from(document.images, (image) => image.decode().catch(() => undefined))),
       );
 
-      await visualCase.ready?.(page);
+      try {
+        await visualCase.ready?.(page);
+      } finally {
+        // Deterministic cases pause the clock; the layout settle below needs time to move again.
+        if (visualCase.preset === 'deterministic') await page.clock.resume();
+      }
       await settle[visualCase.preset ?? 'static'](page);
 
       // A web font can arrive just after readiness; wait for the height to stay put.
