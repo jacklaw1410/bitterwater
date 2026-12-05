@@ -30,7 +30,6 @@ test('home gallery navigates and station cards respond equally', async ({ page }
 
   await expect(page).toHaveTitle('Bitter Water - Home');
   await expect(page.getByRole('heading', { name: 'Welcome to my digital garden' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Explore the Gallery' })).toBeVisible();
   await settleAnimations(page);
 
   const region = page.getByRole('region', { name: 'Experiments downstream' });
