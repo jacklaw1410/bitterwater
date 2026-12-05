@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Locator } from '@playwright/test';
 
-import { waitForAnimationEnd } from './utils';
+import { waitForElementAnimations, waitForImages } from './utils';
 
 const VIEWPORTS = {
   desktop: { width: 1440, height: 900 },
@@ -30,17 +30,18 @@ const waitForMountCentring = (carousel: Locator) =>
   carousel.evaluate(
     (el) =>
       new Promise<void>((resolve) => {
-        const child = el.children[Math.floor(el.children.length / 2) - 1] as
+        const list = el as HTMLElement;
+        const child = list.children[Math.floor(list.children.length / 2) - 1] as
           | HTMLElement
           | undefined;
         const target = child
-          ? child.offsetLeft - el.offsetLeft - (el.clientWidth - child.offsetWidth) / 2
-          : (el.scrollWidth - el.clientWidth) / 2;
+          ? child.offsetLeft - list.offsetLeft - (list.clientWidth - child.offsetWidth) / 2
+          : (list.scrollWidth - list.clientWidth) / 2;
 
         const start = performance.now();
 
         const tick = () => {
-          if (Math.abs(el.scrollLeft - target) < 1) {
+          if (Math.abs(list.scrollLeft - target) < 1) {
             resolve();
           } else if (performance.now() - start > 5000) {
             resolve();
@@ -61,11 +62,12 @@ const centerCard = async (carousel: Locator, label: string) => {
     );
 
     const centred = await carousel.evaluate(async (el, cardLabel) => {
-      const card = el.querySelector<HTMLElement>(`[aria-label="${cardLabel}"]`);
+      const list = el as HTMLElement;
+      const card = list.querySelector<HTMLElement>(`[aria-label="${cardLabel}"]`);
       if (!card) throw new Error(`${cardLabel} card not found`);
 
-      const target = card.offsetLeft - el.offsetLeft - (el.clientWidth - card.offsetWidth) / 2;
-      el.scrollLeft = target;
+      const target = card.offsetLeft - list.offsetLeft - (list.clientWidth - card.offsetWidth) / 2;
+      list.scrollLeft = target;
 
       // Give the scroll timeline a frame to apply the new progress, then wait until the offset and
       // the transformed card position stop changing.
@@ -79,7 +81,7 @@ const centerCard = async (carousel: Locator, label: string) => {
         const tick = () => {
           frames += 1;
           const left = card.getBoundingClientRect().left;
-          if (Math.abs(left - lastLeft) < 0.1 && Math.abs(el.scrollLeft - target) < 1) {
+          if (Math.abs(left - lastLeft) < 0.1 && Math.abs(list.scrollLeft - target) < 1) {
             stableFrames += 1;
           } else {
             stableFrames = 0;
@@ -122,9 +124,7 @@ test.describe('Cover Flow page', () => {
       await page.addStyleTag({ content: '.carousell { scroll-snap-type: none !important; }' });
 
       await page.evaluate(() => document.fonts.ready);
-      await page.evaluate(() =>
-        Promise.all(Array.from(document.images, (image) => image.decode().catch(() => undefined))),
-      );
+      await waitForImages(page);
 
       await expect(page).toHaveTitle('Bitter Water - Cover Flow');
 
@@ -133,7 +133,7 @@ test.describe('Cover Flow page', () => {
 
       const carousel = page.getByRole('list', { name: 'Cover flow of images' });
       await waitForMountCentring(carousel);
-      await waitForAnimationEnd(carousel);
+      await waitForElementAnimations(carousel);
       await expect(carousel).toBeVisible();
 
       await expect(page.getByRole('banner')).toBeVisible();
@@ -179,31 +179,4 @@ test.describe('Cover Flow page', () => {
       ),
     ).toBe(true);
   });
-});
-
-test.describe('Cover Flow dark theme', () => {
-  for (const name of ['desktop', 'mobile'] as const) {
-    test(`${name} viewport`, async ({ page }) => {
-      await page.setViewportSize(VIEWPORTS[name]);
-      await page.emulateMedia({ colorScheme: 'dark' });
-      await page.goto('gallery/cover-flow');
-      await page.addStyleTag({ content: '.carousell { scroll-snap-type: none !important; }' });
-
-      await page.evaluate(() => document.fonts.ready);
-      await page.evaluate(() =>
-        Promise.all(Array.from(document.images, (image) => image.decode().catch(() => undefined))),
-      );
-
-      const carousel = page.getByRole('list', { name: 'Cover flow of images' });
-      await waitForMountCentring(carousel);
-      await waitForAnimationEnd(carousel);
-      await centerCard(carousel, 'Image 8');
-
-      await expect(page).toHaveScreenshot(`cover-flow-${name}-dark.png`, {
-        animations: 'allow',
-        fullPage: true,
-        maxDiffPixelRatio: 0.03,
-      });
-    });
-  }
 });

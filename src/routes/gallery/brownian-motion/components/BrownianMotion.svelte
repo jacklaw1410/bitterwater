@@ -61,7 +61,9 @@
 </script>
 
 <div role="img" aria-label="Brownian motion canvas">
-  <canvas bind:this={canvasElement} {width} {height} data-thumbnail-target></canvas>
+  <canvas bind:this={canvasElement} {width} {height} data-thumbnail-target>
+    Particle simulation showing Brownian motion.
+  </canvas>
 </div>
 
 <style>

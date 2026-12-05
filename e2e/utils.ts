@@ -10,16 +10,16 @@ export const waitForFonts = async (page: Page) =>
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   });
 
-export const waitForAnimationEnd = async (locator: Locator) => {
+/** Wait for every rendered image to finish decoding. */
+export const waitForImages = async (page: Page) =>
+  page.evaluate(() =>
+    Promise.all(Array.from(document.images, (image) => image.decode().catch(() => undefined))),
+  );
+
+export const waitForElementAnimations = async (locator: Locator) => {
   return locator.evaluate((element) =>
     Promise.all(element.getAnimations().map((animation) => animation.finished)),
   );
-};
-
-export const pauseSVGAnimations = async (locator: Locator) => {
-  return locator.evaluate((element) => {
-    (element as SVGSVGElement).pauseAnimations();
-  });
 };
 
 export const unpauseSVGAnimations = async (locator: Locator) => {
@@ -28,7 +28,15 @@ export const unpauseSVGAnimations = async (locator: Locator) => {
   });
 };
 
-interface WaitForAnimationsOptions {
+export const freezeSVGAt = async (locator: Locator, seconds: number) => {
+  return locator.evaluate((element, time) => {
+    const svg = element as SVGSVGElement;
+    svg.pauseAnimations();
+    svg.setCurrentTime(time);
+  }, seconds);
+};
+
+interface WaitForPageAnimationsOptions {
   /** How long the page must stay free of finite animations before returning. */
   quietMs?: number;
   /** Fails the test instead of waiting forever. */
@@ -41,9 +49,9 @@ interface WaitForAnimationsOptions {
  * Infinite animations are ignored; waiting on them would never finish. The quiet window catches
  * animations that hydration or an interaction creates after the first check.
  */
-export const waitForAnimations = async (
+export const waitForPageAnimations = async (
   page: Page,
-  { quietMs = 250, timeoutMs = 10_000 }: WaitForAnimationsOptions = {},
+  { quietMs = 250, timeoutMs = 10_000 }: WaitForPageAnimationsOptions = {},
 ) => {
   await page.evaluate(
     async ({ quiet, timeout }) => {
@@ -55,11 +63,9 @@ export const waitForAnimations = async (
 
         const running = document.getAnimations().filter((animation) => {
           const timing = animation.effect?.getComputedTiming();
+          const timeDriven = !animation.timeline || animation.timeline instanceof DocumentTimeline;
 
-          return (
-            timing?.iterations !== Infinity &&
-            (animation.playState === 'running' || animation.playState === 'pending')
-          );
+          return timeDriven && timing?.iterations !== Infinity && animation.playState === 'running';
         });
 
         if (running.length > 0) {

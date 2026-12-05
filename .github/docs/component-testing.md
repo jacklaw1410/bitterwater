@@ -39,7 +39,7 @@ Aim for **moderate to high coverage** — component states, prop variations, use
 
 ```svelte
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import { within, expect } from 'storybook/test';
   import MyComponent from './MyComponent.svelte';
 

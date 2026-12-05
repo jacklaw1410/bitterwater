@@ -35,7 +35,7 @@
       <Tape side="right" rotate={2.5} />
       <section class="example" aria-labelledby="checkerboard">
         <div>
-          <Typography id="checkerboard" variant="h3">Checkerboard</Typography>
+          <Typography id="checkerboard" variant="h2">Checkerboard</Typography>
           <Typography variant="small">
             <code>background: paint(checkerboard)</code> — draws a checkerboard pattern with size and colours controlled by properties.
           </Typography>
@@ -51,7 +51,7 @@
 
       <section class="example" aria-labelledby="punch-hole">
         <div>
-          <Typography id="punch-hole" variant="h3">Punch hole</Typography>
+          <Typography id="punch-hole" variant="h2">Punch hole</Typography>
           <Typography variant="small">
             <code>background: paint(punch-hole)</code> — uses geometry to draw an aspect-ratio-aware circle.
           </Typography>
@@ -66,7 +66,7 @@
 
       <section class="example" aria-labelledby="circle">
         <div>
-          <Typography id="circle" variant="h3">Circle</Typography>
+          <Typography id="circle" variant="h2">Circle</Typography>
           <Typography variant="small">
             <code>background: paint(circle)</code> — uses geometry to draw an aspect-ratio-aware circle.
           </Typography>

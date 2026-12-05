@@ -179,13 +179,13 @@
   <Stage badge={1} heading="Edge Detection Stage" description="Preprocessing and edge detection">
     <PhaseGroup>
       <Phase label="Preprocessed">
-        <canvas bind:this={canvas1}></canvas>
+        <canvas bind:this={canvas1}>Preprocessed image before edge detection.</canvas>
       </Phase>
       <Phase label="Edges">
-        <canvas bind:this={canvas2}></canvas>
+        <canvas bind:this={canvas2}>Detected edges in the preprocessed image.</canvas>
       </Phase>
       <Phase label="Closed">
-        <canvas bind:this={canvas3}></canvas>
+        <canvas bind:this={canvas3}>Detected edges closed into connected shapes.</canvas>
       </Phase>
     </PhaseGroup>
   </Stage>
@@ -195,10 +195,12 @@
   <Stage badge={2} heading="Mesh Analysis Stage" description="Line detection and homogenization">
     <PhaseGroup>
       <Phase label="Mesh Applied">
-        <canvas bind:this={canvas4}></canvas>
+        <canvas bind:this={canvas4}>Detected line mesh before homogenization.</canvas>
       </Phase>
       <Phase label="Homogeneous Mesh">
-        <canvas bind:this={canvas5} data-thumbnail-target></canvas>
+        <canvas bind:this={canvas5} data-thumbnail-target>
+          Homogenized line mesh used to build the final pixel grid.
+        </canvas>
       </Phase>
     </PhaseGroup>
   </Stage>
@@ -208,10 +210,10 @@
   <Stage badge={3} heading="Result Stage" description="Downsampling to form the final pixel art">
     <PhaseGroup>
       <Phase label="Downsampled">
-        <canvas bind:this={canvas6}></canvas>
+        <canvas bind:this={canvas6}>Downsampled pixel-art result.</canvas>
       </Phase>
       <Phase label="Upscaled" highlight>
-        <canvas bind:this={canvas7}></canvas>
+        <canvas bind:this={canvas7}>Upscaled pixel-art result.</canvas>
       </Phase>
     </PhaseGroup>
   </Stage>

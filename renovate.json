@@ -19,10 +19,6 @@
       "groupName": "svelte-core"
     },
     {
-      "matchPackageNames": ["/^@storybook/"],
-      "groupName": "storybook"
-    },
-    {
       "matchPackageNames": ["/^@sveltejs/"],
       "groupName": "sveltekit"
     },
@@ -48,6 +44,10 @@
       "matchPackageNames": ["typescript"],
       "groupName": "typescript",
       "allowedVersions": "<7"
+    },
+    {
+      "matchPackageNames": ["storybook", "/^@storybook/", "/^@chromatic-com/"],
+      "groupName": "storybook"
     }
   ]
 }

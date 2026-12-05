@@ -52,10 +52,7 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    background: var(--surface-default);
-    border-radius: var(--radius-sm);
     overflow: hidden;
-    border: var(--stroke-thin) solid var(--border-default);
     background-image: linear-gradient(45deg, var(--surface-overlay) 25%, transparent 25%),
       linear-gradient(-45deg, var(--surface-overlay) 25%, transparent 25%),
       linear-gradient(45deg, transparent 75%, var(--surface-overlay) 75%),
