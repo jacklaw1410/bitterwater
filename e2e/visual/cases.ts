@@ -1,5 +1,5 @@
 import { freezeSVGAt, waitForElementAnimations } from '../utils';
-import type { VisualCase } from './fixture';
+import type { VisualCase } from './runner';
 
 /** Every visual page state, captured once per project mode. */
 export const cases: readonly VisualCase[] = [
