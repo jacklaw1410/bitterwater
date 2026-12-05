@@ -30,17 +30,18 @@ const waitForMountCentring = (carousel: Locator) =>
   carousel.evaluate(
     (el) =>
       new Promise<void>((resolve) => {
-        const child = el.children[Math.floor(el.children.length / 2) - 1] as
+        const list = el as HTMLElement;
+        const child = list.children[Math.floor(list.children.length / 2) - 1] as
           | HTMLElement
           | undefined;
         const target = child
-          ? child.offsetLeft - el.offsetLeft - (el.clientWidth - child.offsetWidth) / 2
-          : (el.scrollWidth - el.clientWidth) / 2;
+          ? child.offsetLeft - list.offsetLeft - (list.clientWidth - child.offsetWidth) / 2
+          : (list.scrollWidth - list.clientWidth) / 2;
 
         const start = performance.now();
 
         const tick = () => {
-          if (Math.abs(el.scrollLeft - target) < 1) {
+          if (Math.abs(list.scrollLeft - target) < 1) {
             resolve();
           } else if (performance.now() - start > 5000) {
             resolve();
@@ -61,11 +62,12 @@ const centerCard = async (carousel: Locator, label: string) => {
     );
 
     const centred = await carousel.evaluate(async (el, cardLabel) => {
-      const card = el.querySelector<HTMLElement>(`[aria-label="${cardLabel}"]`);
+      const list = el as HTMLElement;
+      const card = list.querySelector<HTMLElement>(`[aria-label="${cardLabel}"]`);
       if (!card) throw new Error(`${cardLabel} card not found`);
 
-      const target = card.offsetLeft - el.offsetLeft - (el.clientWidth - card.offsetWidth) / 2;
-      el.scrollLeft = target;
+      const target = card.offsetLeft - list.offsetLeft - (list.clientWidth - card.offsetWidth) / 2;
+      list.scrollLeft = target;
 
       // Give the scroll timeline a frame to apply the new progress, then wait until the offset and
       // the transformed card position stop changing.
@@ -79,7 +81,7 @@ const centerCard = async (carousel: Locator, label: string) => {
         const tick = () => {
           frames += 1;
           const left = card.getBoundingClientRect().left;
-          if (Math.abs(left - lastLeft) < 0.1 && Math.abs(el.scrollLeft - target) < 1) {
+          if (Math.abs(left - lastLeft) < 0.1 && Math.abs(list.scrollLeft - target) < 1) {
             stableFrames += 1;
           } else {
             stableFrames = 0;
