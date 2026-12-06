@@ -8,6 +8,8 @@ import { mdsvex } from 'mdsvex';
 import devtoolsJson from 'vite-plugin-devtools-json';
 import { defineConfig } from 'vitest/config';
 
+import { resolveBasePath } from './src/lib/base-path.ts';
+
 const dirname = import.meta.dirname;
 
 export default defineConfig({
@@ -18,7 +20,7 @@ export default defineConfig({
       extensions: ['.svelte', '.svx'],
       adapter: adapter(),
       paths: {
-        base: process.env.NODE_ENV === 'production' ? '/bitterwater' : '',
+        base: resolveBasePath(process.env.BASE_PATH, process.env.NODE_ENV === 'production'),
       },
     }),
     devtoolsJson(),
