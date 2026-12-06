@@ -9,8 +9,10 @@ test('Pi Estimation page', async ({ page }) => {
 
   await expect(page.getByRole('heading', { name: 'π Estimation' })).toBeVisible();
 
-  await expect(page.getByText('Darts Inside Circle: 0 / 0 = 0.0000%')).toBeVisible();
-  await expect(page.getByText('Estimated π: 0.000000')).toBeVisible();
+  await expect(page.getByTestId('darts-fraction')).toHaveText('0 / 0');
+  await expect(page.getByTestId('darts-share')).toHaveText('—');
+  await expect(page.getByTestId('pi-estimate')).toHaveText('—');
+  await expect(page.getByText('No darts thrown yet.')).toBeVisible();
 
   await page.getByRole('button', { name: 'Play' }).click();
 
@@ -22,25 +24,20 @@ test('Pi Estimation page', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Pause' }).click();
 
-  const dartsInsideCircle = await page.getByText(/Darts Inside Circle:/).textContent();
-  if (dartsInsideCircle) {
-    const totalDarts = dartsInsideCircle.split(' / ')[1].split(' = ')[0];
-    const totalDartsNumber = parseInt(totalDarts);
-    expect(totalDartsNumber).not.toBeNaN();
-    expect(totalDartsNumber).toBeGreaterThan(0);
-  } else {
-    throw new Error('Darts Inside Circle text not found');
-  }
+  const totalDartsText = await page.getByTestId('darts-total').textContent();
+  expect(totalDartsText).not.toBeNull();
+  const totalDarts = parseInt(totalDartsText ?? '', 10);
+  expect(totalDarts).not.toBeNaN();
+  expect(totalDarts).toBeGreaterThan(0);
 
-  const piEstimation = await page.getByText(/Estimated π:/).textContent();
-  if (piEstimation) {
-    expect(parseFloat(piEstimation.split(': ')[1])).toBeGreaterThan(0);
-  } else {
-    throw new Error('Pi Estimation text not found');
-  }
+  const piEstimationText = await page.getByTestId('pi-estimate').textContent();
+  expect(piEstimationText).not.toBeNull();
+  const piEstimation = parseFloat(piEstimationText ?? '');
+  expect(piEstimation).toBeGreaterThan(0);
 
   await page.getByRole('button', { name: 'Reset' }).click();
 
-  await expect(page.getByText('Darts Inside Circle: 0 / 0 = 0.0000%')).toBeVisible();
-  await expect(page.getByText('Estimated π: 0.000000')).toBeVisible();
+  await expect(page.getByTestId('darts-fraction')).toHaveText('0 / 0');
+  await expect(page.getByTestId('darts-share')).toHaveText('—');
+  await expect(page.getByTestId('pi-estimate')).toHaveText('—');
 });
