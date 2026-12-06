@@ -59,12 +59,6 @@
     justify-self: center;
   }
 
-  @media (min-width: 600px) and (max-width: 879px) {
-    .experiment-sheet > :global(.controls) {
-      justify-self: center;
-    }
-  }
-
   @media (min-width: 880px) {
     .experiment-sheet {
       gap: var(--space-6);
