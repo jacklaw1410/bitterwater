@@ -179,7 +179,16 @@
     }
   }
   .carousell {
-    transform-style: preserve-3d;
+    /*
+     * WebKit renders intersecting 3D planes literally, slicing neighbouring
+     * cards through each other. Keep the scroll container flat so the slides
+     * stack by z-index, while each slide tracks the shared vanishing point.
+     */
+    /* Carousel centre in slide coordinates: asymmetric padding plus line box. */
+    --perspective-y: calc(50% + var(--space-10) / 2 + 0.25rem);
+    transform-style: flat;
+    perspective: 40em;
+    container-type: inline-size;
     list-style: none;
     white-space: nowrap;
     overflow-x: auto;
@@ -188,7 +197,6 @@
     scrollbar-width: none;
     padding-block: var(--space-16) calc(var(--space-16) + var(--space-10));
     padding-inline: 0;
-    perspective: 40em;
 
     /*
      * We use a fade-in animation to gracefully introduce the carousel.
@@ -222,9 +230,16 @@
     aspect-ratio: 1;
     scroll-snap-align: center;
     position: relative;
-    transform-style: preserve-3d;
 
-    animation-name: adjust-z-index;
+    /*
+     * Keep each slide flat so whole cards stack by z-index. The perspective
+     * origin tracks the carousel centre, giving each card the same vanishing
+     * point it had in the shared 3D context.
+     */
+    transform-style: flat;
+    perspective: 40em;
+
+    animation-name: adjust-z-index, adjust-perspective;
     animation-duration: auto;
     animation-timing-function: linear;
     animation-fill-mode: both;
@@ -246,8 +261,18 @@
     animation-fill-mode: both;
     animation-timeline: view(inline);
 
-    transform-style: preserve-3d;
     will-change: transform;
+  }
+  @keyframes adjust-perspective {
+    0% {
+      perspective-origin: calc(0% - 50cqw) var(--perspective-y);
+    }
+    50% {
+      perspective-origin: 50% var(--perspective-y);
+    }
+    100% {
+      perspective-origin: calc(100% + 50cqw) var(--perspective-y);
+    }
   }
   .card > img {
     width: 100%;
