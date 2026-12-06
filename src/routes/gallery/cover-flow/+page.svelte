@@ -55,7 +55,9 @@
     >
       <li class="placeholder"></li>
       {#each srcs as [src, alt] (src)}
-        <li class="card" aria-label={alt}><img src={src} alt={alt} draggable="false" /></li>
+        <li class="slide" aria-label={alt}>
+          <div class="card"><img {src} {alt} draggable="false" /></div>
+        </li>
       {/each}
       <li class="placeholder"></li>
     </ul>
@@ -125,6 +127,7 @@
 
   :root {
     --cover-size: 250px;
+    --cover-frame: calc(var(--cover-size) + 2 * var(--space-2) + 2 * var(--stroke));
   }
 
   @media (max-width: 640px) {
@@ -180,9 +183,11 @@
     list-style: none;
     white-space: nowrap;
     overflow-x: auto;
+    overflow-y: hidden;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
-    padding: var(--space-6) 0;
+    padding-block: var(--space-16) calc(var(--space-16) + var(--space-10));
+    padding-inline: 0;
     perspective: 40em;
 
     /*
@@ -204,40 +209,45 @@
   }
   .placeholder {
     display: inline-block;
-    width: 331.52px;
+    width: calc((100% - var(--cover-frame)) / 2);
   }
-
-  @media (max-width: 640px) {
-    .placeholder {
-      width: 199px;
-    }
-  }
-
-  @media (max-width: 480px) {
-    .placeholder {
-      width: 159px;
-    }
-  }
-  .card {
+  /*
+   * The snap target is separate from the animated visual: transformed
+   * boxes shift their scroll-snap area, which otherwise pulls the end
+   * snap targets past the scrollable range.
+   */
+  .slide {
     display: inline-block;
-    width: var(--cover-size);
+    width: var(--cover-frame);
     aspect-ratio: 1;
     scroll-snap-align: center;
+    position: relative;
+    transform-style: preserve-3d;
+
+    animation-name: adjust-z-index;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: view(inline);
+  }
+  .card {
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
     padding: var(--space-2);
     background: var(--surface-default);
     border: var(--stroke) solid var(--border-default);
     border-radius: var(--radius-sm);
     box-shadow: var(--shadow-sm);
 
-    animation-name: rotate-cover, adjust-z-index;
+    animation-name: rotate-cover;
     animation-duration: auto;
     animation-timing-function: linear;
     animation-fill-mode: both;
     animation-timeline: view(inline);
 
     transform-style: preserve-3d;
-    will-change: transform, z-index;
-    position: relative;
+    will-change: transform;
   }
   .card > img {
     width: 100%;
@@ -245,7 +255,8 @@
     object-fit: cover;
     border-radius: calc(var(--radius-sm) - 2px);
 
-    -webkit-box-reflect: below 0.5em linear-gradient(transparent, rgba(0, 0, 0, 0.25));
+    /* Fade the reflection out before the carousel's vertical overflow clip. */
+    -webkit-box-reflect: below 0.5em linear-gradient(transparent 86%, rgba(0, 0, 0, 0.25));
 
     user-select: none;
   }

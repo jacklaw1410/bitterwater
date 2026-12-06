@@ -164,6 +164,44 @@ test.describe('Cover Flow page', () => {
         maxDiffPixelRatio: 0.03,
       });
     });
+
+    test(`${name} viewport snaps the edge covers flush`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await page.goto('gallery/cover-flow');
+
+      const carousel = page.getByRole('list', { name: 'Cover flow of images' });
+      await waitForMountCentring(carousel);
+      await waitForElementAnimations(carousel);
+
+      for (const edge of ['start', 'end'] as const) {
+        await carousel.evaluate((el, edge) => {
+          el.scrollLeft = edge === 'start' ? 0 : el.scrollWidth;
+        }, edge);
+
+        await expect
+          .poll(
+            () =>
+              carousel.evaluate((el, edge) => {
+                const slides = el.querySelectorAll<HTMLElement>('.slide');
+                const slide = edge === 'start' ? slides[0] : slides[slides.length - 1];
+                const slideRect = slide.getBoundingClientRect();
+                const carouselRect = el.getBoundingClientRect();
+                const offset = Math.abs(
+                  slideRect.left + slideRect.width / 2 - (carouselRect.left + el.clientWidth / 2),
+                );
+                const card = slide.querySelector<HTMLElement>('.card');
+
+                return (
+                  card !== null &&
+                  offset < 2 &&
+                  getComputedStyle(card).transform.startsWith('matrix(1.4,')
+                );
+              }, edge),
+            { timeout: 5000 },
+          )
+          .toBe(true);
+      }
+    });
   }
 
   test('does not scroll horizontally at 320px', async ({ page }) => {
