@@ -16,8 +16,8 @@
 <div class="experiment-page" role="region" aria-label="Brownian Motion">
   <h1>Brownian Motion Visualizer</h1>
   <p class="lede">
-    Tiny random pushes set every particle drifting. Pause the motion, then tune the speed, size,
-    and trails to see how a simple rule turns into a spreading cloud.
+    Tiny random pushes set every particle drifting. Pause the motion, then tune the speed or
+    particle count to see how a simple rule turns into a spreading cloud.
   </p>
 
   <div class="experiment-sheet" role="group" aria-label="Experiment">
@@ -26,9 +26,6 @@
     <Controls
       bind:particleCount={state.particleCount}
       bind:speed={state.speed}
-      bind:particleSize={state.particleSize}
-      bind:particleColor={state.particleColor}
-      bind:showTrails={state.showTrails}
       bind:playing={state.playing}
       bind:width={state.width}
       bind:height={state.height}
