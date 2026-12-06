@@ -2,10 +2,12 @@ import type { CV, Mat } from '@techstark/opencv-js';
 import { describe, expect, it } from 'vitest';
 
 import {
+  downsample,
   getOpenCv,
   phase1_preprocess,
   phase2_detectEdges,
   phase3_detectMesh,
+  phase5_finalize,
   pixelate,
 } from './utils';
 
@@ -130,6 +132,46 @@ describe('pixelation mesh sanity (dependency-upgrade canary)', () => {
       result.phase3HomogeneousMeshOverlaid.delete();
       result.phase4Downsampled.delete();
       result.phase5Result.delete();
+    }
+  }, 30_000);
+
+  it('keeps transparent cells through downsample and nearest upscale', async () => {
+    const { cv } = await getOpenCv();
+    const src = new cv.Mat(8, 8, cv.CV_8UC4, new cv.Scalar(0, 0, 0, 0));
+
+    const setOpaque = (x: number, y: number) => {
+      const pixel = src.ucharPtr(y, x);
+      pixel[0] = 30;
+      pixel[1] = 20;
+      pixel[2] = 10;
+      pixel[3] = 255;
+    };
+
+    // Top-right cell: fully opaque.
+    for (let y = 0; y < 4; y++) for (let x = 4; x < 8; x++) setOpaque(x, y);
+    // Bottom-left cell: 2/16 opaque, below the 50% coverage threshold.
+    setOpaque(0, 4);
+    setOpaque(1, 4);
+    // Bottom-right cell: 8/16 opaque, exactly at the threshold.
+    for (let y = 4; y < 6; y++) for (let x = 4; x < 8; x++) setOpaque(x, y);
+
+    const downsampled = downsample(src, [0, 4, 8], [0, 4, 8], cv);
+    const upscaled = phase5_finalize(downsampled, src.rows, cv);
+
+    try {
+      expect(downsampled.channels()).toBe(4);
+      expect(Array.from(downsampled.data).filter((_, i) => i % 4 === 3)).toEqual([0, 255, 0, 255]);
+
+      expect(upscaled.channels()).toBe(4);
+      for (let y = 0; y < upscaled.rows; y++) {
+        for (let x = 0; x < upscaled.cols; x++) {
+          expect(upscaled.ucharPtr(y, x)[3]).toBe(x < 4 ? 0 : 255);
+        }
+      }
+    } finally {
+      src.delete();
+      downsampled.delete();
+      upscaled.delete();
     }
   }, 30_000);
 
