@@ -38,6 +38,7 @@
   .experiment-sheet {
     display: grid;
     gap: var(--space-5);
+    padding-top: calc(var(--space-5) + var(--space-4));
   }
 
   .stage {
