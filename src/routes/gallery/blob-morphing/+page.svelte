@@ -102,15 +102,17 @@
     </svg>
   </div>
 
-  <p>The animation cycles through the following blobs:</p>
+  <div class="sheet-notes">
+    <p>The animation cycles through the following blobs:</p>
 
-  <ol role="list" aria-label="Blobs used in animation">
-    {#each PATHS as d, ix (ix)}
-      <li role="listitem" aria-label={`Blob thumbnail ${ix + 1}`}>
-        {@render thumbnail(d, ix)}
-      </li>
-    {/each}
-  </ol>
+    <ol role="list" aria-label="Blobs used in animation">
+      {#each PATHS as d, ix (ix)}
+        <li role="listitem" aria-label={`Blob thumbnail ${ix + 1}`}>
+          {@render thumbnail(d, ix)}
+        </li>
+      {/each}
+    </ol>
+  </div>
 </div>
 
 <style>
@@ -118,6 +120,12 @@
     display: grid;
     gap: var(--space-4);
     justify-items: start;
+  }
+
+  .sheet-notes {
+    display: grid;
+    gap: var(--space-4);
+    width: 100%;
   }
 
   .blob-specimen {
@@ -129,7 +137,6 @@
   @media (min-width: 900px) {
     .experiment-sheet {
       grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-      grid-template-rows: auto auto;
       gap: var(--space-4) var(--space-10);
       align-content: center;
       align-items: center;
@@ -151,19 +158,15 @@
       margin-inline: auto;
     }
 
-    .experiment-sheet > p {
+    .sheet-notes {
       grid-column: 2;
-      grid-row: 1;
-      align-self: end;
-      margin: 0;
+      grid-row: 1 / span 2;
+      align-self: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 0;
     }
-
-    ol {
-      grid-column: 2;
-      grid-row: 2;
-      align-content: start;
-    }
-
   }
 
   #blob-svg {
