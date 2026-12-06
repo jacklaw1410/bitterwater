@@ -42,10 +42,7 @@
     "**/vite.config.ts.timestamp-*",
     "**/test-results",
     "**/*storybook.log",
-    "**/storybook-static",
-    ".serena/cache/",
-    ".serena/logs/",
-    ".serena/project.local.yml"
+    "**/storybook-static"
   ],
   "rules": {
     "constructor-super": "error",
