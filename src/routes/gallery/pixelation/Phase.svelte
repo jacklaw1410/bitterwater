@@ -53,6 +53,10 @@
     justify-content: center;
     align-items: center;
     overflow: hidden;
+    box-sizing: border-box;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-sm);
+    background-color: var(--surface-default);
     background-image: linear-gradient(45deg, var(--surface-overlay) 25%, transparent 25%),
       linear-gradient(-45deg, var(--surface-overlay) 25%, transparent 25%),
       linear-gradient(45deg, transparent 75%, var(--surface-overlay) 75%),
@@ -67,6 +71,7 @@
     width: auto;
     height: auto;
     max-width: 100%;
+    max-height: 24rem;
     object-fit: contain;
     display: block;
   }

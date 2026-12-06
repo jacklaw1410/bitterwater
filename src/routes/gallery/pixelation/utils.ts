@@ -87,7 +87,8 @@ export const resizeImage = async (
       ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
 
       canvas
-        .convertToBlob({ type: 'image/jpeg', quality: 0.92 })
+        // PNG rather than JPEG so resized transparent inputs keep their alpha channel.
+        .convertToBlob({ type: 'image/png' })
         .then((resizedBlob) => {
           resolve({
             blob: resizedBlob,
@@ -436,13 +437,13 @@ export const downsample = (src: Mat, linesX: number[], linesY: number[], cv: CV)
     }
   }
 
-  cv.cvtColor(result, result, cv.COLOR_RGBA2RGB);
   srcRgba.delete();
   return result;
 };
 
 function getModeColor(cell: Mat, _cv: CV): [number, number, number, number] {
   const colorCounts = new Map<string, number>();
+  let opaquePixels = 0;
 
   for (let row = 0; row < cell.rows; row++) {
     for (let col = 0; col < cell.cols; col++) {
@@ -456,6 +457,7 @@ function getModeColor(cell: Mat, _cv: CV): [number, number, number, number] {
       // console.log(`Pixel at (${col}, ${row}): RGBA=(${r}, ${g}, ${b}, ${a})`);
       if (a < 128) continue;
 
+      opaquePixels++;
       const key = `${r},${g},${b}`;
       colorCounts.set(key, (colorCounts.get(key) || 0) + 1);
     }
@@ -471,6 +473,9 @@ function getModeColor(cell: Mat, _cv: CV): [number, number, number, number] {
       modeKey = key;
     }
   }
+
+  const opaqueCoverage = opaquePixels / (cell.rows * cell.cols);
+  if (opaqueCoverage < 0.5) return [0, 0, 0, 0];
 
   const [r, g, b] = modeKey.split(',').map(Number);
   return [r, g, b, 255];
