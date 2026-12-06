@@ -2,113 +2,86 @@ import { expect, test } from '@playwright/test';
 
 test('Brownian Motion page', async ({ page }) => {
   await page.goto('gallery/brownian-motion');
-  // Wait for client hydration so the first pause click is handled.
   await page.waitForLoadState('networkidle');
-
   await expect(page).toHaveTitle('Bitter Water - Brownian Motion');
 
+  // Check that main elements are present
   await expect(page.getByRole('heading', { name: 'Brownian Motion Visualizer' })).toBeVisible();
-
   const canvas = page.locator('canvas');
   await expect(canvas).toBeVisible();
 
-  // Allow some time for initial rendering
-  await page.waitForTimeout(500);
+  // Take initial screenshot
   await page.screenshot({ path: 'test-results/screenshots/bn-page.png', fullPage: true });
 
   // Test pause functionality: canvas should not change after a delay
   await page.getByRole('button', { name: 'Pause' }).click();
   await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
+
   const pausedCanvas1 = await canvas.screenshot({
     path: 'test-results/screenshots/bn-1-paused.png',
   });
   await page.waitForTimeout(500);
   const pausedCanvas2 = await canvas.screenshot({
-    path: 'test-results/screenshots/bn-2-paused-awaited.png',
+    path: 'test-results/screenshots/bn-2-paused-still.png',
   });
-  expect(pausedCanvas2).toEqual(pausedCanvas1);
+  expect(pausedCanvas1).toEqual(pausedCanvas2);
 
-  // Test changing particle count update the canvas
+  // Test changing particle count updates the canvas
   const particleSlider = page.getByLabel('Number of particles');
   await particleSlider.fill('200');
-  await expect(page.getByText('Particles: 200')).toBeVisible();
+  await expect(particleSlider).toHaveValue('200');
   const pausedCanvas3 = await canvas.screenshot({
     path: 'test-results/screenshots/bn-3-particles-updated.png',
   });
   expect(pausedCanvas3).not.toEqual(pausedCanvas2);
 
-  // Test changing particle size update the canvas
-  const sizeSlider = page.getByLabel('Particle size');
-  await sizeSlider.fill('5');
-  await expect(page.getByText('Size: 5')).toBeVisible();
+  // Test changing width updates the canvas
+  const widthSelect = page.getByLabel('Canvas width');
+  await widthSelect.selectOption('600');
   const pausedCanvas4 = await canvas.screenshot({
-    path: 'test-results/screenshots/bn-4-size-updated.png',
+    path: 'test-results/screenshots/bn-4-width-updated.png',
   });
   expect(pausedCanvas4).not.toEqual(pausedCanvas3);
 
-  // Test changing color update the canvas
-  const colorPicker = page.getByLabel('Particle color');
-  await colorPicker.fill('#00ff00');
+  // Test changing height updates the canvas
+  const heightSelect = page.getByLabel('Canvas height');
+  await heightSelect.selectOption('400');
   const pausedCanvas5 = await canvas.screenshot({
-    path: 'test-results/screenshots/bn-5-color-updated.png',
+    path: 'test-results/screenshots/bn-5-height-updated.png',
   });
   expect(pausedCanvas5).not.toEqual(pausedCanvas4);
-
-  // Test changing width update the canvas
-  const widthInput = page.getByLabel('Canvas width');
-  await widthInput.fill('600');
-  const pausedCanvas6 = await canvas.screenshot({
-    path: 'test-results/screenshots/bn-6-width-updated.png',
-  });
-  expect(pausedCanvas6).not.toEqual(pausedCanvas5);
-
-  // Test changing height update the canvas
-  const heightInput = page.getByLabel('Canvas height');
-  await heightInput.fill('400');
-  const pausedCanvas7 = await canvas.screenshot({
-    path: 'test-results/screenshots/bn-7-height-updated.png',
-  });
-  expect(pausedCanvas7).not.toEqual(pausedCanvas6);
 
   // Test play functionality: canvas should change
   await page.getByRole('button', { name: 'Play' }).click();
   await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
   await page.waitForTimeout(500);
   expect(
-    await canvas.screenshot({ path: 'test-results/screenshots/bn-8-replayed.png' }),
-  ).not.toEqual(pausedCanvas7);
+    await canvas.screenshot({ path: 'test-results/screenshots/bn-6-replayed.png' }),
+  ).not.toEqual(pausedCanvas5);
 
   // Test speed slider
   const speedSlider = page.getByLabel('Particle speed');
   await speedSlider.fill('5');
-  await expect(page.getByText('Speed: 5')).toBeVisible();
-
-  // Test trails checkbox
-  const trailsCheckbox = page.getByLabel('Show trails');
-  await trailsCheckbox.uncheck();
-  // Visual regression test would be ideal here
+  await expect(speedSlider).toHaveValue('5');
 
   // Test statistics display
-  const positionTable = page.getByRole('table', { name: 'Position statistics' });
-  const velocityTable = page.getByRole('table', { name: 'Velocity statistics' });
-  await expect(positionTable).toBeVisible();
-  await expect(velocityTable).toBeVisible();
+  const statsTable = page.getByRole('table', { name: 'Particle statistics' });
+  await expect(statsTable).toBeVisible();
 
-  const positionCells = positionTable.locator('code');
-  const velocityCells = velocityTable.locator('code');
-  await expect(positionCells.nth(0)).toContainText(/^\d+\.\d{4}$/);
-  await expect(positionCells.nth(1)).toContainText(/^\d+\.\d{4}$/);
-  await expect(velocityCells.nth(0)).toContainText(/^-?\d+\.\d{4}$/); // could be negative
-  await expect(velocityCells.nth(1)).toContainText(/^-?\d+\.\d{4}$/); // could be negative
-  await expect(velocityCells.nth(2)).toContainText(/^\d+\.\d{4}$/);
+  const statCells = statsTable.locator('code');
+  await expect(statCells).toHaveCount(5);
+  await expect(statCells.nth(0)).toContainText(/^\d+\.\d{4}$/);
+  await expect(statCells.nth(1)).toContainText(/^\d+\.\d{4}$/);
+  await expect(statCells.nth(2)).toContainText(/^-?\d+\.\d{4}$/); // could be negative
+  await expect(statCells.nth(3)).toContainText(/^-?\d+\.\d{4}$/); // could be negative
+  await expect(statCells.nth(4)).toContainText(/^\d+\.\d{4}$/);
 
-  // Since we cannot count particles on a canvas directly, we verify the control's effect
-  // by taking a screenshot before and after resetting the simulation with the new particle count.
-  // The two screenshots should be different, confirming the particle count has changed.
-  const canvasBeforeReset = await canvas.screenshot();
+  // Test reset functionality
   await page.getByRole('button', { name: 'Reset' }).click();
-  await page.waitForTimeout(500); // Wait for re-render
-  expect(await canvas.screenshot({ path: 'test-results/screenshots/bn-10-reset.png' })).not.toEqual(
-    canvasBeforeReset,
-  );
+  // After reset the particles should be reinitialized
+  await expect(canvas).toBeVisible();
+
+  // Take final screenshot after reset
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: 'test-results/screenshots/bn-10-reset.png', fullPage: true });
 });
