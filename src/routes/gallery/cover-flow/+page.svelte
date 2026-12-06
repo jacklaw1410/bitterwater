@@ -134,6 +134,10 @@
     :root {
       --cover-size: 150px;
     }
+
+    .cover-flow-page {
+      justify-content: flex-start;
+    }
   }
 
   @media (max-width: 480px) {
