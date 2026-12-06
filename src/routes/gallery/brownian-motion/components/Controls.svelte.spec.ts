@@ -10,9 +10,6 @@ describe('Controls.svelte', () => {
     render(Controls, {
       particleCount: 100,
       speed: 2,
-      particleSize: 2,
-      particleColor: '#000000',
-      showTrails: true,
       playing: true,
       width: 800,
       height: 600,
@@ -22,9 +19,8 @@ describe('Controls.svelte', () => {
     expect(screen.getByRole('button', { name: 'Reset' })).toBeInTheDocument();
     expect(screen.getByLabelText(/Number of particles/)).toHaveValue('100');
     expect(screen.getByLabelText(/Particle speed/)).toHaveValue('2');
-    expect(screen.getByLabelText(/Particle size/)).toHaveValue('2');
-    expect(screen.getByLabelText(/Particle color/)).toHaveValue('#000000');
-    expect(screen.getByLabelText(/Show trails/)).toBeChecked();
+    expect(screen.getByLabelText(/Canvas width/)).toHaveValue('800');
+    expect(screen.getByLabelText(/Canvas height/)).toHaveValue('600');
   });
 
   it('fires the reset event when the reset button is clicked', async () => {
@@ -32,9 +28,6 @@ describe('Controls.svelte', () => {
     render(Controls, {
       particleCount: 100,
       speed: 2,
-      particleSize: 2,
-      particleColor: '#000000',
-      showTrails: true,
       playing: true,
       width: 800,
       height: 600,

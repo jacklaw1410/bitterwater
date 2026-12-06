@@ -14,34 +14,20 @@ describe('Statistics.svelte', () => {
     ];
     render(Statistics, { particles });
 
-    const positionTable = screen.getByRole('table', {
-      name: 'Position statistics',
+    const statsTable = screen.getByRole('table', {
+      name: 'Particle statistics',
     });
-    expect(positionTable).toBeInTheDocument();
-    expect(positionTable).toBeVisible();
-    const positionCells = within(positionTable).getAllByRole('cell');
-    expect(positionCells).toHaveLength(4);
-    const [xHeader, xValue, yHeader, yValue] = positionCells.map((cell) => cell.textContent);
-    expect(xHeader).toEqual('x');
-    expect(xValue).toEqual('20.0000');
-    expect(yHeader).toEqual('y');
-    expect(yValue).toEqual('20.0000');
+    expect(statsTable).toBeInTheDocument();
+    expect(statsTable).toBeVisible();
 
-    const velocityTable = screen.getByRole('table', {
-      name: 'Velocity statistics',
-    });
-    expect(velocityTable).toBeInTheDocument();
-    expect(velocityTable).toBeVisible();
-    const velocityCells = within(velocityTable).getAllByRole('cell');
-    expect(velocityCells).toHaveLength(6);
-    const [vxHeader, vxValue, vyHeader, vyValue, vHeader, vValue] = velocityCells.map(
-      (cell) => cell.textContent,
-    );
-    expect(vxHeader).toEqual('vx');
-    expect(vxValue).toEqual('2.0000');
-    expect(vyHeader).toEqual('vy');
-    expect(vyValue).toEqual('2.0000');
-    expect(vHeader).toEqual('v');
-    expect(vValue).toEqual('2.8284');
+    const headers = within(statsTable)
+      .getAllByRole('columnheader')
+      .map((cell) => cell.textContent);
+    expect(headers).toEqual(['Position', 'Velocity', 'x̄', 'ȳ', 'v̄x', 'v̄y', 'v̄']);
+
+    const cells = within(statsTable).getAllByRole('cell');
+    expect(cells).toHaveLength(5);
+    const values = cells.map((cell) => cell.textContent);
+    expect(values).toEqual(['20.0000', '20.0000', '2.0000', '2.0000', '2.8284']);
   });
 });

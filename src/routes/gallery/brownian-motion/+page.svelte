@@ -16,33 +16,36 @@
 <div class="experiment-page" role="region" aria-label="Brownian Motion">
   <h1>Brownian Motion Visualizer</h1>
   <p class="lede">
-    Tiny random pushes set every particle drifting. Pause the motion, then tune the speed, size,
-    and trails to see how a simple rule turns into a spreading cloud.
+    Tiny random pushes set every particle drifting. Pause the motion, then tune the speed or
+    particle count to see how a simple rule turns into a spreading cloud.
   </p>
 
   <div class="experiment-sheet" role="group" aria-label="Experiment">
     <Tape side="left" />
     <Tape side="right" rotate={2.5} />
-    <Controls
-      bind:particleCount={state.particleCount}
-      bind:speed={state.speed}
-      bind:particleSize={state.particleSize}
-      bind:particleColor={state.particleColor}
-      bind:showTrails={state.showTrails}
-      bind:playing={state.playing}
-      bind:width={state.width}
-      bind:height={state.height}
-      onreset={reset}
-    />
-    <Statistics particles={state.particles} />
-    <BrownianMotion
-      particles={state.particles}
-      width={state.width}
-      height={state.height}
-      showTrails={state.showTrails}
-      particleSize={state.particleSize}
-      particleColor={state.particleColor}
-    />
+    <div class="controls-slot">
+      <Controls
+        bind:particleCount={state.particleCount}
+        bind:speed={state.speed}
+        bind:playing={state.playing}
+        bind:width={state.width}
+        bind:height={state.height}
+        onreset={reset}
+      />
+    </div>
+    <div class="canvas-slot">
+      <BrownianMotion
+        particles={state.particles}
+        width={state.width}
+        height={state.height}
+        showTrails={state.showTrails}
+        particleSize={state.particleSize}
+        particleColor={state.particleColor}
+      />
+    </div>
+    <div class="stats-slot">
+      <Statistics particles={state.particles} />
+    </div>
   </div>
 </div>
 
@@ -61,5 +64,11 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
+  }
+
+  @media (max-width: 600px) {
+    .canvas-slot {
+      order: -1;
+    }
   }
 </style>

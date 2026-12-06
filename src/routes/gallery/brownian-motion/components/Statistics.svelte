@@ -15,28 +15,26 @@
 
 {#if particles.length > 0}
   <div class="container" role="group" aria-label="Statistics">
-    <table aria-label="Position statistics">
-      <tbody>
-        <tr>
-          <td><span class="bar">x</span></td>
-          <td class="value"><code>{xbar.toFixed(4)}</code></td>
-
-          <td><span class="bar">y</span></td>
-          <td class="value"><code>{ybar.toFixed(4)}</code></td>
+    <table aria-label="Particle statistics">
+      <thead>
+        <tr class="groups">
+          <th colspan="2" scope="colgroup">Position</th>
+          <th colspan="3" scope="colgroup">Velocity</th>
         </tr>
-      </tbody>
-    </table>
-
-    <table aria-label="Velocity statistics">
+        <tr>
+          <th scope="col">x̄</th>
+          <th scope="col">ȳ</th>
+          <th scope="col">v̄<sub>x</sub></th>
+          <th scope="col">v̄<sub>y</sub></th>
+          <th scope="col">v̄</th>
+        </tr>
+      </thead>
       <tbody>
         <tr>
-          <td><span class="bar">v<sub>x</sub></span></td>
+          <td class="value"><code>{xbar.toFixed(4)}</code></td>
+          <td class="value"><code>{ybar.toFixed(4)}</code></td>
           <td class="value"><code>{vxbar.toFixed(4)}</code></td>
-
-          <td><span class="bar">v<sub>y</sub></span></td>
           <td class="value"><code>{vybar.toFixed(4)}</code></td>
-
-          <td><span class="bar">v</span></td>
           <td class="value"><code>{vbar.toFixed(4)}</code></td>
         </tr>
       </tbody>
@@ -48,52 +46,62 @@
 
 <style>
   .container {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 1em;
-    margin-bottom: 1em;
+    margin-bottom: 1rem;
+    overflow-x: auto;
   }
+
   table {
+    width: 100%;
     border-collapse: collapse;
   }
-  .bar {
-    border-top: 1px solid currentColor;
-  }
-  code {
-    font-size: 0.8em;
+
+  th {
+    text-align: center;
     white-space: nowrap;
   }
+
+  .groups th {
+    color: var(--text-secondary);
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  th[scope='col'] {
+    font-size: var(--text-sm);
+    font-weight: var(--font-medium);
+  }
+
+  sub {
+    font-size: 0.7em;
+  }
+
   td.value {
-    width: 80px;
+    padding: var(--space-2) var(--space-3);
+    text-align: center;
+  }
+
+  code {
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
   @media (max-width: 600px) {
-    .container {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: var(--space-3);
-    }
-    table {
-      width: 100%;
-    }
-    td {
-      padding: 0 var(--space-1);
-    }
-    code {
-      font-size: 0.75em;
-    }
+    th,
     td.value {
-      width: auto;
+      padding-inline: var(--space-1);
     }
   }
 
   @media (max-width: 360px) {
-    td {
-      padding: 0;
+    th,
+    td.value {
+      padding-inline: 0;
     }
+
     code {
-      font-size: 0.65em;
+      font-size: 0.6em;
     }
   }
 </style>
