@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
-import { waitForElementAnimations, waitForImages } from './utils';
+import { waitForElementAnimations, waitForFonts, waitForImages } from './utils';
 
 const VIEWPORTS = {
   desktop: { width: 1440, height: 900 },
@@ -113,6 +113,55 @@ const centerCard = async (carousel: Locator, label: string) => {
   throw new Error(`${label} did not centre`);
 };
 
+/** Scroll like a person would, then let snap and the scroll timeline come to rest. */
+const scrollToEdge = async (page: Page, carousel: Locator, edge: 'start' | 'end') => {
+  const box = await carousel.boundingBox();
+  if (!box) throw new Error('carousel is not visible');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+
+  const reached = () =>
+    carousel.evaluate((el, side) => {
+      const max = el.scrollWidth - el.clientWidth;
+      // Snap rests a few pixels inside the exact limit because of layout rounding.
+      return side === 'start' ? el.scrollLeft <= 8 : el.scrollLeft >= max - 8;
+    }, edge);
+
+  for (let attempt = 0; attempt < 100 && !(await reached()); attempt += 1) {
+    await page.mouse.wheel(edge === 'start' ? -600 : 600, 0);
+    await page.waitForTimeout(40);
+  }
+
+  if (!(await reached())) throw new Error(`carousel did not reach the ${edge}`);
+
+  await carousel.evaluate(
+    (el) =>
+      new Promise<void>((resolve) => {
+        const list = el as HTMLElement;
+        let lastLeft = Number.NaN;
+        let stableFrames = 0;
+        let frames = 0;
+
+        const tick = () => {
+          frames += 1;
+          if (list.scrollLeft === lastLeft) {
+            stableFrames += 1;
+          } else {
+            stableFrames = 0;
+            lastLeft = list.scrollLeft;
+          }
+
+          if (stableFrames >= 12 || frames > 180) {
+            resolve();
+          } else {
+            requestAnimationFrame(tick);
+          }
+        };
+
+        requestAnimationFrame(tick);
+      }),
+  );
+};
+
 test.describe('Cover Flow page', () => {
   for (const [name, size] of Object.entries(VIEWPORTS)) {
     test(`${name} viewport`, async ({ page }) => {
@@ -123,7 +172,7 @@ test.describe('Cover Flow page', () => {
       // off and sets an exact scroll offset; the 3D effect still comes from the view timeline.
       await page.addStyleTag({ content: '.carousell { scroll-snap-type: none !important; }' });
 
-      await page.evaluate(() => document.fonts.ready);
+      await waitForFonts(page);
       await waitForImages(page);
 
       await expect(page).toHaveTitle('Bitter Water - Cover Flow');
@@ -165,41 +214,24 @@ test.describe('Cover Flow page', () => {
       });
     });
 
-    test(`${name} viewport snaps the edge covers flush`, async ({ page }) => {
+    test(`${name} viewport shows the edge covers straight and centred`, async ({ page }) => {
       await page.setViewportSize(size);
       await page.goto('gallery/cover-flow');
 
+      await waitForFonts(page);
+      await waitForImages(page);
+
       const carousel = page.getByRole('list', { name: 'Cover flow of images' });
       await waitForMountCentring(carousel);
-      await waitForElementAnimations(carousel);
 
       for (const edge of ['start', 'end'] as const) {
-        await carousel.evaluate((el, edge) => {
-          el.scrollLeft = edge === 'start' ? 0 : el.scrollWidth;
-        }, edge);
+        await scrollToEdge(page, carousel, edge);
 
-        await expect
-          .poll(
-            () =>
-              carousel.evaluate((el, edge) => {
-                const slides = el.querySelectorAll<HTMLElement>('.slide');
-                const slide = edge === 'start' ? slides[0] : slides[slides.length - 1];
-                const slideRect = slide.getBoundingClientRect();
-                const carouselRect = el.getBoundingClientRect();
-                const offset = Math.abs(
-                  slideRect.left + slideRect.width / 2 - (carouselRect.left + el.clientWidth / 2),
-                );
-                const card = slide.querySelector<HTMLElement>('.card');
-
-                return (
-                  card !== null &&
-                  offset < 2 &&
-                  getComputedStyle(card).transform.startsWith('matrix(1.4,')
-                );
-              }, edge),
-            { timeout: 5000 },
-          )
-          .toBe(true);
+        await expect(page).toHaveScreenshot(`cover-flow-${name}-${edge}.png`, {
+          animations: 'allow',
+          fullPage: true,
+          maxDiffPixelRatio: 0.03,
+        });
       }
     });
   }
