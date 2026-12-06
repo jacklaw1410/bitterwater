@@ -17,10 +17,8 @@ e2e/**/playwright-report
 
 # Local tool and editor state.
 .opencode
-.serena
 .vscode
 .idea
-thoughts
 
 # Logs and OS noise.
 *.log
