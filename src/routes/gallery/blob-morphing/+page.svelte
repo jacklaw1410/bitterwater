@@ -126,6 +126,46 @@
     margin-inline: auto;
   }
 
+  @media (min-width: 900px) {
+    .experiment-sheet {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      grid-template-rows: auto auto;
+      gap: var(--space-4) var(--space-10);
+      align-content: center;
+      align-items: center;
+      justify-items: stretch;
+      padding: var(--space-6) var(--space-8);
+    }
+
+    .experiment-sheet > :global(.ui-button) {
+      position: absolute;
+      top: var(--space-4);
+      left: var(--space-4);
+      z-index: 2;
+    }
+
+    .blob-specimen {
+      grid-column: 1;
+      grid-row: 1 / span 2;
+      width: min(100%, 27rem);
+      margin-inline: auto;
+    }
+
+    .experiment-sheet > p {
+      grid-column: 2;
+      grid-row: 1;
+      align-self: end;
+      margin: 0;
+    }
+
+    ol {
+      grid-column: 2;
+      grid-row: 2;
+      align-content: start;
+    }
+
+  }
+
   #blob-svg {
     display: block;
     width: 100%;
