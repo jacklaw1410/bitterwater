@@ -43,8 +43,8 @@
   .stage {
     display: grid;
     grid-template-areas:
-      'stats'
-      'canvas';
+      'canvas'
+      'stats';
     gap: var(--space-6);
     align-items: center;
   }
