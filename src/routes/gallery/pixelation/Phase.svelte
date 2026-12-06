@@ -53,6 +53,9 @@
     justify-content: center;
     align-items: center;
     overflow: hidden;
+    box-sizing: border-box;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-sm);
     background-color: var(--surface-default);
     background-image: linear-gradient(45deg, var(--surface-overlay) 25%, transparent 25%),
       linear-gradient(-45deg, var(--surface-overlay) 25%, transparent 25%),
