@@ -1,0 +1,109 @@
+name: Preview
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  contents: read
+  pull-requests: write
+  id-token: write
+
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  PREVIEW_HOST: ${{ vars.PREVIEW_HOST }}
+  PREVIEW_SSH_PORT: ${{ vars.PREVIEW_SSH_PORT || '2222' }}
+  PREVIEW_URL: ${{ vars.PREVIEW_URL }}
+
+jobs:
+  preview:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      vars.PREVIEW_HOST != '' &&
+      vars.PREVIEW_URL != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        if: github.event.action != 'closed'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Setup Bun
+        if: github.event.action != 'closed'
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: canary
+
+      - name: Cache Bun dependencies
+        if: github.event.action != 'closed'
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+
+      - name: Install dependencies
+        if: github.event.action != 'closed'
+        run: bun install
+
+      - name: Build preview
+        if: github.event.action != 'closed'
+        run: BASE_PATH=/pr-${{ github.event.pull_request.number }} bun run build
+
+      - name: Join tailnet
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ vars.TS_OAUTH_CLIENT_ID }}
+          audience: ${{ vars.TS_AUDIENCE }}
+          tags: tag:ci
+          ping: ${{ vars.PREVIEW_HOST }}
+
+      - name: Configure SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "${{ secrets.PREVIEW_SSH_KEY }}" > ~/.ssh/preview
+          chmod 600 ~/.ssh/preview
+          ssh-keyscan -T 10 -p "$PREVIEW_SSH_PORT" "$PREVIEW_HOST" > ~/.ssh/known_hosts 2>/dev/null
+          test -s ~/.ssh/known_hosts
+
+      - name: Upload preview
+        if: github.event.action != 'closed'
+        run: |
+          rsync -a --delete \
+            -e "ssh -p $PREVIEW_SSH_PORT -i ~/.ssh/preview -o IdentitiesOnly=yes" \
+            build/ "deploy@$PREVIEW_HOST:/pr-${{ github.event.pull_request.number }}/"
+
+      - name: Delete preview
+        if: github.event.action == 'closed'
+        run: |
+          ssh -p "$PREVIEW_SSH_PORT" -i ~/.ssh/preview -o IdentitiesOnly=yes \
+            "deploy@$PREVIEW_HOST" "delete pr-${{ github.event.pull_request.number }}" || true
+
+      - name: Update preview comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          ACTION: ${{ github.event.action }}
+        run: |
+          marker='<!-- bitterwater-preview -->'
+          repo="${{ github.repository }}"
+          if [ "$ACTION" = closed ]; then
+            status="Preview removed."
+          else
+            status="Preview: ${PREVIEW_URL}/pr-${PR}/"
+          fi
+          body=$(printf '%s\n\n%s\n\nCommit: %s' "$marker" "$status" "$HEAD_SHA")
+          id=$(gh api "repos/$repo/issues/$PR/comments" --paginate \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | contains(\"$marker\"))) | .id" \
+            | head -n1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$repo/issues/comments/$id" -f body="$body" >/dev/null
+          else
+            gh api -X POST "repos/$repo/issues/$PR/comments" -f body="$body" >/dev/null
+          fi
