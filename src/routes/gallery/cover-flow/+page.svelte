@@ -134,6 +134,10 @@
     :root {
       --cover-size: 150px;
     }
+
+    .cover-flow-page {
+      justify-content: flex-start;
+    }
   }
 
   @media (max-width: 480px) {
@@ -184,8 +188,12 @@
      * cards through each other. Keep the scroll container flat so the slides
      * stack by z-index, while each slide tracks the shared vanishing point.
      */
+    --carousel-pad-top: var(--space-16);
+    --carousel-pad-bottom: calc(var(--space-16) + var(--space-10));
     /* Carousel centre in slide coordinates: asymmetric padding plus line box. */
-    --perspective-y: calc(50% + var(--space-10) / 2 + 0.25rem);
+    --perspective-y: calc(
+      50% + (var(--carousel-pad-bottom) - var(--carousel-pad-top)) / 2 + 0.25rem
+    );
     transform-style: flat;
     perspective: 40em;
     container-type: inline-size;
@@ -195,7 +203,7 @@
     overflow-y: hidden;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
-    padding-block: var(--space-16) calc(var(--space-16) + var(--space-10));
+    padding-block: var(--carousel-pad-top) var(--carousel-pad-bottom);
     padding-inline: 0;
 
     /*
@@ -214,6 +222,12 @@
     animation-duration: 500ms;
     animation-iteration-count: 1;
     animation-fill-mode: forwards;
+  }
+  @media (max-width: 480px) {
+    .carousell {
+      --carousel-pad-top: var(--space-8);
+      --carousel-pad-bottom: var(--space-12);
+    }
   }
   .placeholder {
     display: inline-block;
