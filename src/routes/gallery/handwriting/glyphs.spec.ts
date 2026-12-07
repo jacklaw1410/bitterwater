@@ -57,6 +57,25 @@ describe('handwriting layout', () => {
     }
   });
 
+  it('draws each stroke after the previous one finishes', () => {
+    const lines = layoutHandwriting(LINES, { firstBaseline: 300 });
+    const strokes = lines.flatMap((line) => line.glyphs).flatMap((glyph) => glyph.strokes);
+
+    for (const line of lines) {
+      for (const glyph of line.glyphs) {
+        for (let index = 1; index < glyph.strokes.length; index += 1) {
+          const previous = glyph.strokes[index - 1]!;
+          expect(glyph.strokes[index]!.delay).toBeGreaterThanOrEqual(
+            previous.delay + previous.duration,
+          );
+        }
+      }
+    }
+
+    const last = strokes[strokes.length - 1]!;
+    expect(last.delay + last.duration).toBeLessThan(15);
+  });
+
   it('keeps the stroke budget inside the reveal animation bound', () => {
     const lines = layoutHandwriting(LINES, { firstBaseline: 300 });
     const strokes = lines.flatMap((line) => line.glyphs).flatMap((glyph) => glyph.strokes);

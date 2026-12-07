@@ -2,6 +2,7 @@
   import Button from '#lib/components/ui/button/Button.svelte';
   import Tape from '#lib/components/app/paper/Tape.svelte';
   import {
+    baselineAt,
     baselineLeftAt,
     layoutHandwriting,
     PAGE_HEIGHT,
@@ -11,6 +12,7 @@
 
   const LINES = ['the quick brown fox', 'jumps over the lazy dog', 'ink remembers the fold.'];
   const RULE_TOPS = Array.from({ length: 7 }, (_, index) => 226 + index * 74);
+  const CORNER = 18;
 
   const writing = layoutHandwriting(LINES, {
     originX: 92,
@@ -21,6 +23,22 @@
 
   const rules = RULE_TOPS.map((top) => rulePath(top));
   const leftRules = RULE_TOPS.map((top) => rulePath(top, { bend: (x) => baselineLeftAt(0, x) }));
+
+  const lift = baselineAt(0, 0);
+  const rightShape = `M 0 ${lift}
+    Q ${PAGE_WIDTH * 0.34} ${lift * 0.52} ${PAGE_WIDTH - CORNER} 0
+    Q ${PAGE_WIDTH} 0 ${PAGE_WIDTH} ${CORNER}
+    L ${PAGE_WIDTH} ${PAGE_HEIGHT - CORNER}
+    Q ${PAGE_WIDTH} ${PAGE_HEIGHT} ${PAGE_WIDTH - CORNER} ${PAGE_HEIGHT}
+    Q ${PAGE_WIDTH * 0.34} ${PAGE_HEIGHT - lift * 0.52} 0 ${PAGE_HEIGHT - lift}
+    Z`;
+  const leftShape = `M ${PAGE_WIDTH} ${lift}
+    Q ${PAGE_WIDTH * 0.66} ${lift * 0.52} ${CORNER} 0
+    Q 0 0 0 ${CORNER}
+    L 0 ${PAGE_HEIGHT - CORNER}
+    Q 0 ${PAGE_HEIGHT} ${CORNER} ${PAGE_HEIGHT}
+    Q ${PAGE_WIDTH * 0.66} ${PAGE_HEIGHT - lift * 0.52} ${PAGE_WIDTH} ${PAGE_HEIGHT - lift}
+    Z`;
 
   const strokeCount = writing.reduce(
     (total, line) => total + line.glyphs.reduce((sum, glyph) => sum + glyph.strokes.length, 0),
@@ -38,9 +56,8 @@
 
 <h1>Ink Hand</h1>
 <p>
-  Every letter is a rough stroke path laid out in flat page coordinates. The page itself is
-  folded into a tent, so one transform carries the writing into perspective without redrawing a
-  single glyph.
+  Every letter is a rough stroke path laid out in flat page coordinates. The pages bend into the
+  gutter first, then one transform carries the whole spread into perspective.
 </p>
 
 <div class="experiment-sheet">
@@ -48,52 +65,88 @@
   <Tape side="right" rotate={2.5} />
 
   <div class="stage">
-    <div class="tent">
-      <div class="page page--left" aria-hidden="true">
-        <svg class="sheet" viewBox="0 0 {PAGE_WIDTH} {PAGE_HEIGHT}" focusable="false">
-          <g class="rules">
-            {#each leftRules as d}
-              <path {d} />
-            {/each}
-          </g>
-          <path class="margin" d="M {PAGE_WIDTH - 64} 196 L {PAGE_WIDTH - 64} 704" />
-        </svg>
+    <div class="book">
+      <div class="tent">
+        <div class="page page--left" aria-hidden="true">
+          <svg class="sheet" viewBox="0 0 {PAGE_WIDTH} {PAGE_HEIGHT}" focusable="false">
+            <defs>
+              <clipPath id="clip-left">
+                <path d={leftShape} />
+              </clipPath>
+              <linearGradient id="gutter-left" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0.72" stop-color="#000" stop-opacity="0" />
+                <stop offset="1" stop-color="#000" stop-opacity="0.2" />
+              </linearGradient>
+            </defs>
 
-        <div class="note">
-          <p>the ink is drawn flat;<br />the fold carries it.</p>
-        </div>
-      </div>
+            <path class="cover-shape" d={leftShape} transform="translate(-16 10)" />
+            <path class="stack-shape" d={leftShape} transform="translate(-7 4)" />
+            <path class="page-shape" d={leftShape} />
+            <path d={leftShape} fill="url(#gutter-left)" />
 
-      <div class="page page--right">
-        <svg
-          class="sheet"
-          viewBox="0 0 {PAGE_WIDTH} {PAGE_HEIGHT}"
-          role="img"
-          aria-label="Handwritten sentence: {plainText}"
-        >
-          <g class="rules">
-            {#each rules as d}
-              <path {d} />
-            {/each}
-          </g>
-          <path class="margin" d="M 64 196 L 64 704" />
-
-          {#key run}
-            <g class="ink">
-              {#each writing as line, lineIndex (lineIndex)}
-                {#each line.glyphs as glyph, glyphIndex (glyphIndex)}
-                  {#each glyph.strokes as stroke, strokeIndex (strokeIndex)}
-                    <path
-                      d={stroke.d}
-                      stroke-width={stroke.width}
-                      style="--len: {stroke.length * 1.06}px; --delay: {stroke.delay}s; --duration: {stroke.duration}s"
-                    />
-                  {/each}
+            <g clip-path="url(#clip-left)">
+              <g class="rules">
+                {#each leftRules as d}
+                  <path {d} />
                 {/each}
-              {/each}
+              </g>
+              <path class="margin" d="M {PAGE_WIDTH - 64} 196 L {PAGE_WIDTH - 64} 704" />
             </g>
-          {/key}
-        </svg>
+          </svg>
+
+          <div class="note">
+            <p>the ink is drawn flat;<br />the fold carries it.</p>
+          </div>
+        </div>
+
+        <div class="page page--right">
+          <svg
+            class="sheet"
+            viewBox="0 0 {PAGE_WIDTH} {PAGE_HEIGHT}"
+            role="img"
+            aria-label="Handwritten sentence: {plainText}"
+          >
+            <defs>
+              <clipPath id="clip-right">
+                <path d={rightShape} />
+              </clipPath>
+              <linearGradient id="gutter-right" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#000" stop-opacity="0.22" />
+                <stop offset="0.28" stop-color="#000" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+
+            <path class="cover-shape" d={rightShape} transform="translate(16 10)" />
+            <path class="stack-shape" d={rightShape} transform="translate(7 4)" />
+            <path class="page-shape" d={rightShape} />
+            <path d={rightShape} fill="url(#gutter-right)" />
+
+            <g clip-path="url(#clip-right)">
+              <g class="rules">
+                {#each rules as d}
+                  <path {d} />
+                {/each}
+              </g>
+              <path class="margin" d="M 64 196 L 64 704" />
+
+              {#key run}
+                <g class="ink">
+                  {#each writing as line, lineIndex (lineIndex)}
+                    {#each line.glyphs as glyph, glyphIndex (glyphIndex)}
+                      {#each glyph.strokes as stroke, strokeIndex (strokeIndex)}
+                        <path
+                          d={stroke.d}
+                          stroke-width={stroke.width}
+                          style="--len: {stroke.length * 1.06}px; --delay: {stroke.delay}s; --duration: {stroke.duration}s"
+                        />
+                      {/each}
+                    {/each}
+                  {/each}
+                </g>
+              {/key}
+            </g>
+          </svg>
+        </div>
       </div>
     </div>
   </div>
@@ -108,55 +161,37 @@
   .stage {
     display: grid;
     place-items: center;
-    perspective: 1600px;
-    perspective-origin: 50% 42%;
+    perspective: 1800px;
+    perspective-origin: 50% 45%;
     padding: clamp(var(--space-4), 5vw, var(--space-8)) var(--space-4);
+  }
+
+  .book {
+    position: relative;
+    width: min(100%, 900px);
+    transform-style: preserve-3d;
   }
 
   .tent {
     display: flex;
-    width: min(100%, 900px);
     transform-style: preserve-3d;
-    transform: rotateX(13deg);
+    transform: rotateX(12deg);
   }
 
   .page {
     position: relative;
     width: 50%;
     aspect-ratio: 600 / 780;
-    background: var(--surface-default);
-    border: 1px solid color-mix(in srgb, var(--border-default) 45%, transparent);
-    box-shadow: var(--shadow-lg);
   }
 
   .page--left {
-    border-radius: 3px 0 0 3px;
-    border-right: 0;
     transform-origin: right center;
-    transform: rotateY(-27deg);
+    transform: rotateY(9deg);
   }
 
   .page--right {
-    border-radius: 0 3px 3px 0;
-    border-left: 0;
     transform-origin: left center;
-    transform: rotateY(27deg);
-  }
-
-  .page--left::after,
-  .page--right::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-  }
-
-  .page--left::after {
-    background: linear-gradient(to left, rgb(0 0 0 / 0.13), transparent 24%);
-  }
-
-  .page--right::after {
-    background: linear-gradient(to right, rgb(0 0 0 / 0.16), transparent 26%);
+    transform: rotateY(-9deg);
   }
 
   .sheet {
@@ -164,6 +199,24 @@
     width: 100%;
     height: 100%;
     overflow: visible;
+  }
+
+  .cover-shape {
+    fill: color-mix(in srgb, var(--ink-500) 26%, var(--surface-raised));
+    stroke: color-mix(in srgb, var(--border-default) 55%, transparent);
+    stroke-width: 1;
+  }
+
+  .stack-shape {
+    fill: var(--surface-raised);
+    stroke: color-mix(in srgb, var(--border-default) 40%, transparent);
+    stroke-width: 1;
+  }
+
+  .page-shape {
+    fill: var(--surface-default);
+    stroke: color-mix(in srgb, var(--border-default) 45%, transparent);
+    stroke-width: 1;
   }
 
   .rules path {
@@ -185,7 +238,7 @@
     stroke-linejoin: round;
     stroke-dasharray: var(--len);
     stroke-dashoffset: var(--len);
-    animation: write var(--duration) cubic-bezier(0.4, 0, 0.3, 1) var(--delay) forwards;
+    animation: write var(--duration) linear var(--delay) forwards;
   }
 
   @keyframes write {
@@ -242,9 +295,12 @@
       padding-inline: var(--space-2);
     }
 
-    .tent {
+    .book {
       width: min(100%, 460px);
-      transform: rotateX(4deg);
+    }
+
+    .tent {
+      transform: rotateX(6deg);
     }
 
     .page--left {
@@ -253,7 +309,7 @@
 
     .page--right {
       width: 100%;
-      transform: rotateY(8deg);
+      transform: rotateY(-4deg);
       transform-origin: left center;
     }
   }

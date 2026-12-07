@@ -389,13 +389,13 @@ const GLYPH_SIZE = 29;
 const TRACKING = 1.2;
 
 export const baselineAt = (baseY: number, x: number) =>
-  baseY - SPINE_BEND * Math.exp(-Math.max(0, x) / SPINE_FALLOFF);
+  baseY + SPINE_BEND * Math.exp(-Math.max(0, x) / SPINE_FALLOFF);
 
 export const baselineSlope = (x: number) =>
-  (SPINE_BEND / SPINE_FALLOFF) * Math.exp(-Math.max(0, x) / SPINE_FALLOFF);
+  -(SPINE_BEND / SPINE_FALLOFF) * Math.exp(-Math.max(0, x) / SPINE_FALLOFF);
 
 export const baselineLeftAt = (baseY: number, x: number) =>
-  baseY - SPINE_BEND * Math.exp(-Math.max(0, PAGE_WIDTH - x) / SPINE_FALLOFF);
+  baseY + SPINE_BEND * Math.exp(-Math.max(0, PAGE_WIDTH - x) / SPINE_FALLOFF);
 
 export interface InkStroke {
   d: string;
@@ -427,14 +427,14 @@ const buildGlyph = (
   anchorY: number,
   rotation: number,
   seed: number,
-  delay: number,
-): InkGlyph => {
+  startTime: number,
+): { glyph: InkGlyph; endTime: number } => {
   const glyph = GLYPHS[char] ?? FALLBACK;
   const scale = GLYPH_SIZE / 100;
   const cos = Math.cos(rotation);
   const sin = Math.sin(rotation);
 
-  const strokes = glyph.strokes.map((stroke, strokeIndex) => {
+  const drawn = glyph.strokes.map((stroke, strokeIndex) => {
     const placed = stroke.map(([x, y]) => {
       const px = x * scale;
       const py = y * scale;
@@ -445,13 +445,22 @@ const buildGlyph = (
     return {
       d: toPath(rough),
       length: Math.max(1, lengthOf(rough)),
-      delay: delay + strokeIndex * 0.035,
-      duration: 0.34,
       width: 1.75 + random(hashSeed(seed, strokeIndex + 11))() * 0.5,
     };
   });
 
-  return { char, x: anchorX, y: anchorY, rotation, strokes };
+  let cursor = startTime;
+  const strokes = drawn.map((stroke) => {
+    const duration = Math.min(0.35, Math.max(0.05, stroke.length / 1100));
+    const timed = { ...stroke, delay: cursor, duration };
+    cursor += duration + 0.015;
+    return timed;
+  });
+
+  return {
+    glyph: { char, x: anchorX, y: anchorY, rotation, strokes },
+    endTime: cursor,
+  };
 };
 
 export const layoutHandwriting = (
@@ -464,6 +473,7 @@ export const layoutHandwriting = (
   }: { originX?: number; firstBaseline?: number; lineHeight?: number; seed?: number } = {},
 ): InkLine[] => {
   let characterIndex = 0;
+  let clock = 0.55;
 
   return lines.map((text, lineIndex) => {
     const baseY = firstBaseline + lineHeight * lineIndex;
@@ -474,11 +484,17 @@ export const layoutHandwriting = (
       const glyph = GLYPHS[char] ?? FALLBACK;
       const y = baselineAt(baseY, cursor);
       const rotation = Math.atan(baselineSlope(cursor));
-      const delay = 0.55 + characterIndex * 0.052;
-
-      glyphs.push(
-        buildGlyph(char, cursor, y, rotation, hashSeed(seed, lineIndex, characterIndex), delay),
+      const built = buildGlyph(
+        char,
+        cursor,
+        y,
+        rotation,
+        hashSeed(seed, lineIndex, characterIndex),
+        clock,
       );
+
+      glyphs.push(built.glyph);
+      clock = built.endTime + (char === ' ' ? 0.06 : 0.04);
 
       cursor += glyph.advance * (GLYPH_SIZE / 100) + TRACKING;
       characterIndex += 1;
