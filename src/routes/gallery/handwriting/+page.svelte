@@ -26,18 +26,18 @@
 
   const lift = baselineAt(0, 0);
   const rightShape = `M 0 ${lift}
-    Q ${PAGE_WIDTH * 0.34} ${lift * 0.52} ${PAGE_WIDTH - CORNER} 0
+    Q ${PAGE_WIDTH / 2} 0 ${PAGE_WIDTH - CORNER} 0
     Q ${PAGE_WIDTH} 0 ${PAGE_WIDTH} ${CORNER}
     L ${PAGE_WIDTH} ${PAGE_HEIGHT - CORNER}
     Q ${PAGE_WIDTH} ${PAGE_HEIGHT} ${PAGE_WIDTH - CORNER} ${PAGE_HEIGHT}
-    Q ${PAGE_WIDTH * 0.34} ${PAGE_HEIGHT - lift * 0.52} 0 ${PAGE_HEIGHT - lift}
+    Q ${PAGE_WIDTH / 2} ${PAGE_HEIGHT} 0 ${PAGE_HEIGHT - lift}
     Z`;
   const leftShape = `M ${PAGE_WIDTH} ${lift}
-    Q ${PAGE_WIDTH * 0.66} ${lift * 0.52} ${CORNER} 0
+    Q ${PAGE_WIDTH / 2} 0 ${CORNER} 0
     Q 0 0 0 ${CORNER}
     L 0 ${PAGE_HEIGHT - CORNER}
     Q 0 ${PAGE_HEIGHT} ${CORNER} ${PAGE_HEIGHT}
-    Q ${PAGE_WIDTH * 0.66} ${PAGE_HEIGHT - lift * 0.52} ${PAGE_WIDTH} ${PAGE_HEIGHT - lift}
+    Q ${PAGE_WIDTH / 2} ${PAGE_HEIGHT} ${PAGE_WIDTH} ${PAGE_HEIGHT - lift}
     Z`;
 
   const strokeCount = writing.reduce(

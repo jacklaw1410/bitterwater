@@ -383,19 +383,29 @@ const lengthOf = (points: Point[]) => {
 
 export const PAGE_WIDTH = 600;
 export const PAGE_HEIGHT = 780;
-export const SPINE_BEND = 44;
-export const SPINE_FALLOFF = 300;
+export const SPINE_BEND = 60;
 const GLYPH_SIZE = 29;
 const TRACKING = 1.2;
 
-export const baselineAt = (baseY: number, x: number) =>
-  baseY + SPINE_BEND * Math.exp(-Math.max(0, x) / SPINE_FALLOFF);
+const clamp = (value: number) => Math.min(1, Math.max(0, value));
+
+// One parabola drives the page edge, the ruled lines and the ink. The page
+// outline uses the matching quad curve (control point at mid-width, y = 0),
+// so the writing bends exactly like the paper it sits on.
+export const pageCurl = (x: number) => {
+  const u = 1 - clamp(x / PAGE_WIDTH);
+  return u * u;
+};
+
+export const baselineAt = (baseY: number, x: number) => baseY + SPINE_BEND * pageCurl(x);
 
 export const baselineSlope = (x: number) =>
-  -(SPINE_BEND / SPINE_FALLOFF) * Math.exp(-Math.max(0, x) / SPINE_FALLOFF);
+  (-2 * SPINE_BEND * (1 - clamp(x / PAGE_WIDTH))) / PAGE_WIDTH;
 
-export const baselineLeftAt = (baseY: number, x: number) =>
-  baseY + SPINE_BEND * Math.exp(-Math.max(0, PAGE_WIDTH - x) / SPINE_FALLOFF);
+export const baselineLeftAt = (baseY: number, x: number) => {
+  const u = clamp(x / PAGE_WIDTH);
+  return baseY + SPINE_BEND * u * u;
+};
 
 export interface InkStroke {
   d: string;
@@ -482,8 +492,7 @@ export const layoutHandwriting = (
 
     for (const char of text) {
       const glyph = GLYPHS[char] ?? FALLBACK;
-      const falloff = Math.exp(-Math.max(0, cursor) / SPINE_FALLOFF);
-      const shrink = 1 - 0.12 * falloff;
+      const shrink = 1 - 0.12 * pageCurl(cursor);
       const y = baselineAt(baseY, cursor);
       const shear = baselineSlope(cursor);
       const built = buildGlyph(
