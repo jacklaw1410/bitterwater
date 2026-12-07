@@ -3,13 +3,14 @@ import { defineConfig, devices } from '@playwright/test';
 import { modes } from './e2e/visual/modes';
 
 const url = process.env.CI ? 'http://localhost:4173/bitterwater' : 'http://localhost:4173';
+const ciWebServerCommand = process.env.E2E_PREBUILT ? 'vite preview' : 'vite build && vite preview';
 
 export default defineConfig({
   expect: {
     toHaveScreenshot: { maxDiffPixelRatio: 0.01 },
   },
   webServer: {
-    command: process.env.CI ? 'vite build && vite preview' : 'vite dev --port 4173',
+    command: process.env.CI ? ciWebServerCommand : 'vite dev --port 4173',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
     url,

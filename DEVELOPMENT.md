@@ -59,7 +59,7 @@ bun run browser:deps
 bun run browser:deps:check
 ```
 
-After that, local unit and e2e runs need no Docker. Docker is still used only for the CI snapshot image (`bun run test:e2e:ci-snapshot`).
+After that, local unit and e2e runs need no Docker. Docker is still used only for the CI snapshot image (`bun run test:e2e:ci-snapshot`). That script builds `linux/amd64` and bind-mounts `e2e` and `test-results`, so run it from the repository root.
 
 ### Dependency notes
 

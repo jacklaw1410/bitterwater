@@ -9,11 +9,17 @@ build
 storybook-static
 coverage
 
-# Test artifacts change constantly and must not invalidate the source layer.
+# Tests and artifacts change constantly; docker:run bind-mounts both.
 test-results
 playwright-report
-e2e/**/test-results
-e2e/**/playwright-report
+e2e
+
+# Documentation and repo automation are not needed in the image.
+.github
+docs
+README.md
+AGENTS.md
+DEVELOPMENT.md
 
 # Local tool and editor state.
 .opencode
