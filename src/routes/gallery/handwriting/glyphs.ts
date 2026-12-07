@@ -383,8 +383,8 @@ const lengthOf = (points: Point[]) => {
 
 export const PAGE_WIDTH = 600;
 export const PAGE_HEIGHT = 780;
-export const SPINE_BEND = 24;
-export const SPINE_FALLOFF = 150;
+export const SPINE_BEND = 44;
+export const SPINE_FALLOFF = 300;
 const GLYPH_SIZE = 29;
 const TRACKING = 1.2;
 
@@ -409,7 +409,8 @@ export interface InkGlyph {
   char: string;
   x: number;
   y: number;
-  rotation: number;
+  scale: number;
+  shear: number;
   strokes: InkStroke[];
 }
 
@@ -425,20 +426,19 @@ const buildGlyph = (
   char: string,
   anchorX: number,
   anchorY: number,
-  rotation: number,
+  shrink: number,
+  shear: number,
   seed: number,
   startTime: number,
 ): { glyph: InkGlyph; endTime: number } => {
   const glyph = GLYPHS[char] ?? FALLBACK;
-  const scale = GLYPH_SIZE / 100;
-  const cos = Math.cos(rotation);
-  const sin = Math.sin(rotation);
+  const unit = (GLYPH_SIZE / 100) * shrink;
 
   const drawn = glyph.strokes.map((stroke, strokeIndex) => {
     const placed = stroke.map(([x, y]) => {
-      const px = x * scale;
-      const py = y * scale;
-      return [anchorX + px * cos - py * sin, anchorY + px * sin + py * cos] as Point;
+      const px = x * unit;
+      const py = y * unit;
+      return [anchorX + px, anchorY + py + shear * px] as Point;
     });
     const rough = roughen(placed, hashSeed(seed, strokeIndex + 1));
 
@@ -458,7 +458,7 @@ const buildGlyph = (
   });
 
   return {
-    glyph: { char, x: anchorX, y: anchorY, rotation, strokes },
+    glyph: { char, x: anchorX, y: anchorY, scale: shrink, shear, strokes },
     endTime: cursor,
   };
 };
@@ -482,13 +482,16 @@ export const layoutHandwriting = (
 
     for (const char of text) {
       const glyph = GLYPHS[char] ?? FALLBACK;
+      const falloff = Math.exp(-Math.max(0, cursor) / SPINE_FALLOFF);
+      const shrink = 1 - 0.12 * falloff;
       const y = baselineAt(baseY, cursor);
-      const rotation = Math.atan(baselineSlope(cursor));
+      const shear = baselineSlope(cursor);
       const built = buildGlyph(
         char,
         cursor,
         y,
-        rotation,
+        shrink,
+        shear,
         hashSeed(seed, lineIndex, characterIndex),
         clock,
       );
@@ -496,7 +499,7 @@ export const layoutHandwriting = (
       glyphs.push(built.glyph);
       clock = built.endTime + (char === ' ' ? 0.06 : 0.04);
 
-      cursor += glyph.advance * (GLYPH_SIZE / 100) + TRACKING;
+      cursor += (glyph.advance * (GLYPH_SIZE / 100) + TRACKING) * shrink;
       characterIndex += 1;
     }
 
