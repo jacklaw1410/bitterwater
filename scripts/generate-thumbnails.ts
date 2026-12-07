@@ -7,6 +7,7 @@ const THUMBNAIL_DIR = './static/thumbnails';
 const BASE_URL = process.env.THUMBNAIL_BASE_URL ?? 'http://localhost:5173';
 const MAX_WIDTH = 320;
 const QUALITY = 72;
+const THUMBNAIL_PLAY_MS = 5000;
 
 interface ThumbnailRecord {
   name: string;
@@ -68,6 +69,14 @@ const generateThumbnails = async () => {
       try {
         await page.goto(url, { waitUntil: 'networkidle' });
         await page.evaluate(() => document.fonts.ready);
+
+        // Opt-in: a page can mark a control that starts its animation. Without this, paused
+        // visualizations photograph as empty states.
+        const playTrigger = await page.$('[data-thumbnail-play]');
+        if (playTrigger) {
+          await playTrigger.click();
+          await page.waitForTimeout(THUMBNAIL_PLAY_MS);
+        }
 
         const targetElement = await page.$('[data-thumbnail-target]');
         const source = targetElement ? '[data-thumbnail-target]' : 'full page';
