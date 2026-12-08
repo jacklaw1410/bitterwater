@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-08T13:52:17.771Z",
+  "generatedAt": "2026-12-08T14:24:31.047Z",
   "generator": "scripts/generate-thumbnails.ts",
   "command": "bun run generate:thumbnails",
   "theme": "light",

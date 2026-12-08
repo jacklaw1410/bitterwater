@@ -7,6 +7,7 @@ import {
   RULE_START,
   baselineAt,
   baselineSlope,
+  crestScale,
   pageShape,
   rulesFor,
   surfaceOffset,
@@ -48,5 +49,11 @@ describe('copybook page geometry', () => {
   it('changes the slope sign across the crest', () => {
     expect(baselineSlope(60, 'right')).toBeLessThan(0);
     expect(baselineSlope(PAGE_WIDTH - 60, 'right')).toBeGreaterThan(0);
+  });
+
+  it('scales glyphs up a little at the crest', () => {
+    expect(crestScale(0, 'right')).toBeCloseTo(1, 6);
+    expect(crestScale(PAGE_WIDTH / 2, 'right')).toBeGreaterThan(1);
+    expect(crestScale(PAGE_WIDTH / 2, 'right')).toBeLessThan(1.1);
   });
 });

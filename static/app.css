@@ -406,6 +406,15 @@ a:focus-visible {
   border-radius: 6px;
 }
 
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 hr {
   border: 0;
   height: 2px;

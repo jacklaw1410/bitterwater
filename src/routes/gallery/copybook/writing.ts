@@ -1,22 +1,28 @@
 import { MAX_LINE_WIDTH, PAGE_ORIGIN_X, RULE_FIRST, RULE_STEP, type Side } from './geometry';
 import { advanceOf, buildGlyph, hashSeed, type InkGlyph } from './glyphs';
 
-export const DURATION = 14;
+/** Playback window in seconds for the whole spread. */
+export const DURATION = 12;
+/** Written lines that fill one page. */
 export const LINES_PER_PAGE = 12;
+/** Nominal glyph size in page units. */
 export const GLYPH_SIZE = 20;
+/** Extra space between glyphs in page units. */
 export const TRACKING = 1;
 
+/** One page of laid-out ink. */
 export interface InkPage {
   side: Side;
-  lineCount: number;
   glyphs: InkGlyph[];
 }
 
+/** The full spread and its total stroke count. */
 export interface Spread {
   pages: InkPage[];
   strokeCount: number;
 }
 
+/** Split the passage into page-sized chunks, filling the left page first. */
 export const splitPassage = (lines: readonly string[], perPage = LINES_PER_PAGE) => {
   const pages: string[][] = [];
   for (let index = 0; index < lines.length; index += perPage) {
@@ -25,13 +31,16 @@ export const splitPassage = (lines: readonly string[], perPage = LINES_PER_PAGE)
   return pages;
 };
 
+/** Crest glyphs grow a little; keep width estimates slightly conservative. */
+const CREST_HEADROOM = 1.06;
+
 /**
  * Lay the passage out across the spread, in reading order. Raw stroke times are normalized into one
  * playback window so the transport can seek the whole book.
  */
 export const layoutPassage = (
   passage: readonly string[],
-  { seed = 7, duration = DURATION }: { seed?: number; duration?: number } = {},
+  { seed = 7 }: { seed?: number } = {},
 ): Spread => {
   const chunks = splitPassage(passage);
   let clock = 0;
@@ -47,20 +56,20 @@ export const layoutPassage = (
       const advances = chars.map((char) => advanceOf(char) * (GLYPH_SIZE / 100));
       const width =
         advances.reduce((sum, value) => sum + value, 0) + TRACKING * Math.max(0, chars.length - 1);
-      const shrink = Math.min(1, MAX_LINE_WIDTH / Math.max(1, width));
+      const shrink = Math.min(1, MAX_LINE_WIDTH / Math.max(1, width * CREST_HEADROOM));
 
       let cursorX = PAGE_ORIGIN_X;
       chars.forEach((char, index) => {
-        const built = buildGlyph(
+        const built = buildGlyph({
           char,
-          cursorX,
+          anchorX: cursorX,
           baseY,
           side,
-          GLYPH_SIZE,
+          size: GLYPH_SIZE,
           shrink,
-          hashSeed(seed, pageIndex, lineIndex, index),
-          clock,
-        );
+          seed: hashSeed(seed, pageIndex, lineIndex, index),
+          startTime: clock,
+        });
         glyphs.push(built.glyph);
         clock = built.endTime + (char === ' ' ? 0.05 : 0.02);
         cursorX += (advances[index] ?? 0) * shrink + TRACKING * shrink;
@@ -71,10 +80,10 @@ export const layoutPassage = (
 
     clock += 0.25;
     strokeCount += glyphs.reduce((sum, glyph) => sum + glyph.strokes.length, 0);
-    return { side, lineCount: lines.length, glyphs };
+    return { side, glyphs };
   });
 
-  const scale = duration / Math.max(clock, 0.001);
+  const scale = DURATION / Math.max(clock, 0.001);
   for (const page of pages) {
     for (const glyph of page.glyphs) {
       for (const stroke of glyph.strokes) {

@@ -7,7 +7,7 @@
  * plus a little noise, then rebuild it as cubic segments.
  */
 
-import { surfaceOffset, type Side } from './geometry';
+import { crestScale, surfaceOffset, type Side } from './geometry';
 
 type Point = readonly [number, number];
 
@@ -383,25 +383,38 @@ const lengthOf = (points: Point[]) => {
 // ---------------------------------------------------------------------------
 // Glyph placement
 
+/** One drawn stroke: path data, playback window and pen width. */
 export interface InkStroke {
   d: string;
-  length: number;
   start: number;
   end: number;
   width: number;
 }
 
+/** One glyph projected onto the page surface. */
 export interface InkGlyph {
-  char: string;
   x: number;
   y: number;
-  scale: number;
   strokes: InkStroke[];
 }
 
+/** Inputs for placing one glyph on the page. */
+export interface GlyphPlacement {
+  char: string;
+  anchorX: number;
+  baseY: number;
+  side: Side;
+  size: number;
+  shrink: number;
+  seed: number;
+  startTime: number;
+}
+
+/** Deterministic 32-bit hash for seeded roughing. */
 export const hashSeed = (...parts: number[]) =>
   parts.reduce((seed, part) => Math.imul(seed ^ part, 2654435761) >>> 0, 0x9e3779b9);
 
+/** Advance width of a glyph in its 100-unit box. */
 export const advanceOf = (char: string) => (GLYPHS[char] ?? FALLBACK).advance;
 
 /**
@@ -409,18 +422,18 @@ export const advanceOf = (char: string) => (GLYPHS[char] ?? FALLBACK).advance;
  * horizontal strokes bow and vertical stems shear with the local contour. Times are raw seconds;
  * the layout normalizes them into playback.
  */
-export const buildGlyph = (
-  char: string,
-  anchorX: number,
-  baseY: number,
-  side: Side,
-  size: number,
-  shrink: number,
-  seed: number,
-  startTime: number,
-): { glyph: InkGlyph; endTime: number } => {
+export const buildGlyph = ({
+  char,
+  anchorX,
+  baseY,
+  side,
+  size,
+  shrink,
+  seed,
+  startTime,
+}: GlyphPlacement): { glyph: InkGlyph; endTime: number } => {
   const glyph = GLYPHS[char] ?? FALLBACK;
-  const unit = (size / 100) * shrink;
+  const unit = (size / 100) * shrink * crestScale(anchorX, side);
   let cursor = startTime;
 
   const strokes = glyph.strokes.map((stroke, strokeIndex) => {
@@ -434,7 +447,6 @@ export const buildGlyph = (
     const duration = Math.min(0.3, Math.max(0.04, length / 700));
     const built: InkStroke = {
       d: toPath(rough),
-      length,
       start: cursor,
       end: cursor + duration,
       width: 1.55 + random(hashSeed(seed, strokeIndex + 11))() * 0.35,
@@ -445,10 +457,8 @@ export const buildGlyph = (
 
   return {
     glyph: {
-      char,
       x: anchorX,
       y: baseY - surfaceOffset(anchorX, side),
-      scale: shrink,
       strokes,
     },
     endTime: cursor,

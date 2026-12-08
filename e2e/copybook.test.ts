@@ -48,6 +48,11 @@ test.describe('Copybook page', () => {
     const scrubber = page.getByLabel('Seek through the writing');
     const max = await scrubber.getAttribute('max');
     await expect(scrubber).toHaveValue(max!);
-    await expect(page.getByRole('button', { name: 'Replay the writing' })).toBeVisible();
+    const replay = page.getByRole('button', { name: 'Replay the writing' });
+    await expect(replay).toBeVisible();
+
+    await replay.click();
+    await expect(scrubber).toHaveValue(max!);
+    await expect(page.getByRole('button', { name: 'Pause the writing' })).toHaveCount(0);
   });
 });

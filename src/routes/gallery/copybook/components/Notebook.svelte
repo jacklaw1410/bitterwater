@@ -20,6 +20,11 @@
 
   let board: HTMLDivElement | undefined = $state();
 
+  const sides = {
+    left: { from: 0, to: 1, marginX: PAGE_WIDTH - 64, hubX: PAGE_WIDTH },
+    right: { from: 1, to: 0, marginX: 64, hubX: 0 },
+  } as const;
+
   $effect(() => {
     if (!board) return;
     player.detach();
@@ -36,6 +41,7 @@
   <div class="book" bind:this={board} aria-hidden="true">
     <div class="tent" style="--tilt: {tilt}deg">
       {#each pages as page (page.side)}
+        {@const side = sides[page.side]}
         <div class="page page--{page.side}">
           <svg
             class="sheet"
@@ -47,11 +53,22 @@
               <clipPath id="clip-{page.side}">
                 <path d={pageShape(page.side)} />
               </clipPath>
+              <linearGradient
+                id="gutter-{page.side}"
+                x1={side.from}
+                y1="0"
+                x2={side.to}
+                y2="0"
+              >
+                <stop offset="0.72" stop-color="var(--ink-900)" stop-opacity="0" />
+                <stop offset="1" stop-color="var(--ink-900)" stop-opacity="0.2" />
+              </linearGradient>
             </defs>
 
             <path class="cover-shape" d={coverShape(page.side)} />
             <path class="stack-shape" d={stackShape(page.side)} />
             <path class="page-shape" d={pageShape(page.side)} />
+            <path d={pageShape(page.side)} fill="url(#gutter-{page.side})" />
 
             <g clip-path="url(#clip-{page.side})">
               <g class="rules">
@@ -59,12 +76,7 @@
                   <path {d} />
                 {/each}
               </g>
-              <path
-                class="margin"
-                d="M {page.side === 'left' ? PAGE_WIDTH - 64 : 64} 196 L {page.side === 'left'
-                  ? PAGE_WIDTH - 64
-                  : 64} 704"
-              />
+              <path class="margin" d="M {side.marginX} 196 L {side.marginX} 704" />
 
               <g class="ink">
                 {#each page.glyphs as glyph, glyphIndex (glyphIndex)}
@@ -81,13 +93,7 @@
               </g>
             </g>
 
-            <ellipse
-              class="spine-hub"
-              cx={page.side === 'left' ? PAGE_WIDTH : 0}
-              cy={PAGE_BOTTOM}
-              rx="18"
-              ry="13"
-            />
+            <ellipse class="spine-hub" cx={side.hubX} cy={PAGE_BOTTOM} rx="18" ry="13" />
           </svg>
         </div>
       {/each}

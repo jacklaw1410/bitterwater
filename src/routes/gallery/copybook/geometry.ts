@@ -6,31 +6,49 @@
  * foredge.
  */
 
+/** SVG view box width for one page. */
 export const PAGE_WIDTH = 600;
+/** SVG view box height for one page. */
 export const PAGE_HEIGHT = 780;
 
+/** Peak height of the page arch above the flat baseline. */
 export const ARCH_LIFT = 66;
+/** Height the arch retains at the foredge. */
 export const ARCH_EAVE = 22;
 
+/** Top edge of the page ribbon. */
 export const PAGE_TOP = 118;
+/** Bottom edge of the page ribbon at the spine. */
 export const PAGE_BOTTOM = 714;
+/** Straight foredge x-position of the page ribbon. */
 export const PAGE_FORE = 578;
 
+/** Bottom edge of the page-stack ribbon. */
 export const STACK_BOTTOM = 726;
+/** Foredge x-position of the page-stack ribbon. */
 export const STACK_FORE = 590;
+/** Bottom edge of the cover ribbon. */
 export const COVER_BOTTOM = 738;
+/** Foredge x-position of the cover ribbon. */
 export const COVER_FORE = PAGE_WIDTH;
 
+/** Baseline of the first ruled line. */
 export const RULE_FIRST = 168;
+/** Vertical distance between ruled baselines. */
 export const RULE_STEP = 40;
+/** Ruled lines per page. */
 export const RULE_COUNT = 12;
+/** Left end of each ruled line. */
 export const RULE_START = 68;
+/** Right end of each ruled line. */
 export const RULE_END = 552;
 
+/** Left margin where writing begins. */
 export const PAGE_ORIGIN_X = 96;
 /** Keep ink clear of the red margin rule at PAGE_WIDTH - 64. */
 export const MAX_LINE_WIDTH = PAGE_WIDTH - 64 - 10 - PAGE_ORIGIN_X;
 
+/** Which page of the spread a value belongs to. */
 export type Side = 'left' | 'right';
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
@@ -45,6 +63,11 @@ const archParam = (x: number, side: Side) => {
 /** How far the paper rises above the flat baseline at page-local x. */
 export const surfaceOffset = (x: number, side: Side) => arch(archParam(x, side));
 
+/** Local size multiplier: glyphs grow a little where the crest is closest. */
+export const crestScale = (x: number, side: Side) =>
+  1 + (0.06 * surfaceOffset(x, side)) / (ARCH_LIFT + ARCH_EAVE);
+
+/** Baseline y for a written line at page-local x. */
 export const baselineAt = (baseY: number, x: number, side: Side) => baseY - surfaceOffset(x, side);
 
 /** Signed slope of the baseline in page space; positive means falling. */
@@ -66,10 +89,14 @@ const ribbon = (top: number, bottom: number, fore: number, side: Side) => {
     Z`;
 };
 
+/** Ribbon path for the page itself. */
 export const pageShape = (side: Side) => ribbon(PAGE_TOP, PAGE_BOTTOM, PAGE_FORE, side);
+/** Ribbon path just below the page, showing the stack. */
 export const stackShape = (side: Side) => ribbon(PAGE_TOP, STACK_BOTTOM, STACK_FORE, side);
+/** Outer cover ribbon path. */
 export const coverShape = (side: Side) => ribbon(PAGE_TOP, COVER_BOTTOM, COVER_FORE, side);
 
+/** Flat baselines for each ruled line before arch projection. */
 export const ruleBases = Array.from(
   { length: RULE_COUNT },
   (_, index) => RULE_FIRST + index * RULE_STEP,
@@ -93,4 +120,5 @@ const ruleCache: Record<Side, string[]> = {
   right: ruleBases.map((baseY) => rulePath(baseY, 'right')),
 };
 
+/** Rule paths for one page, cached per baseline. */
 export const rulesFor = (side: Side) => ruleCache[side];
