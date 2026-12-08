@@ -2,7 +2,8 @@
   import Button from '#lib/components/ui/button/Button.svelte';
   import Tape from '#lib/components/app/paper/Tape.svelte';
   import {
-    baselineAt,
+    ARCH_EAVE,
+    ARCH_LIFT,
     baselineLeftAt,
     layoutHandwriting,
     PAGE_HEIGHT,
@@ -12,7 +13,12 @@
 
   const LINES = ['the quick brown fox', 'jumps over the lazy dog', 'ink remembers the fold.'];
   const RULE_TOPS = Array.from({ length: 7 }, (_, index) => 226 + index * 74);
-  const CORNER = 18;
+
+  const PAGE_TOP = 118;
+  const PAGE_BOTTOM = 714;
+  const PAGE_FORE = 578;
+  const STACK = { fore: 590, bottom: 726 };
+  const COVER = { fore: PAGE_WIDTH, bottom: 738 };
 
   const writing = layoutHandwriting(LINES, {
     originX: 92,
@@ -24,21 +30,23 @@
   const rules = RULE_TOPS.map((top) => rulePath(top));
   const leftRules = RULE_TOPS.map((top) => rulePath(top, { bend: (x) => baselineLeftAt(0, x) }));
 
-  const lift = baselineAt(0, 0);
-  const rightShape = `M 0 ${lift}
-    Q ${PAGE_WIDTH / 2} 0 ${PAGE_WIDTH - CORNER} 0
-    Q ${PAGE_WIDTH} 0 ${PAGE_WIDTH} ${CORNER}
-    L ${PAGE_WIDTH} ${PAGE_HEIGHT - CORNER}
-    Q ${PAGE_WIDTH} ${PAGE_HEIGHT} ${PAGE_WIDTH - CORNER} ${PAGE_HEIGHT}
-    Q ${PAGE_WIDTH / 2} ${PAGE_HEIGHT} 0 ${PAGE_HEIGHT - lift}
-    Z`;
-  const leftShape = `M ${PAGE_WIDTH} ${lift}
-    Q ${PAGE_WIDTH / 2} 0 ${CORNER} 0
-    Q 0 0 0 ${CORNER}
-    L 0 ${PAGE_HEIGHT - CORNER}
-    Q 0 ${PAGE_HEIGHT} ${CORNER} ${PAGE_HEIGHT}
-    Q ${PAGE_WIDTH / 2} ${PAGE_HEIGHT} ${PAGE_WIDTH} ${PAGE_HEIGHT - lift}
-    Z`;
+  const buildShape = (top: number, bottom: number, fore: number, mirror: boolean) => {
+    const rise = (4 * ARCH_LIFT + ARCH_EAVE) / 3;
+    const fall = (4 * ARCH_LIFT + 2 * ARCH_EAVE) / 3;
+    const x = (value: number) => (mirror ? PAGE_WIDTH - value : value);
+    return `M ${x(0)} ${top}
+      C ${x(fore / 3)} ${top - rise} ${x((fore * 2) / 3)} ${top - fall} ${x(fore)} ${top - ARCH_EAVE}
+      L ${x(fore)} ${bottom - ARCH_EAVE}
+      C ${x((fore * 2) / 3)} ${bottom - fall} ${x(fore / 3)} ${bottom - rise} ${x(0)} ${bottom}
+      Z`;
+  };
+
+  const rightShape = buildShape(PAGE_TOP, PAGE_BOTTOM, PAGE_FORE, false);
+  const leftShape = buildShape(PAGE_TOP, PAGE_BOTTOM, PAGE_FORE, true);
+  const rightStack = buildShape(PAGE_TOP, STACK.bottom, STACK.fore, false);
+  const leftStack = buildShape(PAGE_TOP, STACK.bottom, STACK.fore, true);
+  const rightCover = buildShape(PAGE_TOP, COVER.bottom, COVER.fore, false);
+  const leftCover = buildShape(PAGE_TOP, COVER.bottom, COVER.fore, true);
 
   const strokeCount = writing.reduce(
     (total, line) => total + line.glyphs.reduce((sum, glyph) => sum + glyph.strokes.length, 0),
@@ -48,6 +56,7 @@
   const plainText = LINES.join(' ');
 
   let run = $state(0);
+  let pitch = $state(18);
 </script>
 
 <svelte:head>
@@ -56,8 +65,8 @@
 
 <h1>Ink Hand</h1>
 <p>
-  Every letter is a rough stroke path laid out in flat page coordinates. The pages bend into the
-  gutter first, then one transform carries the whole spread into perspective.
+  Every letter is a rough stroke path laid out in flat page coordinates. Each page rises from the
+  spine, crests, and meets a straight foredge; one tilt carries the whole spread into perspective.
 </p>
 
 <div class="experiment-sheet">
@@ -66,7 +75,7 @@
 
   <div class="stage">
     <div class="book">
-      <div class="tent">
+      <div class="tent" style="--pitch: {pitch}deg">
         <div class="page page--left" aria-hidden="true">
           <svg class="sheet" viewBox="0 0 {PAGE_WIDTH} {PAGE_HEIGHT}" focusable="false">
             <defs>
@@ -79,8 +88,8 @@
               </linearGradient>
             </defs>
 
-            <path class="cover-shape" d={leftShape} transform="translate(-16 10)" />
-            <path class="stack-shape" d={leftShape} transform="translate(-7 4)" />
+            <path class="cover-shape" d={leftCover} />
+            <path class="stack-shape" d={leftStack} />
             <path class="page-shape" d={leftShape} />
             <path d={leftShape} fill="url(#gutter-left)" />
 
@@ -92,10 +101,11 @@
               </g>
               <path class="margin" d="M {PAGE_WIDTH - 64} 196 L {PAGE_WIDTH - 64} 704" />
             </g>
+            <ellipse class="spine-hub" cx={PAGE_WIDTH} cy={PAGE_BOTTOM} rx="18" ry="13" />
           </svg>
 
           <div class="note">
-            <p>the ink is drawn flat;<br />the fold carries it.</p>
+            <p>the ink is drawn flat;<br />the page carries it.</p>
           </div>
         </div>
 
@@ -116,8 +126,8 @@
               </linearGradient>
             </defs>
 
-            <path class="cover-shape" d={rightShape} transform="translate(16 10)" />
-            <path class="stack-shape" d={rightShape} transform="translate(7 4)" />
+            <path class="cover-shape" d={rightCover} />
+            <path class="stack-shape" d={rightStack} />
             <path class="page-shape" d={rightShape} />
             <path d={rightShape} fill="url(#gutter-right)" />
 
@@ -145,6 +155,7 @@
                 </g>
               {/key}
             </g>
+            <ellipse class="spine-hub" cx="0" cy={PAGE_BOTTOM} rx="18" ry="13" />
           </svg>
         </div>
       </div>
@@ -153,6 +164,18 @@
 
   <div class="controls">
     <Button variant="secondary" size="sm" onclick={() => (run += 1)}>Replay the writing</Button>
+    <label class="perspective">
+      <span>Screen</span>
+      <input
+        type="range"
+        min="0"
+        max="52"
+        step="1"
+        bind:value={pitch}
+        aria-label="Notebook perspective, from facing the screen to facing the ceiling"
+      />
+      <span>Ceiling</span>
+    </label>
     <span class="stroke-count" data-stroke-count={strokeCount}>{strokeCount} strokes</span>
   </div>
 </div>
@@ -175,23 +198,13 @@
   .tent {
     display: flex;
     transform-style: preserve-3d;
-    transform: rotateX(12deg);
+    transform: rotateX(var(--pitch, 18deg));
   }
 
   .page {
     position: relative;
     width: 50%;
     aspect-ratio: 600 / 780;
-  }
-
-  .page--left {
-    transform-origin: right center;
-    transform: rotateY(9deg);
-  }
-
-  .page--right {
-    transform-origin: left center;
-    transform: rotateY(-9deg);
   }
 
   .sheet {
@@ -215,6 +228,12 @@
 
   .page-shape {
     fill: var(--surface-default);
+    stroke: color-mix(in srgb, var(--border-default) 45%, transparent);
+    stroke-width: 1;
+  }
+
+  .spine-hub {
+    fill: color-mix(in srgb, var(--ink-500) 52%, var(--surface-raised));
     stroke: color-mix(in srgb, var(--border-default) 45%, transparent);
     stroke-width: 1;
   }
@@ -268,12 +287,27 @@
 
   .controls {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: center;
     gap: var(--space-4);
     padding: 0 var(--space-4) var(--space-6);
     border-top: 1px solid color-mix(in srgb, var(--border-default) 24%, transparent);
     padding-top: var(--space-4);
+  }
+
+  .perspective {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--text-secondary);
+  }
+
+  .perspective input {
+    width: clamp(96px, 18vw, 160px);
+    accent-color: var(--text-primary);
   }
 
   .stroke-count {
@@ -299,18 +333,12 @@
       width: min(100%, 460px);
     }
 
-    .tent {
-      transform: rotateX(6deg);
-    }
-
     .page--left {
       display: none;
     }
 
     .page--right {
       width: 100%;
-      transform: rotateY(-4deg);
-      transform-origin: left center;
     }
   }
 </style>

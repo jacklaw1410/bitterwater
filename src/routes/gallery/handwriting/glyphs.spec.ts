@@ -28,7 +28,7 @@ describe('handwriting layout', () => {
     expect(firstE!.strokes[0]!.d).not.toBe(secondE!.strokes[0]!.d);
   });
 
-  it('keeps every glyph on the curved baseline with its local shear', () => {
+  it('keeps every glyph on the arched baseline with its local rotation', () => {
     const lines = layoutHandwriting(LINES, { firstBaseline: 300, lineHeight: 74 });
 
     for (const [lineIndex, line] of lines.entries()) {
@@ -36,20 +36,23 @@ describe('handwriting layout', () => {
 
       for (const glyph of line.glyphs) {
         expect(glyph.y).toBeCloseTo(baselineAt(baseY, glyph.x), 5);
-        expect(glyph.shear).toBeCloseTo(baselineSlope(glyph.x), 5);
-        expect(glyph.scale).toBeGreaterThan(0.85);
-        expect(glyph.scale).toBeLessThanOrEqual(1);
+        expect(glyph.rotation).toBeCloseTo(Math.atan(baselineSlope(glyph.x)), 5);
+        expect(glyph.scale).toBeGreaterThanOrEqual(1);
+        expect(glyph.scale).toBeLessThanOrEqual(1.06);
       }
     }
   });
 
-  it('bows the line away from a straight baseline', () => {
+  it('crests the line in the middle instead of running straight', () => {
     const [line] = layoutHandwriting(['the quick brown fox'], { firstBaseline: 300 });
     const glyphs = line!.glyphs;
     const first = glyphs[0]!;
+    const middle = glyphs[Math.floor(glyphs.length / 2)]!;
     const last = glyphs[glyphs.length - 1]!;
 
-    expect(first.y - last.y).toBeGreaterThan(15);
+    expect(middle.y).toBeLessThan(first.y - 20);
+    expect(baselineSlope(first.x)).toBeLessThan(0);
+    expect(baselineSlope(last.x)).toBeGreaterThan(0);
   });
 
   it('covers the sample copy with drawn strokes, including one per letter', () => {

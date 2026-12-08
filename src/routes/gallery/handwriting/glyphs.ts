@@ -383,28 +383,30 @@ const lengthOf = (points: Point[]) => {
 
 export const PAGE_WIDTH = 600;
 export const PAGE_HEIGHT = 780;
-export const SPINE_BEND = 60;
+export const ARCH_LIFT = 66;
+export const ARCH_EAVE = 22;
 const GLYPH_SIZE = 29;
 const TRACKING = 1.2;
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
-// One parabola drives the page edge, the ruled lines and the ink. The page
-// outline uses the matching quad curve (control point at mid-width, y = 0),
-// so the writing bends exactly like the paper it sits on.
-export const pageCurl = (x: number) => {
-  const u = 1 - clamp(x / PAGE_WIDTH);
-  return u * u;
+// The page surface bulges toward the viewer. Every contour rises off the
+// gutter, crests, and settles at the foredge; one arch drives the page edge,
+// the ruled lines and the ink, so glyphs rotate with the same S-curve.
+const arch = (u: number) => ARCH_LIFT * 4 * u * (1 - u) + ARCH_EAVE * u;
+
+const archAt = (x: number) => arch(clamp(x / PAGE_WIDTH));
+
+export const baselineAt = (baseY: number, x: number) => baseY - archAt(x);
+
+export const baselineSlope = (x: number) => {
+  const u = clamp(x / PAGE_WIDTH);
+  return -(4 * ARCH_LIFT * (1 - 2 * u) + ARCH_EAVE) / PAGE_WIDTH;
 };
 
-export const baselineAt = (baseY: number, x: number) => baseY + SPINE_BEND * pageCurl(x);
-
-export const baselineSlope = (x: number) =>
-  (-2 * SPINE_BEND * (1 - clamp(x / PAGE_WIDTH))) / PAGE_WIDTH;
-
 export const baselineLeftAt = (baseY: number, x: number) => {
-  const u = clamp(x / PAGE_WIDTH);
-  return baseY + SPINE_BEND * u * u;
+  const u = clamp(1 - x / PAGE_WIDTH);
+  return baseY - arch(u);
 };
 
 export interface InkStroke {
@@ -420,7 +422,7 @@ export interface InkGlyph {
   x: number;
   y: number;
   scale: number;
-  shear: number;
+  rotation: number;
   strokes: InkStroke[];
 }
 
@@ -437,18 +439,20 @@ const buildGlyph = (
   anchorX: number,
   anchorY: number,
   shrink: number,
-  shear: number,
+  rotation: number,
   seed: number,
   startTime: number,
 ): { glyph: InkGlyph; endTime: number } => {
   const glyph = GLYPHS[char] ?? FALLBACK;
   const unit = (GLYPH_SIZE / 100) * shrink;
+  const cos = Math.cos(rotation);
+  const sin = Math.sin(rotation);
 
   const drawn = glyph.strokes.map((stroke, strokeIndex) => {
     const placed = stroke.map(([x, y]) => {
       const px = x * unit;
       const py = y * unit;
-      return [anchorX + px, anchorY + py + shear * px] as Point;
+      return [anchorX + px * cos - py * sin, anchorY + px * sin + py * cos] as Point;
     });
     const rough = roughen(placed, hashSeed(seed, strokeIndex + 1));
 
@@ -468,7 +472,7 @@ const buildGlyph = (
   });
 
   return {
-    glyph: { char, x: anchorX, y: anchorY, scale: shrink, shear, strokes },
+    glyph: { char, x: anchorX, y: anchorY, scale: shrink, rotation, strokes },
     endTime: cursor,
   };
 };
@@ -492,15 +496,16 @@ export const layoutHandwriting = (
 
     for (const char of text) {
       const glyph = GLYPHS[char] ?? FALLBACK;
-      const shrink = 1 - 0.12 * pageCurl(cursor);
+      const u = Math.min(1, Math.max(0, cursor / PAGE_WIDTH));
+      const shrink = 1 + 0.05 * 4 * u * (1 - u);
       const y = baselineAt(baseY, cursor);
-      const shear = baselineSlope(cursor);
+      const rotation = Math.atan(baselineSlope(cursor));
       const built = buildGlyph(
         char,
         cursor,
         y,
         shrink,
-        shear,
+        rotation,
         hashSeed(seed, lineIndex, characterIndex),
         clock,
       );
