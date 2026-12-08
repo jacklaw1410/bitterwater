@@ -1,11 +1,13 @@
 /**
- * Single-stroke letter skeletons and a seeded roughing pass for the handwriting spike.
+ * Single-stroke letter skeletons and a seeded roughing pass for the copybook.
  *
  * A glyph is authored in a 100-unit box: y = 0 is the top of the x-height, y = 100 the baseline,
  * negative values rise into ascenders, values above 100 descend. The roughing pass borrows
  * InkFrame's recipe: resample the stroke, push it along its normal with two low-frequency waves
  * plus a little noise, then rebuild it as cubic segments.
  */
+
+import { surfaceOffset, type Side } from './geometry';
 
 type Point = readonly [number, number];
 
@@ -315,8 +317,8 @@ const roughen = (points: Point[], seed: number): Point[] => {
   const rand = random(seed);
   const phases = [rand() * TAU, rand() * TAU];
   const waves = [
-    { amplitude: 0.55, wavelength: 46 },
-    { amplitude: 0.34, wavelength: 19 },
+    { amplitude: 0.28, wavelength: 46 },
+    { amplitude: 0.17, wavelength: 19 },
   ];
 
   let total = 0;
@@ -334,7 +336,7 @@ const roughen = (points: Point[], seed: number): Point[] => {
     const length = Math.hypot(dx, dy) || 1;
     const position = total === 0 ? 0 : (spans[index] ?? 0) / total;
 
-    let offset = (rand() - 0.5) * 0.42;
+    let offset = (rand() - 0.5) * 0.2;
     for (const [waveIndex, wave] of waves.entries()) {
       const revolutions = Math.max(2, Math.round(total / wave.wavelength));
       offset += wave.amplitude * Math.sin(TAU * revolutions * position + (phases[waveIndex] ?? 0));
@@ -379,41 +381,13 @@ const lengthOf = (points: Point[]) => {
 };
 
 // ---------------------------------------------------------------------------
-// Page geometry
-
-export const PAGE_WIDTH = 600;
-export const PAGE_HEIGHT = 780;
-export const ARCH_LIFT = 66;
-export const ARCH_EAVE = 22;
-const GLYPH_SIZE = 29;
-const TRACKING = 1.2;
-
-const clamp = (value: number) => Math.min(1, Math.max(0, value));
-
-// The page surface bulges toward the viewer. Every contour rises off the
-// gutter, crests, and settles at the foredge; one arch drives the page edge,
-// the ruled lines and the ink, so glyphs rotate with the same S-curve.
-const arch = (u: number) => ARCH_LIFT * 4 * u * (1 - u) + ARCH_EAVE * u;
-
-const archAt = (x: number) => arch(clamp(x / PAGE_WIDTH));
-
-export const baselineAt = (baseY: number, x: number) => baseY - archAt(x);
-
-export const baselineSlope = (x: number) => {
-  const u = clamp(x / PAGE_WIDTH);
-  return -(4 * ARCH_LIFT * (1 - 2 * u) + ARCH_EAVE) / PAGE_WIDTH;
-};
-
-export const baselineLeftAt = (baseY: number, x: number) => {
-  const u = clamp(1 - x / PAGE_WIDTH);
-  return baseY - arch(u);
-};
+// Glyph placement
 
 export interface InkStroke {
   d: string;
   length: number;
-  delay: number;
-  duration: number;
+  start: number;
+  end: number;
   width: number;
 }
 
@@ -422,122 +396,61 @@ export interface InkGlyph {
   x: number;
   y: number;
   scale: number;
-  rotation: number;
   strokes: InkStroke[];
 }
 
-export interface InkLine {
-  text: string;
-  glyphs: InkGlyph[];
-}
-
-const hashSeed = (...parts: number[]) =>
+export const hashSeed = (...parts: number[]) =>
   parts.reduce((seed, part) => Math.imul(seed ^ part, 2654435761) >>> 0, 0x9e3779b9);
 
-const buildGlyph = (
+export const advanceOf = (char: string) => (GLYPHS[char] ?? FALLBACK).advance;
+
+/**
+ * Project one glyph onto the curved page. Every point takes the arch offset at its own x, so
+ * horizontal strokes bow and vertical stems shear with the local contour. Times are raw seconds;
+ * the layout normalizes them into playback.
+ */
+export const buildGlyph = (
   char: string,
   anchorX: number,
-  anchorY: number,
+  baseY: number,
+  side: Side,
+  size: number,
   shrink: number,
-  rotation: number,
   seed: number,
   startTime: number,
 ): { glyph: InkGlyph; endTime: number } => {
   const glyph = GLYPHS[char] ?? FALLBACK;
-  const unit = (GLYPH_SIZE / 100) * shrink;
-  const cos = Math.cos(rotation);
-  const sin = Math.sin(rotation);
+  const unit = (size / 100) * shrink;
+  let cursor = startTime;
 
-  const drawn = glyph.strokes.map((stroke, strokeIndex) => {
+  const strokes = glyph.strokes.map((stroke, strokeIndex) => {
     const placed = stroke.map(([x, y]) => {
-      const px = x * unit;
-      const py = y * unit;
-      return [anchorX + px * cos - py * sin, anchorY + px * sin + py * cos] as Point;
+      const xPage = anchorX + x * unit;
+      const yPage = baseY + y * unit - surfaceOffset(xPage, side);
+      return [xPage, yPage] as Point;
     });
     const rough = roughen(placed, hashSeed(seed, strokeIndex + 1));
-
-    return {
+    const length = Math.max(1, lengthOf(rough));
+    const duration = Math.min(0.3, Math.max(0.04, length / 700));
+    const built: InkStroke = {
       d: toPath(rough),
-      length: Math.max(1, lengthOf(rough)),
-      width: 1.75 + random(hashSeed(seed, strokeIndex + 11))() * 0.5,
+      length,
+      start: cursor,
+      end: cursor + duration,
+      width: 1.55 + random(hashSeed(seed, strokeIndex + 11))() * 0.35,
     };
-  });
-
-  let cursor = startTime;
-  const strokes = drawn.map((stroke) => {
-    const duration = Math.min(0.35, Math.max(0.05, stroke.length / 1100));
-    const timed = { ...stroke, delay: cursor, duration };
-    cursor += duration + 0.015;
-    return timed;
+    cursor += duration + 0.012;
+    return built;
   });
 
   return {
-    glyph: { char, x: anchorX, y: anchorY, scale: shrink, rotation, strokes },
+    glyph: {
+      char,
+      x: anchorX,
+      y: baseY - surfaceOffset(anchorX, side),
+      scale: shrink,
+      strokes,
+    },
     endTime: cursor,
   };
 };
-
-export const layoutHandwriting = (
-  lines: string[],
-  {
-    originX = 96,
-    firstBaseline = 286,
-    lineHeight = 74,
-    seed = 7,
-  }: { originX?: number; firstBaseline?: number; lineHeight?: number; seed?: number } = {},
-): InkLine[] => {
-  let characterIndex = 0;
-  let clock = 0.55;
-
-  return lines.map((text, lineIndex) => {
-    const baseY = firstBaseline + lineHeight * lineIndex;
-    let cursor = originX;
-    const glyphs: InkGlyph[] = [];
-
-    for (const char of text) {
-      const glyph = GLYPHS[char] ?? FALLBACK;
-      const u = Math.min(1, Math.max(0, cursor / PAGE_WIDTH));
-      const shrink = 1 + 0.05 * 4 * u * (1 - u);
-      const y = baselineAt(baseY, cursor);
-      const rotation = Math.atan(baselineSlope(cursor));
-      const built = buildGlyph(
-        char,
-        cursor,
-        y,
-        shrink,
-        rotation,
-        hashSeed(seed, lineIndex, characterIndex),
-        clock,
-      );
-
-      glyphs.push(built.glyph);
-      clock = built.endTime + (char === ' ' ? 0.06 : 0.04);
-
-      cursor += (glyph.advance * (GLYPH_SIZE / 100) + TRACKING) * shrink;
-      characterIndex += 1;
-    }
-
-    return { text, glyphs };
-  });
-};
-
-export const rulePath = (
-  y: number,
-  {
-    x0 = 26,
-    x1 = PAGE_WIDTH - 26,
-    bend = (x: number) => baselineAt(0, x),
-  }: { x0?: number; x1?: number; bend?: (x: number) => number } = {},
-): string => {
-  const points: Point[] = [];
-  const steps = 24;
-
-  for (let index = 0; index <= steps; index += 1) {
-    const x = x0 + ((x1 - x0) * index) / steps;
-    points.push([x, y + bend(x)]);
-  }
-
-  return toPath(points);
-};
-
-export const GLYPH_COUNT = Object.keys(GLYPHS).length;

@@ -1,0 +1,96 @@
+/**
+ * Page geometry for the copybook spread.
+ *
+ * One arch drives the page contour, the ruled lines and the ink. The arch is a broad hump above a
+ * small foredge lift, so each page rises off the spine, crests, and meets a straight vertical
+ * foredge.
+ */
+
+export const PAGE_WIDTH = 600;
+export const PAGE_HEIGHT = 780;
+
+export const ARCH_LIFT = 66;
+export const ARCH_EAVE = 22;
+
+export const PAGE_TOP = 118;
+export const PAGE_BOTTOM = 714;
+export const PAGE_FORE = 578;
+
+export const STACK_BOTTOM = 726;
+export const STACK_FORE = 590;
+export const COVER_BOTTOM = 738;
+export const COVER_FORE = PAGE_WIDTH;
+
+export const RULE_FIRST = 168;
+export const RULE_STEP = 40;
+export const RULE_COUNT = 12;
+export const RULE_START = 68;
+export const RULE_END = 552;
+
+export const PAGE_ORIGIN_X = 96;
+/** Keep ink clear of the red margin rule at PAGE_WIDTH - 64. */
+export const MAX_LINE_WIDTH = PAGE_WIDTH - 64 - 10 - PAGE_ORIGIN_X;
+
+export type Side = 'left' | 'right';
+
+const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
+
+const arch = (u: number) => ARCH_LIFT * 4 * u * (1 - u) + ARCH_EAVE * u;
+
+const archParam = (x: number, side: Side) => {
+  const u = clamp01(x / PAGE_WIDTH);
+  return side === 'left' ? 1 - u : u;
+};
+
+/** How far the paper rises above the flat baseline at page-local x. */
+export const surfaceOffset = (x: number, side: Side) => arch(archParam(x, side));
+
+export const baselineAt = (baseY: number, x: number, side: Side) => baseY - surfaceOffset(x, side);
+
+/** Signed slope of the baseline in page space; positive means falling. */
+export const baselineSlope = (x: number, side: Side) => {
+  const u = clamp01(x / PAGE_WIDTH);
+  const direction = side === 'left' ? -1 : 1;
+  const rise = (4 * ARCH_LIFT * (1 - 2 * u) + ARCH_EAVE) * direction;
+  return -rise / PAGE_WIDTH;
+};
+
+const ribbon = (top: number, bottom: number, fore: number, side: Side) => {
+  const rise = (4 * ARCH_LIFT + ARCH_EAVE) / 3;
+  const fall = (4 * ARCH_LIFT + 2 * ARCH_EAVE) / 3;
+  const x = (value: number) => (side === 'left' ? PAGE_WIDTH - value : value);
+  return `M ${x(0)} ${top}
+    C ${x(fore / 3)} ${top - rise} ${x((fore * 2) / 3)} ${top - fall} ${x(fore)} ${top - ARCH_EAVE}
+    L ${x(fore)} ${bottom - ARCH_EAVE}
+    C ${x((fore * 2) / 3)} ${bottom - fall} ${x(fore / 3)} ${bottom - rise} ${x(0)} ${bottom}
+    Z`;
+};
+
+export const pageShape = (side: Side) => ribbon(PAGE_TOP, PAGE_BOTTOM, PAGE_FORE, side);
+export const stackShape = (side: Side) => ribbon(PAGE_TOP, STACK_BOTTOM, STACK_FORE, side);
+export const coverShape = (side: Side) => ribbon(PAGE_TOP, COVER_BOTTOM, COVER_FORE, side);
+
+export const ruleBases = Array.from(
+  { length: RULE_COUNT },
+  (_, index) => RULE_FIRST + index * RULE_STEP,
+);
+
+const rulePath = (baseY: number, side: Side) => {
+  const steps = 24;
+  const points: string[] = [];
+
+  for (let index = 0; index <= steps; index += 1) {
+    const x = RULE_START + ((RULE_END - RULE_START) * index) / steps;
+    const y = baselineAt(baseY, x, side);
+    points.push(`${index === 0 ? 'M' : 'L'} ${x.toFixed(2)} ${y.toFixed(2)}`);
+  }
+
+  return points.join(' ');
+};
+
+const ruleCache: Record<Side, string[]> = {
+  left: ruleBases.map((baseY) => rulePath(baseY, 'left')),
+  right: ruleBases.map((baseY) => rulePath(baseY, 'right')),
+};
+
+export const rulesFor = (side: Side) => ruleCache[side];

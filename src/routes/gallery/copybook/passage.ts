@@ -1,0 +1,21 @@
+/** Eighteen short lines: one full left page and half of the right page. */
+export const PASSAGE = [
+  'ink remembers the folded page',
+  'the hand learns by repeating',
+  'each letter a small promise',
+  'made again until it holds',
+  'paper takes the press of time',
+  'keeps the shape of practice',
+  'a line is only a beginning',
+  'the page waits for the next',
+  'copy the curve then the turn',
+  'slow the wrist let it settle',
+  'the pen does not hurry',
+  'follow the rule of the line',
+  'brown fox lazy dog still',
+  'the same sentence a new hand',
+  'ink darkens where it pauses',
+  'the fold remembers every pass',
+  'close the book and the page',
+  'keeps what the hand learned',
+];

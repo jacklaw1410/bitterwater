@@ -1,0 +1,182 @@
+<script lang="ts">
+  import type { InkPage } from '../writing';
+  import {
+    PAGE_BOTTOM,
+    PAGE_HEIGHT,
+    PAGE_WIDTH,
+    coverShape,
+    pageShape,
+    rulesFor,
+    stackShape,
+  } from '../geometry';
+  import type { InkPlayer } from '../player';
+
+  let {
+    pages,
+    player,
+    time,
+    tilt,
+  }: { pages: InkPage[]; player: InkPlayer; time: number; tilt: number } = $props();
+
+  let board: HTMLDivElement | undefined = $state();
+
+  $effect(() => {
+    if (!board) return;
+    player.detach();
+    player.attach(board);
+    return () => player.detach();
+  });
+
+  $effect(() => {
+    player.seek(time);
+  });
+</script>
+
+<div class="stage" data-thumbnail-target>
+  <div class="book" bind:this={board} aria-hidden="true">
+    <div class="tent" style="--tilt: {tilt}deg">
+      {#each pages as page (page.side)}
+        <div class="page page--{page.side}">
+          <svg
+            class="sheet"
+            viewBox="0 0 {PAGE_WIDTH} {PAGE_HEIGHT}"
+            focusable="false"
+            aria-hidden="true"
+          >
+            <defs>
+              <clipPath id="clip-{page.side}">
+                <path d={pageShape(page.side)} />
+              </clipPath>
+            </defs>
+
+            <path class="cover-shape" d={coverShape(page.side)} />
+            <path class="stack-shape" d={stackShape(page.side)} />
+            <path class="page-shape" d={pageShape(page.side)} />
+
+            <g clip-path="url(#clip-{page.side})">
+              <g class="rules">
+                {#each rulesFor(page.side) as d}
+                  <path {d} />
+                {/each}
+              </g>
+              <path
+                class="margin"
+                d="M {page.side === 'left' ? PAGE_WIDTH - 64 : 64} 196 L {page.side === 'left'
+                  ? PAGE_WIDTH - 64
+                  : 64} 704"
+              />
+
+              <g class="ink">
+                {#each page.glyphs as glyph, glyphIndex (glyphIndex)}
+                  {#each glyph.strokes as stroke, strokeIndex (strokeIndex)}
+                    <path
+                      d={stroke.d}
+                      pathLength="1"
+                      stroke-width={stroke.width}
+                      data-stroke-start={stroke.start.toFixed(3)}
+                      data-stroke-end={stroke.end.toFixed(3)}
+                    />
+                  {/each}
+                {/each}
+              </g>
+            </g>
+
+            <ellipse
+              class="spine-hub"
+              cx={page.side === 'left' ? PAGE_WIDTH : 0}
+              cy={PAGE_BOTTOM}
+              rx="18"
+              ry="13"
+            />
+          </svg>
+        </div>
+      {/each}
+    </div>
+  </div>
+</div>
+
+<style>
+  .stage {
+    display: grid;
+    place-items: center;
+    perspective: 1800px;
+    perspective-origin: 50% 45%;
+    padding: clamp(var(--space-4), 5vw, var(--space-8)) var(--space-4);
+  }
+
+  .book {
+    width: min(100%, 900px);
+    transform-style: preserve-3d;
+  }
+
+  .tent {
+    display: flex;
+    transform-style: preserve-3d;
+    transform: rotateX(var(--tilt, 18deg));
+  }
+
+  .page {
+    position: relative;
+    width: 50%;
+    aspect-ratio: 600 / 780;
+  }
+
+  .sheet {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .cover-shape {
+    fill: color-mix(in srgb, var(--ink-500) 26%, var(--surface-raised));
+    stroke: color-mix(in srgb, var(--border-default) 55%, transparent);
+    stroke-width: 1;
+  }
+
+  .stack-shape {
+    fill: var(--surface-raised);
+    stroke: color-mix(in srgb, var(--border-default) 40%, transparent);
+    stroke-width: 1;
+  }
+
+  .page-shape {
+    fill: var(--surface-default);
+    stroke: color-mix(in srgb, var(--border-default) 45%, transparent);
+    stroke-width: 1;
+  }
+
+  .spine-hub {
+    fill: color-mix(in srgb, var(--ink-500) 52%, var(--surface-raised));
+    stroke: color-mix(in srgb, var(--border-default) 45%, transparent);
+    stroke-width: 1;
+  }
+
+  .rules path {
+    fill: none;
+    stroke: color-mix(in srgb, var(--text-secondary) 30%, transparent);
+    stroke-width: 1;
+  }
+
+  .margin {
+    fill: none;
+    stroke: color-mix(in srgb, var(--status-error) 55%, transparent);
+    stroke-width: 1.2;
+  }
+
+  .ink path {
+    fill: none;
+    stroke: var(--text-primary);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+
+  @media (max-width: 720px) {
+    .stage {
+      perspective: 1200px;
+      padding-inline: var(--space-2);
+    }
+  }
+</style>
