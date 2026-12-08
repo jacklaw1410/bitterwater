@@ -3,12 +3,14 @@ interface TimedStroke {
   start: number;
   end: number;
   offset: number;
+  hidden: boolean;
 }
 
 /**
  * Keeps stroke reveals in sync with one playback time. Elements register from the rendered SVG, so
- * a frame only writes the strokes whose offset changed. Paths use `pathLength="1"`, so an offset
- * runs from 1 (hidden) to 0 (drawn).
+ * a frame only writes the strokes whose state changed. Paths use `pathLength="1"`, so an offset
+ * runs from 1 (hidden) to 0 (drawn). Strokes that have not started are hidden outright: at offset 1
+ * a round linecap can still leave a visible dot.
  */
 export class InkPlayer {
   private strokes = new Map<SVGPathElement, TimedStroke>();
@@ -18,7 +20,7 @@ export class InkPlayer {
     for (const element of root.querySelectorAll<SVGPathElement>('[data-stroke-start]')) {
       const start = Number(element.dataset.strokeStart ?? 0);
       const end = Number(element.dataset.strokeEnd ?? start);
-      const stroke: TimedStroke = { element, start, end, offset: 1 };
+      const stroke: TimedStroke = { element, start, end, offset: -1, hidden: false };
       this.strokes.set(element, stroke);
       this.apply(stroke, this.time);
     }
@@ -36,12 +38,15 @@ export class InkPlayer {
   }
 
   private apply(stroke: TimedStroke, time: number) {
-    const offset =
-      time >= stroke.end
-        ? 0
-        : time <= stroke.start
-          ? 1
-          : 1 - (time - stroke.start) / (stroke.end - stroke.start);
+    const hidden = time <= stroke.start;
+    if (hidden !== stroke.hidden) {
+      stroke.hidden = hidden;
+      stroke.element.style.visibility = hidden ? 'hidden' : 'visible';
+    }
+
+    if (hidden) return;
+
+    const offset = time >= stroke.end ? 0 : 1 - (time - stroke.start) / (stroke.end - stroke.start);
 
     if (Math.abs(offset - stroke.offset) < 0.001) return;
     stroke.offset = offset;

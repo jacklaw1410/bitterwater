@@ -26,7 +26,7 @@
   paper, so the hand follows the page instead of floating above it.
 </p>
 
-<div class="experiment-sheet">
+<div class="experiment-sheet copybook">
   <Tape side="left" />
   <Tape side="right" rotate={2.5} />
 
@@ -41,14 +41,20 @@
 <p class="visually-hidden">{PASSAGE.join(' ')}</p>
 
 <style>
+  .copybook {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    padding: 0;
+  }
+
   .controls {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
     gap: var(--space-3) var(--space-4);
-    padding: 0 var(--space-4) var(--space-6);
-    padding-top: var(--space-4);
+    padding: var(--space-3) var(--space-4) 0;
     border-top: 1px solid color-mix(in srgb, var(--border-default) 24%, transparent);
   }
 </style>

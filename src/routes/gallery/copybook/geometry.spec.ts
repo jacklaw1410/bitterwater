@@ -5,10 +5,12 @@ import {
   PAGE_WIDTH,
   RULE_FIRST,
   RULE_START,
+  RULE_STEP,
   baselineAt,
   baselineSlope,
   crestScale,
   pageShape,
+  ruleBases,
   rulesFor,
   surfaceOffset,
 } from './geometry';
@@ -55,5 +57,10 @@ describe('copybook page geometry', () => {
     expect(crestScale(0, 'right')).toBeCloseTo(1, 6);
     expect(crestScale(PAGE_WIDTH / 2, 'right')).toBeGreaterThan(1);
     expect(crestScale(PAGE_WIDTH / 2, 'right')).toBeLessThan(1.1);
+  });
+
+  it('leaves a spare rule below the last written line', () => {
+    expect(rulesFor('right')).toHaveLength(13);
+    expect(ruleBases.at(-1)).toBeGreaterThan(RULE_FIRST + 11 * RULE_STEP);
   });
 });

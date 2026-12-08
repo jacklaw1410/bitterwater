@@ -1,4 +1,12 @@
-import { MAX_LINE_WIDTH, PAGE_ORIGIN_X, RULE_FIRST, RULE_STEP, type Side } from './geometry';
+import {
+  MAX_LINE_WIDTH,
+  PAGE_BOTTOM,
+  PAGE_ORIGIN_X,
+  PAGE_TOP,
+  RULE_FIRST,
+  RULE_STEP,
+  type Side,
+} from './geometry';
 import { advanceOf, buildGlyph, hashSeed, type InkGlyph } from './glyphs';
 
 /** Playback window in seconds for the whole spread. */
@@ -6,7 +14,7 @@ export const DURATION = 12;
 /** Written lines that fill one page. */
 export const LINES_PER_PAGE = 12;
 /** Nominal glyph size in page units. */
-export const GLYPH_SIZE = 20;
+export const GLYPH_SIZE = 21;
 /** Extra space between glyphs in page units. */
 export const TRACKING = 1;
 
@@ -33,6 +41,8 @@ export const splitPassage = (lines: readonly string[], perPage = LINES_PER_PAGE)
 
 /** Crest glyphs grow a little; keep width estimates slightly conservative. */
 const CREST_HEADROOM = 1.06;
+/** Lines nearer the bottom of the page sit closer to the viewer. */
+const depthScale = (baseY: number) => 0.95 + 0.09 * ((baseY - PAGE_TOP) / (PAGE_BOTTOM - PAGE_TOP));
 
 /**
  * Lay the passage out across the spread, in reading order. Raw stroke times are normalized into one
@@ -52,8 +62,9 @@ export const layoutPassage = (
 
     lines.forEach((text, lineIndex) => {
       const baseY = RULE_FIRST + lineIndex * RULE_STEP;
+      const lineScale = depthScale(baseY);
       const chars = text.split('');
-      const advances = chars.map((char) => advanceOf(char) * (GLYPH_SIZE / 100));
+      const advances = chars.map((char) => advanceOf(char) * (GLYPH_SIZE / 100) * lineScale);
       const width =
         advances.reduce((sum, value) => sum + value, 0) + TRACKING * Math.max(0, chars.length - 1);
       const shrink = Math.min(1, MAX_LINE_WIDTH / Math.max(1, width * CREST_HEADROOM));
@@ -65,7 +76,7 @@ export const layoutPassage = (
           anchorX: cursorX,
           baseY,
           side,
-          size: GLYPH_SIZE,
+          size: GLYPH_SIZE * lineScale,
           shrink,
           seed: hashSeed(seed, pageIndex, lineIndex, index),
           startTime: clock,

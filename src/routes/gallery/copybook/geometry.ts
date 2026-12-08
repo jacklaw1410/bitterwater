@@ -36,17 +36,19 @@ export const COVER_FORE = PAGE_WIDTH;
 export const RULE_FIRST = 168;
 /** Vertical distance between ruled baselines. */
 export const RULE_STEP = 40;
-/** Ruled lines per page. */
-export const RULE_COUNT = 12;
+/** Ruled lines per page; one spare below the last written line. */
+export const RULE_COUNT = 13;
 /** Left end of each ruled line. */
-export const RULE_START = 68;
+export const RULE_START = 64;
 /** Right end of each ruled line. */
 export const RULE_END = 552;
 
-/** Left margin where writing begins. */
-export const PAGE_ORIGIN_X = 96;
-/** Keep ink clear of the red margin rule at PAGE_WIDTH - 64. */
-export const MAX_LINE_WIDTH = PAGE_WIDTH - 64 - 10 - PAGE_ORIGIN_X;
+/** Outer margin where writing begins. */
+export const PAGE_ORIGIN_X = 80;
+/** Inner red margin rule. */
+export const MARGIN_X = PAGE_WIDTH - 72;
+/** Keep ink clear of the red margin rule. */
+export const MAX_LINE_WIDTH = MARGIN_X - 10 - PAGE_ORIGIN_X;
 
 /** Which page of the spread a value belongs to. */
 export type Side = 'left' | 'right';

@@ -269,6 +269,8 @@ const GLYPHS: Record<string, Glyph> = {
   ' ': { advance: 28, strokes: [] },
   '.': { advance: 26, strokes: [dot(18, 94)] },
   ',': { advance: 26, strokes: [line(22, 92, 22, 108), line(22, 108, 10, 126)] },
+  ';': { advance: 26, strokes: [dot(18, 84), line(22, 96, 22, 108), line(22, 108, 10, 126)] },
+  ':': { advance: 26, strokes: [dot(18, 58), dot(18, 94)] },
   "'": { advance: 24, strokes: [line(24, -6, 16, 16)] },
   '-': { advance: 44, strokes: [line(10, 58, 42, 58)] },
 };

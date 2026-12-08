@@ -1,21 +1,25 @@
-/** Eighteen short lines: one full left page and half of the right page. */
+/**
+ * Eighteen short lines: one full left page and half of the right page. The text is the third stanza
+ * cycle of "Fear no more the heat o' the sun" from Shakespeare's Cymbeline, set in lowercase so it
+ * matches the lowercase-only stroke skeletons.
+ */
 export const PASSAGE = [
-  'ink remembers the folded page',
-  'the hand learns by repeating',
-  'each letter a small promise',
-  'made again until it holds',
-  'paper takes the press of time',
-  'keeps the shape of practice',
-  'a line is only a beginning',
-  'the page waits for the next',
-  'copy the curve then the turn',
-  'slow the wrist let it settle',
-  'the pen does not hurry',
-  'follow the rule of the line',
-  'brown fox lazy dog still',
-  'the same sentence a new hand',
-  'ink darkens where it pauses',
-  'the fold remembers every pass',
-  'close the book and the page',
-  'keeps what the hand learned',
+  "fear no more the heat o' the sun,",
+  "nor the furious winter's rages;",
+  'thou thy worldly task hast done,',
+  "home art gone, and ta'en thy wages:",
+  'golden lads and girls all must,',
+  'as chimney-sweepers, come to dust.',
+  "fear no more the frown o' the great;",
+  "thou art past the tyrant's stroke;",
+  'care no more to clothe and eat;',
+  'to thee the reed is as the oak:',
+  'the sceptre, learning, physic, must',
+  'all follow this, and come to dust.',
+  'fear no more the lightning flash,',
+  'nor the all-dreaded thunder stone;',
+  'fear not slander, censure rash;',
+  'thou hast finished joy and moan:',
+  'all lovers young, all lovers must',
+  'consign to thee, and come to dust.',
 ];
