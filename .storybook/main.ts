@@ -14,6 +14,6 @@ const config: StorybookConfig = {
   ],
   framework: '@storybook/sveltekit',
   staticDirs: ['../static'],
-  env: (env) => ({ ...env, SITE_ORIGIN: siteOrigin ?? '' }),
+  env: (env) => (siteOrigin ? { ...env, SITE_ORIGIN: siteOrigin } : env),
 };
 export default config;

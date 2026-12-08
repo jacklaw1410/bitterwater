@@ -1,6 +1,8 @@
 import { create } from 'storybook/theming/create';
 
-const siteOrigin = process.env.SITE_ORIGIN;
+import { resolveOrigin } from '../src/lib/build-config.ts';
+
+const siteOrigin = resolveOrigin(process.env.SITE_ORIGIN);
 
 export default create({
   base: 'light',

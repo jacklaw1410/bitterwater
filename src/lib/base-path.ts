@@ -1,3 +1,4 @@
+/** A SvelteKit base path: the root or a path with one leading slash. */
 export type BasePath = `/${string}` | '';
 
 const PRODUCTION_BASE = '/bitterwater';

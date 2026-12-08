@@ -8,10 +8,10 @@ import { mdsvex } from 'mdsvex';
 import devtoolsJson from 'vite-plugin-devtools-json';
 import { defineConfig } from 'vitest/config';
 
-import { resolveBuildConfig } from './src/lib/build-config.ts';
+import { isProductionBuild, resolveBuildConfig } from './src/lib/build-config.ts';
 
 const dirname = import.meta.dirname;
-const buildConfig = resolveBuildConfig(process.env, process.env.NODE_ENV === 'production');
+const buildConfig = resolveBuildConfig(process.env, isProductionBuild(process.env));
 
 export default defineConfig({
   define: {
