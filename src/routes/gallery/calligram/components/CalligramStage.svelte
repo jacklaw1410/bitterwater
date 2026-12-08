@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
 
-  import type { PropScene, Scene, VariantId } from '../scene';
+  import type { CinematicScene, PropScene, Scene, VariantId } from '../scene';
 
   interface Props {
     variant: VariantId;
@@ -10,9 +10,10 @@
 
   let { variant, paused = false }: Props = $props();
 
-  const SHOT_DURATION = 5.2;
-  const FADE_IN = 0.6;
-  const FADE_OUT = 0.7;
+  const SHOT_DURATION = 4.8;
+  const FADE_IN = 0.5;
+  const FADE_OUT = 0.6;
+  const CROSSFADE = 280;
 
   // oxlint-disable-next-line no-unassigned-vars
   let canvas: HTMLCanvasElement;
@@ -26,6 +27,7 @@
     let resizeObserver: ResizeObserver | undefined;
     let module: typeof import('../scene') | undefined;
     let scene: Scene | undefined;
+    let cinematic: CinematicScene | undefined;
     let sceneVariant: VariantId | undefined;
     let sceneCompact: boolean | undefined;
     let building = false;
@@ -38,7 +40,9 @@
     let pausedElapsed: number | undefined;
     let lastFrameAt = performance.now();
     let lastReportAt = performance.now();
+    let warmupId = 0;
     const deltas: number[] = [];
+    const drawTimes: number[] = [];
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const resize = (): void => {
@@ -50,58 +54,15 @@
       startedAt = performance.now();
     };
 
-    const draw = (now: number): void => {
-      rafId = requestAnimationFrame(draw);
-      if (disposed || !module) return;
-
-      const compact = canvas.clientWidth < 560;
-      if ((sceneVariant !== variant || sceneCompact !== compact) && !building) {
-        building = true;
-
-        // Keep the outgoing text set on screen while it crossfades into the incoming one.
-        if (scene && canvas.width > 0) {
-          ghost = document.createElement('canvas');
-          ghost.width = canvas.width;
-          ghost.height = canvas.height;
-          ghost.getContext('2d')?.drawImage(canvas, 0, 0);
-          ghostAt = now;
-        }
-
-        const built = module.buildScene(variant, compact);
-        scene = built;
-        sceneVariant = variant;
-        sceneCompact = compact;
-        startedAt = performance.now();
-        building = false;
-      }
-      if (!scene) return;
-
-      const delta = now - lastFrameAt;
-      lastFrameAt = now;
-      if (delta > 0 && delta < 250) deltas.push(delta);
-      if (deltas.length > 240) deltas.shift();
-
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-
-      let elapsed: number;
-      if (reducedMotion) {
-        elapsed = SHOT_DURATION * 0.45;
-      } else if (paused) {
-        pausedElapsed ??= ((now - startedAt) / 1000) % SHOT_DURATION;
-        elapsed = pausedElapsed;
-      } else {
-        pausedElapsed = undefined;
-        elapsed = ((now - startedAt) / 1000) % SHOT_DURATION;
-      }
-
-      const { config, lines, font } = scene;
-      const sx = canvas.width / module.STAGE_WIDTH;
-      const sy = canvas.height / module.STAGE_HEIGHT;
-
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.setTransform(sx, 0, 0, sy, 0, 0);
+    const drawReadable = (
+      ctx: CanvasRenderingContext2D,
+      mod: typeof import('../scene'),
+      readable: Scene,
+      sx: number,
+      sy: number,
+      elapsed: number,
+    ): void => {
+      const { config, lines, font } = readable;
       const ink =
         getComputedStyle(canvas).getPropertyValue('--calligram-ink').trim() || '#0b1a2c';
       ctx.fillStyle = ink;
@@ -110,57 +71,32 @@
       (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing =
         `${config.letterSpacing}px`;
 
-      const envelope = reducedMotion ? 1 : module.shotEnvelope(elapsed, SHOT_DURATION, FADE_IN, FADE_OUT);
+      const envelope = reducedMotion
+        ? 1
+        : mod.shotEnvelope(elapsed, SHOT_DURATION, FADE_IN, FADE_OUT);
       const outP = Math.min(1, (SHOT_DURATION - elapsed) / FADE_OUT);
       const progress = elapsed / SHOT_DURATION;
-      const zoom =
-        config.id === 'readable'
-          ? 1 + (config.zoom - 1) * progress
-          : 1 + 0.55 * Math.pow(progress, 1.5);
-      const rotate =
-        config.id === 'readable' ? 0 : (((config.rotateDeg * Math.PI) / 180) * (progress - 0.5));
-
-      // Falling speed drives the smear; it grows as the shot accelerates into the well.
-      const fallSpeed = config.id === 'readable' ? 0 : 2.5 + progress * 9;
+      const zoom = 1 + (config.zoom - 1) * progress;
+      const exit = 1 - outP;
 
       ctx.save();
-      ctx.translate(module.STAGE_WIDTH / 2, module.STAGE_HEIGHT / 2);
-      ctx.rotate(rotate);
+      ctx.translate(mod.STAGE_WIDTH / 2, mod.STAGE_HEIGHT / 2);
       ctx.scale(zoom, zoom);
-      ctx.translate(-module.STAGE_WIDTH / 2, -module.STAGE_HEIGHT / 2);
-
+      ctx.translate(-mod.STAGE_WIDTH / 2, -mod.STAGE_HEIGHT / 2);
       ctx.fillStyle = ink;
-
-      const stagger = config.id === 'readable' ? 0.055 : 0.006;
-      const revealSpan = config.id === 'readable' ? 0.42 : 0.3;
-
-      const fallIn = config.id === 'readable' ? 120 : 190;
-      const fallOut = config.id === 'readable' ? 70 : 130;
-      const exit = 1 - outP;
 
       for (const line of lines) {
         const entry = reducedMotion
           ? 1
-          : Math.max(0, Math.min(1, (elapsed - 0.2 - line.order * stagger) / revealSpan));
+          : Math.max(0, Math.min(1, (elapsed - 0.2 - line.order * 0.055) / 0.42));
         const eased = entry * entry * (3 - 2 * entry);
-        const dropIn = reducedMotion ? 0 : (1 - eased) * -fallIn;
-        const dropOut = reducedMotion ? 0 : exit * exit * fallOut;
-        const flicker =
-          config.id === 'cinematic'
-            ? 0.9 + 0.1 * Math.sin(elapsed * 2.1 + line.order * 0.6)
-            : 1;
-        const alpha = envelope * config.inkAlpha * eased * flicker;
+        const dropIn = reducedMotion ? 0 : (1 - eased) * -120;
+        const dropOut = reducedMotion ? 0 : exit * exit * 70;
+        const alpha = envelope * config.inkAlpha * eased;
 
         if (alpha <= 0.01) continue;
-        const lineY = line.y + dropIn + dropOut;
-
-        if (config.id === 'cinematic' && line.order % 2 === 0) {
-          ctx.globalAlpha = alpha * 0.16;
-          ctx.fillText(line.text, line.x, lineY - fallSpeed * 0.8);
-        }
-
         ctx.globalAlpha = alpha;
-        ctx.fillText(line.text, line.x, lineY);
+        ctx.fillText(line.text, line.x, line.y + dropIn + dropOut);
       }
 
       ctx.restore();
@@ -170,16 +106,15 @@
       // overlap solid; clipping a single joined path can carve a hole where subpaths cross.
       ctx.setTransform(sx, 0, 0, sy, 0, 0);
       ctx.globalCompositeOperation = 'destination-in';
-      ctx.drawImage(scene.mask, 0, 0);
+      ctx.drawImage(readable.mask, 0, 0);
       ctx.globalCompositeOperation = 'source-over';
 
-      const drawProp = (
+      const drawJar = (
         prop: PropScene,
         target: HTMLCanvasElement,
         x: number,
         y: number,
         rotation: number,
-        scale: number,
         alpha: number,
       ): void => {
         if (alpha <= 0.01) return;
@@ -204,40 +139,21 @@
         ctx.globalAlpha = alpha;
         ctx.translate(x, y);
         ctx.rotate(rotation);
-        ctx.scale(scale, scale);
         ctx.drawImage(target, -target.width / 2, -target.height / 2);
         ctx.setTransform(sx, 0, 0, sy, 0, 0);
         ctx.globalAlpha = 1;
       };
 
-      // The jar named in the passage rises past Alice once per shot.
       if (jarScene && jarCanvas && !reducedMotion) {
-        const readable = config.id === 'readable';
-        const jarY = 660 - (readable ? 520 : 760) * progress;
-        const jarX = readable ? 690 : 676;
         const jarAlpha =
-          envelope *
-          (readable ? 0.5 : 0.85) *
-          Math.min(1, progress * 8) *
-          Math.min(1, (1 - progress) * 8);
-
-        drawProp(
-          jarScene,
-          jarCanvas,
-          jarX + 80,
-          jarY + 95,
-          -0.08 + progress * 0.16,
-          1,
-          jarAlpha,
-        );
+          envelope * 0.5 * Math.min(1, progress * 8) * Math.min(1, (1 - progress) * 8);
+        drawJar(jarScene, jarCanvas, 690 + 80, 660 - 520 * progress + 95, -0.08 + progress * 0.16, jarAlpha);
       }
 
-      // Loose words from the passage drift up the sides of the well.
       if (fragments && !reducedMotion) {
-        const fragmentAlpha = envelope * (config.id === 'cinematic' ? 0.34 : 0.18);
         ctx.setTransform(sx, 0, 0, sy, 0, 0);
-        ctx.globalAlpha = fragmentAlpha;
-        const span = module.STAGE_HEIGHT + 100;
+        ctx.globalAlpha = envelope * 0.18;
+        const span = mod.STAGE_HEIGHT + 100;
 
         for (const fragment of fragments) {
           const travelled =
@@ -253,8 +169,101 @@
         }
         ctx.globalAlpha = 1;
       }
+    };
 
-      const CROSSFADE = 280;
+    const drawCinematic = (
+      ctx: CanvasRenderingContext2D,
+      mod: typeof import('../scene'),
+      shot: CinematicScene,
+      progress: number,
+    ): void => {
+      const tile = mod.TUNNEL_TILE_HEIGHT;
+      ctx.save();
+      ctx.translate(mod.STAGE_WIDTH / 2, mod.STAGE_HEIGHT / 2);
+      ctx.rotate(Math.sin(progress * Math.PI * 2) * 0.006);
+      const zoom = 1.025 + progress * 0.02;
+      ctx.scale(zoom, zoom);
+      ctx.translate(-mod.STAGE_WIDTH / 2, -mod.STAGE_HEIGHT / 2);
+
+      for (const layer of shot.layers) {
+        const offset = -((progress * layer.speed) % 1) * tile;
+        ctx.drawImage(layer.canvas, 0, offset, mod.STAGE_WIDTH, tile * 2);
+      }
+
+      const bob = Math.sin(progress * Math.PI * 2) * 4;
+      ctx.save();
+      ctx.translate(mod.STAGE_WIDTH / 2, 296 + bob);
+      ctx.rotate(Math.sin(progress * Math.PI * 2 + 0.4) * 0.03);
+      ctx.drawImage(shot.alice, -mod.ALICE_WIDTH / 2, -mod.ALICE_HEIGHT / 2, mod.ALICE_WIDTH, mod.ALICE_HEIGHT);
+      ctx.restore();
+
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    };
+
+    const draw = (now: number): void => {
+      rafId = requestAnimationFrame(draw);
+      if (disposed || !module) return;
+
+      const compact = canvas.clientWidth < 560;
+      if ((sceneVariant !== variant || sceneCompact !== compact) && !building) {
+        building = true;
+
+        // Keep the outgoing text set on screen while it crossfades into the incoming one.
+        if (canvas.width > 0) {
+          ghost = document.createElement('canvas');
+          ghost.width = canvas.width;
+          ghost.height = canvas.height;
+          ghost.getContext('2d')?.drawImage(canvas, 0, 0);
+          ghostAt = now;
+        }
+
+        if (variant === 'cinematic') {
+          cinematic ??= module.buildCinematic();
+          scene = undefined;
+        } else {
+          scene = module.buildScene(variant, compact);
+        }
+        sceneVariant = variant;
+        sceneCompact = compact;
+        startedAt = performance.now();
+        building = false;
+      }
+
+      const delta = now - lastFrameAt;
+      lastFrameAt = now;
+      if (delta > 0 && delta < 250) deltas.push(delta);
+      if (deltas.length > 240) deltas.shift();
+
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      let elapsed: number;
+      if (reducedMotion) {
+        elapsed = SHOT_DURATION * 0.45;
+      } else if (paused) {
+        pausedElapsed ??= ((now - startedAt) / 1000) % SHOT_DURATION;
+        elapsed = pausedElapsed;
+      } else {
+        pausedElapsed = undefined;
+        elapsed = ((now - startedAt) / 1000) % SHOT_DURATION;
+      }
+
+      const renderStart = performance.now();
+      const sx = canvas.width / module.STAGE_WIDTH;
+      const sy = canvas.height / module.STAGE_HEIGHT;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.setTransform(sx, 0, 0, sy, 0, 0);
+
+      const progress = elapsed / SHOT_DURATION;
+
+      if (variant === 'cinematic' && cinematic) {
+        drawCinematic(ctx, module, cinematic, progress);
+      } else if (scene) {
+        drawReadable(ctx, module, scene, sx, sy, elapsed);
+      }
+
       if (ghost && now - ghostAt < CROSSFADE) {
         const p = (now - ghostAt) / CROSSFADE;
         ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -265,18 +274,36 @@
         ghost = undefined;
       }
 
+      drawTimes.push(performance.now() - renderStart);
+      if (drawTimes.length > 240) drawTimes.shift();
+
       if (now - lastReportAt > 400 && deltas.length > 20) {
         lastReportAt = now;
         const sorted = [...deltas].sort((a, b) => a - b);
         const median = sorted[Math.floor(sorted.length / 2)];
         const p95 = sorted[Math.floor(sorted.length * 0.95)];
+        const drawSorted = [...drawTimes].sort((a, b) => a - b);
+        const drawMedian = drawSorted[Math.floor(drawSorted.length / 2)];
+        const drawP95 = drawSorted[Math.floor(drawSorted.length * 0.95)];
         fps = Math.round(1000 / median);
         frameMs = Math.round(p95 * 10) / 10;
         (
           window as unknown as {
-            __calligramFrameStats?: { medianMs: number; p95Ms: number; fps: number };
+            __calligramFrameStats?: {
+              medianMs: number;
+              p95Ms: number;
+              fps: number;
+              drawMedianMs?: number;
+              drawP95Ms?: number;
+            };
           }
-        ).__calligramFrameStats = { medianMs: median, p95Ms: p95, fps };
+        ).__calligramFrameStats = {
+          medianMs: median,
+          p95Ms: p95,
+          fps,
+          drawMedianMs: Math.round(drawMedian * 10) / 10,
+          drawP95Ms: Math.round(drawP95 * 10) / 10,
+        };
       }
     };
 
@@ -285,7 +312,12 @@
       if (disposed) return;
 
       await Promise.all([document.fonts.load('19px Itim'), document.fonts.load('10px Itim')]);
-      scene = module.buildScene(variant, canvas.clientWidth < 560);
+      await document.fonts.ready;
+      if (variant === 'cinematic') {
+        cinematic = module.buildCinematic();
+      } else {
+        scene = module.buildScene(variant, canvas.clientWidth < 560);
+      }
       sceneVariant = variant;
       sceneCompact = canvas.clientWidth < 560;
 
@@ -295,7 +327,6 @@
       jarCanvas.height = module.JAR_HEIGHT;
       fragments = module.buildFragments();
 
-
       resize();
       resizeObserver = new ResizeObserver(resize);
       resizeObserver.observe(canvas);
@@ -303,6 +334,14 @@
       lastFrameAt = performance.now();
       startedAt = performance.now();
       rafId = requestAnimationFrame(draw);
+
+      // Pre-render the cinematic well once the readable frame has settled, so the switch is instant.
+      if (variant === 'readable') {
+        warmupId = window.setTimeout(() => {
+          if (disposed || cinematic) return;
+          cinematic = module?.buildCinematic();
+        }, 1600);
+      }
     };
 
     void boot();
@@ -310,6 +349,7 @@
     return () => {
       disposed = true;
       cancelAnimationFrame(rafId);
+      clearTimeout(warmupId);
       resizeObserver?.disconnect();
     };
   });
@@ -318,7 +358,7 @@
 <div
   class="stage-shell"
   role="img"
-  aria-label="The fall down the rabbit hole, written as text inside a keyhole silhouette."
+  aria-label="The fall down the rabbit hole, drawn in words: text walls stream past Alice as she falls."
 >
   <canvas bind:this={canvas} class="calligram-canvas"></canvas>
   <span class:on={variant === 'cinematic'} class="vignette" aria-hidden="true"></span>
@@ -340,7 +380,6 @@
     width: 100%;
     aspect-ratio: 900 / 560;
     background: var(--paper-50);
-    border-radius: var(--radius-md);
   }
 
   .stage-shell {
@@ -350,7 +389,6 @@
   .vignette {
     position: absolute;
     inset: 0;
-    border-radius: var(--radius-md);
     pointer-events: none;
     opacity: 0;
     transition: opacity 280ms ease;
@@ -368,10 +406,9 @@
 
   .frame-readout {
     margin-top: var(--space-2);
+    color: var(--text-muted);
     font-family: var(--font-mono);
     font-size: var(--text-xs);
-    color: var(--text-secondary);
     text-align: right;
-    font-variant-numeric: tabular-nums;
   }
 </style>

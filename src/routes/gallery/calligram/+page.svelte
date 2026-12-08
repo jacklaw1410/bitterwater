@@ -5,8 +5,8 @@
   import type { VariantId } from './scene';
 
   const options: { id: VariantId; label: string; hint: string }[] = [
-    { id: 'readable', label: 'Readable', hint: 'One sentence, large type' },
-    { id: 'cinematic', label: 'Cinematic', hint: 'Dense texture, unreadable' },
+    { id: 'readable', label: 'Readable', hint: 'One passage, large type, keyhole' },
+    { id: 'cinematic', label: 'Cinematic', hint: 'Endless text well, drawn in contour lines' },
   ];
 
   let variant = $state<VariantId>('readable');
@@ -17,14 +17,16 @@
   <title>Calligram: Down the Rabbit-Hole | Bitter Water</title>
   <meta
     name="description"
-    content="Alice's fall set as a calligram, laid out line by line with Pretext."
+    content="Alice's fall drawn in text: a keyhole calligram and an endless well of words, laid out with Pretext."
   />
 </svelte:head>
 
 <h1>Down the Rabbit-Hole</h1>
 <p>
   A calligram holds a passage inside the shape its words describe. Pretext measures every line, then
-  drops it into a slot carved from the keyhole silhouette. The shot loops every five seconds.
+  sets it into the keyhole or bends it along Alice's contours and the walls of the well. The
+  cinematic wall is one seamless tile, so it can fall forever without a cut. The shot loops every
+  4.8 seconds.
 </p>
 
 <div class="experiment-sheet calligram-sheet">
