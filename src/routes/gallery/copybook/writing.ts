@@ -20,7 +20,7 @@ export const GLYPH_SIZE = 21;
 /** Extra space between glyphs in page units. */
 export const TRACKING = 1;
 /** How far the ink settles below its ruled baseline. */
-export const INK_SIT = 7;
+export const INK_SIT = 3;
 
 /** One page of laid-out ink. */
 export interface InkPage {

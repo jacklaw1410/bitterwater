@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { baselineAt } from './geometry';
+import { buildGlyph } from './glyphs';
 import { PASSAGE } from './passage';
 import { DURATION, INK_SIT, LINES_PER_PAGE, layoutPassage, splitPassage } from './writing';
 
@@ -44,6 +45,43 @@ describe('copybook layout', () => {
 
     expect(left.y).toBeCloseTo(baselineAt(168 + INK_SIT, left.x, 'left'), 6);
     expect(right.y).toBeCloseTo(baselineAt(168 + INK_SIT, right.x, 'right'), 6);
+  });
+
+  it('seats glyph baselines on their ruled line, not a line lower', () => {
+    const { glyph } = buildGlyph({
+      char: 'o',
+      anchorX: 200,
+      baseY: 300,
+      side: 'left',
+      size: 21,
+      shrink: 1,
+      seed: 1,
+      startTime: 0,
+    });
+    const ys = glyph.strokes.flatMap((stroke) =>
+      (stroke.d.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number).filter((_, index) => index % 2 === 1),
+    );
+
+    // The glyph's lowest point is its baseline; roughing may nudge it a little.
+    expect(Math.abs(Math.max(...ys) - glyph.y)).toBeLessThan(4);
+  });
+
+  it('drops descenders below the ruled baseline', () => {
+    const { glyph } = buildGlyph({
+      char: 'p',
+      anchorX: 200,
+      baseY: 300,
+      side: 'left',
+      size: 21,
+      shrink: 1,
+      seed: 1,
+      startTime: 0,
+    });
+    const ys = glyph.strokes.flatMap((stroke) =>
+      (stroke.d.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number).filter((_, index) => index % 2 === 1),
+    );
+
+    expect(Math.max(...ys)).toBeGreaterThan(glyph.y);
   });
 
   it('fits the writing inside a sensible stroke budget', () => {

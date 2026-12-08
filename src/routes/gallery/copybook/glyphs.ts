@@ -490,7 +490,8 @@ export const buildGlyph = ({
   const strokes = glyph.strokes.map((stroke, strokeIndex) => {
     const placed = stroke.map(([x, y]) => {
       const xPage = anchorX + x * unit;
-      const yPage = baseY + y * unit - surfaceOffset(xPage, side);
+      // y = 100 is the baseline, so subtract the x-height when projecting.
+      const yPage = baseY + (y - 100) * unit - surfaceOffset(xPage, side);
       return [xPage, yPage] as Point;
     });
     const rough = roughen(placed, hashSeed(seed, strokeIndex + 1));
