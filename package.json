@@ -32,6 +32,7 @@
     "generate:thumbnails": "bun scripts/generate-thumbnails.ts"
   },
   "dependencies": {
+    "@chenglou/pretext": "^1.0.0",
     "@techstark/opencv-js": "5.0.0-release.1",
     "bits-ui": "^2.18.1",
     "heic-to": "^1.5.2"
