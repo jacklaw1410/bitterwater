@@ -558,141 +558,347 @@ const drawPathText = (
   }
 };
 
-interface WallSpec {
-  readonly fontPx: number;
-  readonly rowStep: number;
-  readonly columns: readonly (readonly [number, number])[];
-  readonly amplitude: number;
-  readonly cycles: number;
-  readonly alpha: number;
-  readonly centerAlpha: number;
-  readonly shelves: boolean;
-}
+const CYLINDER_BOW = 22;
 
-const WALL_SPECS = {
-  far: {
-    fontPx: 6.2,
-    rowStep: 10,
-    columns: [
-      [26, 306],
-      [330, 570],
-      [594, 874],
-    ],
-    amplitude: 3,
-    cycles: 2,
-    alpha: 0.3,
-    centerAlpha: 0.4,
-    shelves: false,
-  },
-  mid: {
-    fontPx: 8.3,
-    rowStep: 14,
-    columns: [
-      [8, 274],
-      [626, 892],
-    ],
-    amplitude: 6,
-    cycles: 3,
-    alpha: 0.48,
-    centerAlpha: 0.07,
-    shelves: true,
-  },
-} satisfies Record<string, WallSpec>;
-
-const wallBaseline = (
-  x0: number,
+const cylinderPath = (
+  left: number,
   width: number,
   y: number,
-  amplitude: number,
-  cycles: number,
+  bow: number,
   phase: number,
 ): Point[] => {
   const points: Point[] = [];
-  const steps = 28;
+  const steps = 36;
 
-  for (let i = 0; i <= steps; i += 1) {
-    const t = i / steps;
+  for (let step = 0; step <= steps; step += 1) {
+    const t = step / steps;
     points.push({
-      x: x0 + t * width,
-      y:
-        y +
-        amplitude * Math.sin(t * Math.PI * 2 * cycles + phase) +
-        amplitude * 0.3 * Math.sin(t * Math.PI * 2 * cycles * 2 + phase * 2),
+      x: left + t * width,
+      y: y - bow * Math.sin(t * Math.PI) + Math.sin(t * Math.PI * 3 + phase) * 1.5,
     });
   }
 
   return points;
 };
 
-const SHELF_WORDS = [
+const setText = (
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  path: Point[],
+  font: string,
+  alpha: number,
+  start = 0,
+  tracking = 0.35,
+): void => {
+  ctx.globalAlpha = alpha;
+  drawPathText(ctx, text, font, path, { start, tracking, inset: 1.5 });
+  ctx.globalAlpha = 1;
+};
+
+const SPINE_WORDS = [
   'maps',
   'pictures',
   'cupboards',
   'book-shelves',
-  'jar',
   'marmalade',
   'pegs',
   'down',
   'well',
   'dark',
+  'slowly',
 ];
 
-const drawShelves = (ctx: CanvasRenderingContext2D, random: () => number): void => {
-  const spineFonts = [4.8, 5.5, 6.2, 6.8];
+/** A shelf is a curved run of words with book spines and stacked horizontal word-books. */
+const drawWordShelf = (
+  ctx: CanvasRenderingContext2D,
+  left: number,
+  right: number,
+  y: number,
+  random: () => number,
+): void => {
+  const plank = cylinderPath(left, right - left, y, 9, random() * 3);
+  setText(
+    ctx,
+    'book-shelves maps pictures cupboards ',
+    plank,
+    `5.3px ${WALL_FONT}`,
+    0.62,
+    left * 0.4,
+  );
 
-  for (let shelf = 0; shelf < 4; shelf += 1) {
-    const y = 140 * (shelf + 1);
-    if (y >= TUNNEL_TILE_HEIGHT) continue;
+  let x = left + 5;
+  while (x < right - 9) {
+    const count = 3 + Math.floor(random() * 4);
+    for (let spine = 0; spine < count && x < right - 9; spine += 1) {
+      const width = 5 + random() * 4;
+      const height = 17 + random() * 31;
+      const size = 4.4 + random() * 1.9;
+      const word = SPINE_WORDS[Math.floor(random() * SPINE_WORDS.length)] ?? 'down';
 
-    for (const [left, right] of [
-      [24, 268],
-      [632, 876],
-    ] as const) {
-      const shelfPath = wallBaseline(left, right - left, y, 2.2, 2, shelf * 1.7 + 0.4);
-      ctx.globalAlpha = 0.44;
-      drawPathText(
-        ctx,
-        'book-shelves maps pictures cupboards ',
-        `${4.6}px ${WALL_FONT}`,
-        shelfPath,
-        {
-          start: shelf * 53,
-          tracking: 0.5,
-          inset: 2,
-        },
-      );
+      ctx.save();
+      ctx.translate(x + width / 2, y - height / 2 - 2);
+      ctx.rotate(-Math.PI / 2 + (random() - 0.5) * 0.1);
+      ctx.font = `${size}px ${WALL_FONT}`;
+      ctx.globalAlpha = 0.55 + random() * 0.3;
+      ctx.fillText(word, 0, 0);
+      ctx.restore();
 
-      let x = left + 7;
-      while (x < right - 10) {
-        const run = 3 + Math.floor(random() * 4);
-
-        for (let book = 0; book < run && x < right - 8; book += 1) {
-          const width = 5 + random() * 4;
-          const height = 12 + random() * 24;
-          const spine = SHELF_WORDS[Math.floor(random() * SHELF_WORDS.length)] ?? 'book';
-          const size = spineFonts[Math.floor(random() * spineFonts.length)] ?? 6;
-          const lean = (random() - 0.5) * 0.16;
-
-          ctx.font = `${size}px ${WALL_FONT}`;
-          ctx.globalAlpha = 0.4 + random() * 0.28;
-          ctx.save();
-          ctx.translate(x + width / 2, y - height / 2 - 2);
-          ctx.rotate(-Math.PI / 2 + lean);
-          ctx.fillText(spine, 0, 0);
-          ctx.restore();
-          x += width + 2;
-        }
-
-        x += 6 + random() * 12;
-      }
+      x += width + 2;
     }
+    x += 5 + random() * 10;
   }
 
-  ctx.globalAlpha = 1;
+  // Books lying flat above the shelf.
+  for (let row = 0; row < 3; row += 1) {
+    const inset = 10 + row * 7;
+    const bookPath = cylinderPath(
+      left + inset,
+      right - left - inset * 2,
+      y - 7 - row * 8,
+      6,
+      row * 1.7,
+    );
+    setText(ctx, 'book-shelves maps pictures ', bookPath, `5px ${WALL_FONT}`, 0.44, row * 41);
+  }
 };
 
-const buildWallLayer = (depth: keyof typeof WALL_SPECS): HTMLCanvasElement => {
-  const spec = WALL_SPECS[depth];
+const drawWordCupboard = (
+  ctx: CanvasRenderingContext2D,
+  left: number,
+  top: number,
+  width: number,
+  height: number,
+): void => {
+  const outer = roundRectPoints(left, top, width, height, 4);
+  setText(
+    ctx,
+    ENGRAVING_TEXT,
+    [...outer, outer[0] ?? { x: left, y: top }],
+    `5.4px ${WALL_FONT}`,
+    0.72,
+    5,
+  );
+
+  const middle = left + width / 2;
+  const leftDoor = roundRectPoints(left + 4, top + 18, width / 2 - 6, height - 23, 2);
+  const rightDoor = roundRectPoints(middle + 2, top + 18, width / 2 - 6, height - 23, 2);
+  setText(
+    ctx,
+    ENGRAVING_TEXT,
+    [...leftDoor, leftDoor[0] ?? { x: left, y: top }],
+    `4.8px ${WALL_FONT}`,
+    0.52,
+    19,
+  );
+  setText(
+    ctx,
+    ENGRAVING_TEXT,
+    [...rightDoor, rightDoor[0] ?? { x: middle, y: top }],
+    `4.8px ${WALL_FONT}`,
+    0.52,
+    31,
+  );
+
+  setText(
+    ctx,
+    'cupboards ',
+    cylinderPath(left + 12, width - 24, top + 10, 3, 0.8),
+    `6.2px ${WALL_FONT}`,
+    0.82,
+    3,
+  );
+
+  // Knobs and two faint interior shelves.
+  ctx.globalAlpha = 0.7;
+  ctx.fillText('pegs', middle - 9, top + height * 0.52);
+  ctx.fillText('pegs', middle + 9, top + height * 0.52);
+  ctx.globalAlpha = 1;
+  for (let shelf = 0; shelf < 2; shelf += 1) {
+    setText(
+      ctx,
+      'shelves books jars ',
+      cylinderPath(left + 12, width - 24, top + height * (0.32 + shelf * 0.28), 4, shelf * 1.8),
+      `4.6px ${WALL_FONT}`,
+      0.24,
+      shelf * 17,
+    );
+  }
+};
+
+const drawWordFrame = (
+  ctx: CanvasRenderingContext2D,
+  left: number,
+  top: number,
+  width: number,
+  height: number,
+  rotation: number,
+): void => {
+  ctx.save();
+  ctx.translate(left + width / 2, top + height / 2);
+  ctx.rotate(rotation);
+
+  const outer = roundRectPoints(-width / 2, -height / 2, width, height, 2);
+  setText(ctx, ENGRAVING_TEXT, [...outer, outer[0] ?? { x: 0, y: 0 }], `5px ${WALL_FONT}`, 0.8, 9);
+
+  const inner = roundRectPoints(-width / 2 + 6, -height / 2 + 6, width - 12, height - 12, 1);
+  setText(
+    ctx,
+    ENGRAVING_TEXT,
+    [...inner, inner[0] ?? { x: 0, y: 0 }],
+    `4.4px ${WALL_FONT}`,
+    0.42,
+    23,
+  );
+
+  setText(
+    ctx,
+    'pictures ',
+    cylinderPath(-width / 2 + 9, width - 18, 2, 2, 0.4),
+    `5px ${WALL_FONT}`,
+    0.52,
+    4,
+  );
+
+  // Hanging wire and peg.
+  setText(
+    ctx,
+    'pegs ',
+    cubicPoints(
+      -width / 2 + 4,
+      -height / 2,
+      -width / 4,
+      -height / 2 - 16,
+      width / 4,
+      -height / 2 - 16,
+      width / 2 - 4,
+      -height / 2,
+      12,
+    ),
+    `4px ${WALL_FONT}`,
+    0.4,
+    0,
+  );
+  ctx.restore();
+};
+
+const drawWordMap = (
+  ctx: CanvasRenderingContext2D,
+  left: number,
+  top: number,
+  width: number,
+  height: number,
+): void => {
+  const outline = [
+    ...cubicPoints(
+      left,
+      top + 6,
+      left + width * 0.32,
+      top - 5,
+      left + width * 0.68,
+      top + 8,
+      left + width,
+      top,
+      10,
+    ),
+    ...cubicPoints(
+      left + width,
+      top,
+      left + width - 6,
+      top + height * 0.36,
+      left + width + 3,
+      top + height * 0.7,
+      left + width - 4,
+      top + height,
+      10,
+    ),
+    ...cubicPoints(
+      left + width - 4,
+      top + height,
+      left + width * 0.62,
+      top + height + 7,
+      left + width * 0.3,
+      top + height - 7,
+      left,
+      top + height,
+      10,
+    ),
+    ...cubicPoints(
+      left,
+      top + height,
+      left + 5,
+      top + height * 0.66,
+      left - 3,
+      top + height * 0.34,
+      left,
+      top + 6,
+      10,
+    ),
+  ];
+  setText(ctx, ENGRAVING_TEXT, outline, `4.9px ${WALL_FONT}`, 0.78, 3);
+
+  // Grid, route, and a cross marker.
+  for (let line = 1; line < 3; line += 1) {
+    setText(
+      ctx,
+      'maps ',
+      linePoints(left + 8, top + (height / 3) * line, left + width - 8, top + (height / 3) * line),
+      `4.2px ${WALL_FONT}`,
+      0.34,
+      line * 11,
+    );
+    setText(
+      ctx,
+      'pictures ',
+      linePoints(left + (width / 3) * line, top + 7, left + (width / 3) * line, top + height - 7),
+      `4.2px ${WALL_FONT}`,
+      0.3,
+      line * 13,
+    );
+  }
+  setText(
+    ctx,
+    'maps ',
+    cubicPoints(
+      left + 12,
+      top + height * 0.72,
+      left + width * 0.35,
+      top + height * 0.56,
+      left + width * 0.62,
+      top + height * 0.78,
+      left + width - 14,
+      top + height * 0.6,
+      14,
+    ),
+    `4.6px ${WALL_FONT}`,
+    0.56,
+    2,
+  );
+  ctx.globalAlpha = 0.66;
+  ctx.fillText('X', left + width * 0.62, top + height * 0.58);
+  ctx.globalAlpha = 1;
+
+  // Peg and string.
+  setText(
+    ctx,
+    'pegs ',
+    cubicPoints(
+      left + width * 0.18,
+      top + 2,
+      left + width * 0.38,
+      top - 16,
+      left + width * 0.62,
+      top - 16,
+      left + width * 0.82,
+      top + 2,
+      12,
+    ),
+    `4px ${WALL_FONT}`,
+    0.42,
+    0,
+  );
+};
+
+const buildCylinderTile = (): HTMLCanvasElement => {
   const scale = 1.5;
   const canvas = document.createElement('canvas');
   canvas.width = STAGE_WIDTH * scale;
@@ -706,61 +912,54 @@ const buildWallLayer = (depth: keyof typeof WALL_SPECS): HTMLCanvasElement => {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  const rows = Math.floor(TUNNEL_TILE_HEIGHT / spec.rowStep);
-  const font = `${spec.fontPx}px ${WALL_FONT}`;
-  const random = mulberry32(depth === 'far' ? 7 : depth === 'mid' ? 23 : 41);
+  const random = mulberry32(97);
 
-  for (let row = 0; row < rows; row += 1) {
-    const visualRow = row % rows;
-    const rowY = visualRow * spec.rowStep + spec.rowStep * 0.62;
-
-    for (let column = 0; column < spec.columns.length; column += 1) {
-      const bounds = spec.columns[column];
-      if (!bounds) continue;
-      const [left, right] = bounds;
-      const width = right - left;
-      const phase = (visualRow / rows) * Math.PI * 2 + column * 1.4;
-      const path = wallBaseline(left, width, rowY, spec.amplitude, spec.cycles, phase);
-      const light = 0.78 + 0.22 * Math.sin((visualRow / rows) * Math.PI * 2 + column * 2.1);
-
-      ctx.globalAlpha = spec.alpha * light;
-      drawPathText(ctx, WALL_TEXT, font, path, {
-        start: (visualRow * 53 + column * 97 + Math.round(spec.fontPx) * 11) % 500,
-        tracking: 0.35,
-        inset: 2,
-      });
+  // Curved courses wrap the left and right walls toward the centre opening.
+  for (let row = 0; row < 62; row += 1) {
+    const y = row * 9.2 + 4;
+    for (const [left, right, bow, size, alpha] of [
+      [0, 302, CYLINDER_BOW, 6.2, 0.42],
+      [598, 900, CYLINDER_BOW, 6.2, 0.42],
+      [0, 238, CYLINDER_BOW + 7, 7.4, 0.26],
+      [662, 900, CYLINDER_BOW + 7, 7.4, 0.26],
+    ] as const) {
+      setText(
+        ctx,
+        WALL_TEXT,
+        cylinderPath(left, right - left, y, bow, row * 0.83 + left * 0.02),
+        `${size}px ${WALL_FONT}`,
+        alpha * (0.78 + random() * 0.34),
+        row * 43 + left,
+      );
     }
   }
 
-  if (spec.shelves) {
-    ctx.font = `${spec.fontPx}px ${WALL_FONT}`;
-    drawShelves(ctx, random);
+  // Far wall: nearly lost in the dark, just enough to feel the shaft continue.
+  for (let row = 0; row < 62; row += 2) {
+    setText(
+      ctx,
+      WALL_TEXT,
+      cylinderPath(312, 276, row * 9.2 + 4, -18, row * 0.61),
+      `6px ${WALL_FONT}`,
+      0.08,
+      row * 29,
+    );
   }
 
-  if (depth === 'far') {
-    for (let ring = 0; ring < 8; ring += 1) {
-      const y = 35 + ring * 70;
-      const path = quadPoints(30, y, 450, y + 18, 870, y, 32);
-      ctx.globalAlpha = 0.12;
-      drawPathText(ctx, WALL_TEXT, `${5.2}px ${WALL_FONT}`, path, {
-        start: ring * 83,
-        tracking: 0.55,
-        inset: 4,
-      });
-    }
-  }
+  // Word-built furniture on the curved walls.
+  drawWordCupboard(ctx, 30, 34, 180, 120);
+  drawWordShelf(ctx, 16, 274, 208, random);
+  drawWordFrame(ctx, 44, 286, 90, 74, -0.05);
+  drawWordShelf(ctx, 20, 258, 424, random);
+  drawWordCupboard(ctx, 46, 470, 168, 82);
 
-  // Fade the walls towards the middle of the shaft so the centre stays open.
-  const mask = ctx.createLinearGradient(0, 0, STAGE_WIDTH, 0);
-  mask.addColorStop(0, 'rgba(0,0,0,1)');
-  mask.addColorStop(0.26, `rgba(0,0,0,${0.72 + spec.centerAlpha * 0.28})`);
-  mask.addColorStop(0.5, `rgba(0,0,0,${spec.centerAlpha})`);
-  mask.addColorStop(0.74, `rgba(0,0,0,${0.72 + spec.centerAlpha * 0.28})`);
-  mask.addColorStop(1, 'rgba(0,0,0,1)');
-  ctx.globalCompositeOperation = 'destination-in';
-  ctx.fillStyle = mask;
-  ctx.fillRect(0, 0, STAGE_WIDTH, TUNNEL_TILE_HEIGHT);
-  ctx.globalCompositeOperation = 'source-over';
+  drawWordMap(ctx, 656, 24, 120, 92);
+  drawWordFrame(ctx, 790, 40, 74, 64, 0.04);
+  drawWordShelf(ctx, 628, 884, 190, random);
+  drawWordFrame(ctx, 704, 438, 66, 58, -0.06);
+  drawWordMap(ctx, 786, 420, 96, 78);
+  drawWordShelf(ctx, 636, 884, 520, random);
+
   ctx.globalAlpha = 1;
   ctx.restore();
 
@@ -1034,177 +1233,243 @@ const buildAlice = (): HTMLCanvasElement => {
   return canvas;
 };
 
-export type PropKind = 'jar' | 'watch' | 'key' | 'map' | 'book' | 'frame';
+export const CINEMATIC_DURATION = 12;
+export const JAR_SPRITE_WIDTH = 190;
+export const JAR_SPRITE_HEIGHT = 250;
+export const HAND_SIZE = 124;
+export const JAR_SHELF_WIDTH = 260;
+export const JAR_SHELF_HEIGHT = 96;
 
-interface PropCanvas {
-  readonly canvas: HTMLCanvasElement;
-  readonly width: number;
-  readonly height: number;
-}
-
-const propSurface = (
-  width: number,
-  height: number,
-): { ctx: CanvasRenderingContext2D; canvas: HTMLCanvasElement } => {
+/**
+ * The jar is text around glass: "ORANGE MARMALADE" follows the shoulder, base and sides, while the
+ * middle stays completely empty.
+ */
+const buildMarmaladeJar = (): HTMLCanvasElement => {
   const scale = 2;
   const canvas = document.createElement('canvas');
-  canvas.width = width * scale;
-  canvas.height = height * scale;
+  canvas.width = JAR_SPRITE_WIDTH * scale;
+  canvas.height = JAR_SPRITE_HEIGHT * scale;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('2D canvas unavailable');
+
   ctx.scale(scale, scale);
   ctx.fillStyle = INK;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  return { ctx, canvas };
+
+  const body = [
+    ...cubicPoints(70, 58, 48, 76, 34, 118, 32, 158, 24),
+    ...cubicPoints(32, 158, 30, 198, 40, 226, 52, 236, 18),
+    ...cubicPoints(52, 236, 88, 248, 112, 248, 150, 236, 18),
+    ...cubicPoints(150, 236, 162, 226, 172, 198, 170, 158, 18),
+    ...cubicPoints(170, 158, 168, 118, 154, 76, 132, 58, 24),
+    ...cubicPoints(132, 58, 112, 50, 90, 50, 70, 58, 16),
+  ];
+  // Opaque paper inside the glass, so the empty centre reads as a hole in the wall text.
+  ctx.beginPath();
+  const firstBodyPoint = body[0] ?? { x: 70, y: 58 };
+  ctx.moveTo(firstBodyPoint.x, firstBodyPoint.y);
+  for (const point of body) ctx.lineTo(point.x, point.y);
+  ctx.closePath();
+  ctx.fillStyle = '#fffdf6';
+  ctx.fill();
+  ctx.fillStyle = INK;
+
+  setText(
+    ctx,
+    'ORANGE MARMALADE · ORANGE MARMALADE · ORANGE MARMALADE · ',
+    [...body, firstBodyPoint],
+    `8px ${WALL_FONT}`,
+    1,
+    0,
+    0.45,
+  );
+
+  // Shoulder and base read as separate bands of glass.
+  setText(
+    ctx,
+    'ORANGE MARMALADE · ORANGE MARMALADE · ',
+    [
+      ...cubicPoints(44, 80, 66, 62, 96, 62, 118, 72, 18),
+      ...cubicPoints(118, 72, 138, 80, 154, 92, 158, 116, 14),
+    ],
+    `6.8px ${WALL_FONT}`,
+    0.9,
+    0,
+  );
+  setText(
+    ctx,
+    'ORANGE MARMALADE · ',
+    cubicPoints(50, 222, 76, 238, 116, 238, 146, 222, 18),
+    `6.6px ${WALL_FONT}`,
+    0.84,
+    0,
+  );
+
+  // Side words run down the glass; nothing is set inside the body.
+  setText(
+    ctx,
+    'ORANGE ',
+    cubicPoints(33, 102, 24, 132, 26, 178, 40, 216, 18),
+    `6.4px ${WALL_FONT}`,
+    0.82,
+    1,
+  );
+  setText(
+    ctx,
+    'MARMALADE ',
+    cubicPoints(157, 102, 168, 132, 166, 178, 152, 216, 18),
+    `6.4px ${WALL_FONT}`,
+    0.82,
+    1,
+  );
+
+  // Lid and mouth.
+  const lid = roundRectPoints(58, 18, 74, 24, 7);
+  setText(
+    ctx,
+    'ORANGE MARMALADE · ',
+    [...lid, lid[0] ?? { x: 58, y: 18 }],
+    `6.2px ${WALL_FONT}`,
+    0.95,
+    1,
+  );
+  setText(ctx, 'ORANGE · ', ellipsePoints(95, 55, 33, 7, 0, 26), `5.2px ${WALL_FONT}`, 0.5, 0, 0.2);
+
+  return canvas;
 };
 
-const buildProp = (kind: PropKind): PropCanvas => {
-  const dims: Record<PropKind, readonly [number, number]> = {
-    jar: [120, 150],
-    watch: [110, 124],
-    key: [140, 64],
-    map: [130, 92],
-    book: [110, 120],
-    frame: [112, 92],
-  };
-  const [width, height] = dims[kind];
-  const { ctx, canvas } = propSurface(width, height);
-  let start = 11;
+const buildJarShelf = (): HTMLCanvasElement => {
+  const scale = 2;
+  const canvas = document.createElement('canvas');
+  canvas.width = JAR_SHELF_WIDTH * scale;
+  canvas.height = JAR_SHELF_HEIGHT * scale;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('2D canvas unavailable');
 
-  const propContour = (points: Point[], size: number, alpha: number, closed = true): void => {
-    const path = closed ? [...points, points[0] ?? { x: 0, y: 0 }] : points;
-    start += 29;
-    ctx.globalAlpha = alpha;
-    drawPathText(ctx, ENGRAVING_TEXT, `${size}px ${WALL_FONT}`, path, {
-      start,
-      tracking: 0.2,
-      inset: 1,
-    });
-    ctx.globalAlpha = 1;
-  };
+  ctx.scale(scale, scale);
+  ctx.fillStyle = INK;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.translate(10, 78);
+  drawWordShelf(ctx, 0, 240, 0, mulberry32(91));
 
-  if (kind === 'jar') {
-    const body = roundRectPoints(18, 42, 84, 98, 18);
-    propContour(body, 5.4, 0.9);
-    propContour(scalePoints(body, 60, 96, 0.88), 4.6, 0.4);
-    propContour(roundRectPoints(40, 30, 40, 16, 5), 4.6, 0.8);
-    propContour(roundRectPoints(34, 15, 52, 14, 4), 4.6, 0.8);
-    propContour(quadPoints(30, 94, 60, 102, 90, 94, 18), 4.4, 0.72, false);
-    propContour(quadPoints(32, 106, 60, 113, 88, 106, 18), 4.2, 0.55, false);
-    ctx.globalAlpha = 0.9;
-    drawPathText(
+  return canvas;
+};
+
+const buildReachingHand = (): HTMLCanvasElement => {
+  const canvas = document.createElement('canvas');
+  canvas.width = HAND_SIZE * 2;
+  canvas.height = HAND_SIZE * 2;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('2D canvas unavailable');
+
+  ctx.scale(2, 2);
+  ctx.fillStyle = INK;
+  ctx.textBaseline = 'middle';
+
+  const palm = ellipsePoints(46, 54, 15, 19, 0.2, 36);
+  setText(
+    ctx,
+    ENGRAVING_TEXT,
+    [...palm, palm[0] ?? { x: 31, y: 54 }],
+    `4.8px ${WALL_FONT}`,
+    0.95,
+    3,
+  );
+
+  // Four fingers and a thumb, each a short cursive contour.
+  const fingers = [
+    [34, 38, 22, 22, 18, 8],
+    [40, 34, 34, 16, 28, 4],
+    [48, 34, 48, 14, 44, 3],
+    [56, 36, 62, 18, 58, 6],
+  ];
+  for (const [x0, y0, x1, y1, x2, y2] of fingers) {
+    setText(
       ctx,
-      'ORANGE MARMALADE ',
-      `${5.2}px ${WALL_FONT}`,
-      quadPoints(28, 78, 60, 86, 92, 78, 20),
-      {
-        start: 0,
-        tracking: 0.1,
-        inset: 2,
-      },
+      ENGRAVING_TEXT,
+      cubicPoints(x0, y0, x0 - 2, y1, x2, y2, x1, y1, 10),
+      `5px ${WALL_FONT}`,
+      1,
+      11,
     );
-    ctx.globalAlpha = 1;
-  } else if (kind === 'watch') {
-    propContour(ellipsePoints(55, 68, 43, 43, 0, 64), 5.2, 0.88);
-    propContour(ellipsePoints(55, 68, 35, 35, 0, 56), 4.2, 0.4);
-    propContour(roundRectPoints(47, 12, 16, 12, 3), 4.2, 0.8);
-    propContour(ellipsePoints(55, 7, 5, 5, 0, 20), 3.8, 0.7);
-    propContour(linePoints(55, 68, 55, 38), 4.2, 0.85, false);
-    propContour(linePoints(55, 68, 76, 78), 4.2, 0.85, false);
-    propContour(ellipsePoints(55, 68, 4, 4, 0, 12), 3.6, 0.8);
-  } else if (kind === 'key') {
-    propContour(ellipsePoints(26, 32, 18, 15, 0, 40), 4.8, 0.86);
-    propContour(ellipsePoints(26, 32, 9, 7, 0, 28), 4, 0.42);
-    propContour(linePoints(44, 28, 124, 28), 4.6, 0.82, false);
-    propContour(linePoints(44, 37, 124, 37), 4.6, 0.82, false);
-    propContour(linePoints(104, 37, 104, 52), 4.2, 0.75, false);
-    propContour(linePoints(113, 37, 113, 48), 4.2, 0.75, false);
-    propContour(linePoints(122, 37, 122, 52), 4.2, 0.75, false);
-  } else if (kind === 'map') {
-    propContour(roundRectPoints(9, 10, 112, 72, 2), 4.8, 0.8);
-    propContour(linePoints(46, 12, 46, 80), 4.2, 0.42, false);
-    propContour(linePoints(86, 12, 86, 80), 4.2, 0.42, false);
-    propContour(cubicPoints(18, 42, 40, 30, 58, 56, 80, 42, 20), 4.4, 0.66, false);
-    propContour(cubicPoints(24, 64, 48, 54, 72, 72, 112, 54, 20), 4.2, 0.56, false);
-    // Compass and route marker: reads as a map, not a sheet of writing.
-    propContour(ellipsePoints(98, 24, 7, 7, 0, 20), 3.8, 0.6);
-    propContour(linePoints(98, 18, 98, 30), 3.4, 0.5, false);
-    propContour(linePoints(92, 24, 104, 24), 3.4, 0.5, false);
-    propContour(linePoints(58, 58, 66, 68), 4.2, 0.7, false);
-    propContour(linePoints(66, 58, 58, 68), 4.2, 0.7, false);
-  } else if (kind === 'book') {
-    const cover = roundRectPoints(16, 10, 80, 100, 3);
-    propContour(cover, 5, 0.88);
-    propContour(roundRectPoints(24, 18, 64, 84, 2), 4.2, 0.42);
-    propContour(linePoints(24, 18, 24, 102), 4, 0.5, false);
-    // Title box and rules across the cover.
-    propContour(roundRectPoints(34, 26, 44, 16, 2), 3.8, 0.55);
-    for (let y = 52; y <= 88; y += 9) {
-      propContour(linePoints(34, y, 82, y), 3.8, 0.32, false);
+  }
+  setText(
+    ctx,
+    ENGRAVING_TEXT,
+    cubicPoints(34, 58, 22, 58, 14, 66, 18, 76, 12),
+    `5px ${WALL_FONT}`,
+    1,
+    17,
+  );
+
+  return canvas;
+};
+
+export const INK_VEIL_HEIGHT = 180;
+
+/** Screen-space veil: only the bottom band sinks into unreadable ink. */
+const buildInkVeil = (): HTMLCanvasElement => {
+  const scale = 1.5;
+  const canvas = document.createElement('canvas');
+  canvas.width = STAGE_WIDTH * scale;
+  canvas.height = INK_VEIL_HEIGHT * scale;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('2D canvas unavailable');
+
+  ctx.scale(scale, scale);
+  const gradient = ctx.createLinearGradient(0, 0, 0, INK_VEIL_HEIGHT);
+  gradient.addColorStop(0, 'rgba(11, 26, 44, 0)');
+  gradient.addColorStop(0.55, 'rgba(11, 26, 44, 0.5)');
+  gradient.addColorStop(1, 'rgba(11, 26, 44, 0.97)');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, STAGE_WIDTH, INK_VEIL_HEIGHT);
+
+  // Dense strokes near the bottom; barely legible by design.
+  const random = mulberry32(31);
+  ctx.fillStyle = '#dfe7ee';
+  ctx.textBaseline = 'middle';
+  for (let row = 0; row < 9; row += 1) {
+    const y = 72 + row * 12;
+    for (let x = 4; x < STAGE_WIDTH; x += 38 + random() * 34) {
+      ctx.globalAlpha = 0.06 + random() * 0.1;
+      ctx.font = `${5 + random() * 5}px ${WALL_FONT}`;
+      ctx.fillText(SPINE_WORDS[Math.floor(random() * SPINE_WORDS.length)] ?? 'down', x, y);
     }
-  } else {
-    propContour(roundRectPoints(8, 8, 96, 76, 2), 5, 0.9);
-    propContour(roundRectPoints(18, 18, 76, 56, 1), 4.2, 0.44);
-    propContour(roundRectPoints(30, 29, 52, 34, 1), 3.8, 0.32);
-    propContour(quadPoints(36, 46, 54, 34, 76, 46, 16), 3.8, 0.5, false);
-    propContour(quadPoints(36, 52, 56, 62, 78, 50, 16), 3.8, 0.42, false);
-    // Hanging wire and nail.
-    propContour(cubicPoints(30, 8, 44, -4, 72, -4, 88, 8, 14), 3.6, 0.45, false);
   }
 
-  return { canvas, width, height };
+  ctx.globalAlpha = 1;
+  return canvas;
 };
 
 export interface CinematicScene {
   readonly layers: readonly WallLayer[];
   readonly alice: HTMLCanvasElement;
+  readonly jar: HTMLCanvasElement;
+  readonly jarShelf: HTMLCanvasElement;
+  readonly hand: HTMLCanvasElement;
+  readonly inkVeil: HTMLCanvasElement;
 }
 
 export const buildCinematic = (): CinematicScene => {
-  const depth = buildWallLayer('far');
-  const shelf = buildWallLayer('mid');
-  const depthCtx = depth.getContext('2d');
-  if (depthCtx) {
-    depthCtx.drawImage(shelf, 0, 0);
-
-    // Props are baked into the same texture: they rise with the wall and cost one draw per frame.
-    // The wall texture is 1.5x the stage, so scale prop coordinates from stage units.
-    depthCtx.save();
-    depthCtx.scale(1.5, 1.5);
-    const props = [
-      { kind: 'jar' as const, x: 142, y: 150, scale: 0.98, rotation: -0.08 },
-      { kind: 'watch' as const, x: 772, y: 372, scale: 0.95, rotation: 0.12 },
-      { kind: 'map' as const, x: 706, y: 78, scale: 0.78, rotation: -0.18 },
-      { kind: 'key' as const, x: 150, y: 430, scale: 0.8, rotation: 0.28 },
-      { kind: 'book' as const, x: 756, y: 218, scale: 0.8, rotation: -0.2 },
-      { kind: 'frame' as const, x: 256, y: 500, scale: 0.7, rotation: 0.08 },
-    ];
-
-    for (const item of props) {
-      const prop = buildProp(item.kind);
-      depthCtx.save();
-      depthCtx.globalAlpha = 0.78;
-      depthCtx.translate(item.x, item.y);
-      depthCtx.rotate(item.rotation);
-      depthCtx.scale(item.scale, item.scale);
-      depthCtx.drawImage(prop.canvas, -prop.width / 2, -prop.height / 2, prop.width, prop.height);
-      depthCtx.restore();
-    }
-    depthCtx.restore();
-  }
+  const tile = buildCylinderTile();
 
   const strip = document.createElement('canvas');
-  strip.width = depth.width;
-  strip.height = depth.height * 2;
+  strip.width = tile.width;
+  strip.height = tile.height * 2;
   const stripCtx = strip.getContext('2d');
   if (stripCtx) {
-    stripCtx.drawImage(depth, 0, 0);
-    stripCtx.drawImage(depth, 0, depth.height);
+    stripCtx.drawImage(tile, 0, 0);
+    stripCtx.drawImage(tile, 0, tile.height);
   }
 
   return {
-    layers: [{ canvas: strip, speed: 2 }],
+    layers: [{ canvas: strip, speed: 3 }],
     alice: buildAlice(),
+    jar: buildMarmaladeJar(),
+    jarShelf: buildJarShelf(),
+    hand: buildReachingHand(),
+    inkVeil: buildInkVeil(),
   };
 };

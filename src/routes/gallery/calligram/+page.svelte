@@ -6,7 +6,7 @@
 
   const options: { id: VariantId; label: string; hint: string }[] = [
     { id: 'readable', label: 'Readable', hint: 'One passage, large type, keyhole' },
-    { id: 'cinematic', label: 'Cinematic', hint: 'Endless text well, drawn in contour lines' },
+    { id: 'cinematic', label: 'Cinematic', hint: 'Twelve-second fall past text shelves to the marmalade jar' },
   ];
 
   let variant = $state<VariantId>('readable');
@@ -25,8 +25,9 @@
 <p>
   A calligram holds a passage inside the shape its words describe. Pretext measures every line, then
   sets it into the keyhole or bends it along Alice's contours and the walls of the well. The
-  cinematic wall is one seamless tile, so it can fall forever without a cut. The shot loops every
-  4.8 seconds.
+  cinematic wall is one seamless tile, so it can fall forever without a cut. Its twelve seconds
+  move through three beats: the slow fall, the turn toward the shelves, and the empty marmalade jar.
+  The readable keyhole loops every 4.8 seconds.
 </p>
 
 <div class="experiment-sheet calligram-sheet">
