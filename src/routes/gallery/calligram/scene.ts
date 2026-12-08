@@ -101,8 +101,10 @@ export const carveSlots = (
   ctx: CanvasRenderingContext2D,
   lineHeight: number,
   minSlotWidth: number,
+  width = STAGE_WIDTH,
+  height = STAGE_HEIGHT,
 ): Slot[] => {
-  const { data, width, height } = ctx.getImageData(0, 0, STAGE_WIDTH, STAGE_HEIGHT);
+  const { data } = ctx.getImageData(0, 0, width, height);
   const slots: Slot[] = [];
   let topmost = height;
 
@@ -220,4 +222,95 @@ export const buildScene = (variant: VariantId, compact = false): Scene => {
     config,
     mask,
   };
+};
+
+/** The object the passage names: a jar on the shelf, labelled in the text itself. */
+export const JAR_WIDTH = 160;
+export const JAR_HEIGHT = 190;
+
+export interface PropScene {
+  readonly lines: PlacedLine[];
+  readonly font: string;
+  readonly mask: HTMLCanvasElement;
+}
+
+export const buildJarScene = (): PropScene => {
+  const mask = document.createElement('canvas');
+  mask.width = JAR_WIDTH;
+  mask.height = JAR_HEIGHT;
+  const ctx = mask.getContext('2d');
+  if (!ctx) throw new Error('2D canvas unavailable');
+
+  ctx.fillStyle = '#000';
+  ctx.beginPath();
+  ctx.roundRect(12, 68, 136, 114, 22);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.roundRect(56, 46, 48, 26, 6);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.roundRect(38, 18, 84, 24, 7);
+  ctx.fill();
+
+  const font = '9px Itim, cursive';
+  const slots = carveSlots(ctx, 11, 26, JAR_WIDTH, JAR_HEIGHT);
+  const prepared = prepareWithSegments('ORANGE MARMALADE '.repeat(10), font);
+
+  return { lines: layoutIntoSlots(prepared, slots, 'center', 3), font, mask };
+};
+
+export interface Fragment {
+  readonly text: string;
+  readonly x: number;
+  readonly y: number;
+  readonly speed: number;
+  readonly size: number;
+  readonly rotation: number;
+}
+
+const mulberry32 = (seed: number): (() => number) => {
+  let a = seed;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+
+/** Loose words from the passage, drifting up the sides of the well like passing shelves. */
+export const buildFragments = (): Fragment[] => {
+  const random = mulberry32(19);
+  const words = [
+    'down',
+    'down, down',
+    'cupboards',
+    'book-shelves',
+    'maps',
+    'pictures',
+    'pegs',
+    'jar',
+    'marmalade',
+    'deep',
+    'slowly',
+    'dark',
+    'well',
+    'fall',
+  ];
+
+  const count = 22;
+  const span = STAGE_HEIGHT + 100;
+
+  return Array.from({ length: count }, (_, index) => {
+    const right = index % 2 === 1;
+    return {
+      text: words[Math.floor(random() * words.length)] ?? 'down',
+      x: right ? 650 + random() * 210 : 20 + random() * 220,
+      y: (index / count) * span + random() * 26,
+      speed: 55 + random() * 95,
+      size: 13 + Math.round(random() * 13),
+      rotation: (random() - 0.5) * 0.35,
+    };
+  });
 };
