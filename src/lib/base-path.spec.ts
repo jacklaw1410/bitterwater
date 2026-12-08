@@ -10,10 +10,15 @@ describe('resolveBasePath', () => {
     expect(resolveBasePath('//pr-1', false)).toBe('/pr-1');
   });
 
-  it('falls back to the production base or the root', () => {
+  it('treats the root override as explicit', () => {
+    expect(resolveBasePath('/', false)).toBe('');
+    expect(resolveBasePath('///', true)).toBe('');
+  });
+
+  it('falls back to the selected production default or the root', () => {
     expect(resolveBasePath(undefined, true)).toBe('/bitterwater');
     expect(resolveBasePath('', true)).toBe('/bitterwater');
     expect(resolveBasePath(undefined, false)).toBe('');
-    expect(resolveBasePath('/', false)).toBe('');
+    expect(resolveBasePath(undefined, true, '')).toBe('');
   });
 });

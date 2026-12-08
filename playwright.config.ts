@@ -1,8 +1,11 @@
 import { defineConfig, devices } from '@playwright/test';
 
 import { modes } from './e2e/visual/modes';
+import { resolveBasePath } from './src/lib/base-path';
 
-const url = process.env.CI ? 'http://localhost:4173/bitterwater' : 'http://localhost:4173';
+const production = Boolean(process.env.CI) || process.env.NODE_ENV === 'production';
+const base = resolveBasePath(process.env.BASE_PATH, production);
+const url = `http://localhost:4173${base}`;
 const ciWebServerCommand = process.env.E2E_PREBUILT ? 'vite preview' : 'vite build && vite preview';
 
 export default defineConfig({
