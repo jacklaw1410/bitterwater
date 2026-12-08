@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { baselineAt } from './geometry';
 import { PASSAGE } from './passage';
-import { DURATION, LINES_PER_PAGE, layoutPassage, splitPassage } from './writing';
+import { DURATION, INK_SIT, LINES_PER_PAGE, layoutPassage, splitPassage } from './writing';
 
 describe('copybook layout', () => {
   it('is deterministic for one seed', () => {
@@ -42,8 +42,8 @@ describe('copybook layout', () => {
     const left = pages[0]!.glyphs[0]!;
     const right = pages[1]!.glyphs[0]!;
 
-    expect(left.y).toBeCloseTo(baselineAt(168, left.x, 'left'), 6);
-    expect(right.y).toBeCloseTo(baselineAt(168, right.x, 'right'), 6);
+    expect(left.y).toBeCloseTo(baselineAt(168 + INK_SIT, left.x, 'left'), 6);
+    expect(right.y).toBeCloseTo(baselineAt(168 + INK_SIT, right.x, 'right'), 6);
   });
 
   it('fits the writing inside a sensible stroke budget', () => {

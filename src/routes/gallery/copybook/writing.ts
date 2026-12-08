@@ -1,8 +1,10 @@
 import {
+  MARGIN_X,
   MAX_LINE_WIDTH,
   PAGE_BOTTOM,
   PAGE_ORIGIN_X,
   PAGE_TOP,
+  PAGE_WIDTH,
   RULE_FIRST,
   RULE_STEP,
   type Side,
@@ -17,6 +19,8 @@ export const LINES_PER_PAGE = 12;
 export const GLYPH_SIZE = 21;
 /** Extra space between glyphs in page units. */
 export const TRACKING = 1;
+/** How far the ink settles below its ruled baseline. */
+export const INK_SIT = 3;
 
 /** One page of laid-out ink. */
 export interface InkPage {
@@ -44,6 +48,15 @@ const CREST_HEADROOM = 1.06;
 /** Lines nearer the bottom of the page sit closer to the viewer. */
 const depthScale = (baseY: number) => 0.95 + 0.09 * ((baseY - PAGE_TOP) / (PAGE_BOTTOM - PAGE_TOP));
 
+/** Text starts closer to the spine on the right page, leaving a wider inner margin. */
+const lineBox = (side: Side) =>
+  side === 'left'
+    ? { start: PAGE_ORIGIN_X, width: MAX_LINE_WIDTH }
+    : {
+        start: PAGE_WIDTH - MARGIN_X + 28,
+        width: PAGE_WIDTH - PAGE_ORIGIN_X - (PAGE_WIDTH - MARGIN_X + 28),
+      };
+
 /**
  * Lay the passage out across the spread, in reading order. Raw stroke times are normalized into one
  * playback window so the transport can seek the whole book.
@@ -61,15 +74,16 @@ export const layoutPassage = (
     const glyphs: InkGlyph[] = [];
 
     lines.forEach((text, lineIndex) => {
-      const baseY = RULE_FIRST + lineIndex * RULE_STEP;
+      const baseY = RULE_FIRST + lineIndex * RULE_STEP + INK_SIT;
       const lineScale = depthScale(baseY);
+      const box = lineBox(side);
       const chars = text.split('');
       const advances = chars.map((char) => advanceOf(char) * (GLYPH_SIZE / 100) * lineScale);
       const width =
         advances.reduce((sum, value) => sum + value, 0) + TRACKING * Math.max(0, chars.length - 1);
-      const shrink = Math.min(1, MAX_LINE_WIDTH / Math.max(1, width * CREST_HEADROOM));
+      const shrink = Math.min(1, box.width / Math.max(1, width * CREST_HEADROOM));
 
-      let cursorX = PAGE_ORIGIN_X;
+      let cursorX = box.start;
       chars.forEach((char, index) => {
         const built = buildGlyph({
           char,

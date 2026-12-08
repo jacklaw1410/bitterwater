@@ -1,11 +1,11 @@
 <script lang="ts">
   import type { InkPage } from '../writing';
   import {
-    MARGIN_X,
     PAGE_BOTTOM,
     PAGE_HEIGHT,
     PAGE_WIDTH,
     coverShape,
+    marginLine,
     pageShape,
     rulesFor,
     stackShape,
@@ -22,8 +22,8 @@
   let board: HTMLDivElement | undefined = $state();
 
   const sides = {
-    left: { from: 0, to: 1, marginX: MARGIN_X, hubX: PAGE_WIDTH },
-    right: { from: 1, to: 0, marginX: PAGE_WIDTH - MARGIN_X, hubX: 0 },
+    left: { from: 0, to: 1, hubX: PAGE_WIDTH },
+    right: { from: 1, to: 0, hubX: 0 },
   } as const;
 
   $effect(() => {
@@ -83,7 +83,7 @@
                   <path {d} />
                 {/each}
               </g>
-              <path class="margin" d="M {side.marginX} 196 L {side.marginX} 704" />
+              <path class="margin" d={marginLine(page.side)} />
 
               <g class="ink">
                 {#each page.glyphs as glyph, glyphIndex (glyphIndex)}
@@ -141,20 +141,14 @@
 
   .cover-shape {
     fill: color-mix(in srgb, var(--ink-500) 26%, var(--paper-50));
-    stroke: color-mix(in srgb, var(--ink-500) 55%, transparent);
-    stroke-width: 1;
   }
 
   .stack-shape {
     fill: var(--paper-100);
-    stroke: color-mix(in srgb, var(--ink-500) 40%, transparent);
-    stroke-width: 1;
   }
 
   .page-shape {
     fill: var(--paper-50);
-    stroke: color-mix(in srgb, var(--ink-500) 45%, transparent);
-    stroke-width: 1;
   }
 
   .rules path {

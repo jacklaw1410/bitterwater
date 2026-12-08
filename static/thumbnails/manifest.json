@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-08T15:36:19.430Z",
+  "generatedAt": "2026-12-08T16:07:47.296Z",
   "generator": "scripts/generate-thumbnails.ts",
   "command": "bun run generate:thumbnails",
   "theme": "light",
@@ -60,7 +60,7 @@
       "url": "/gallery/copybook",
       "source": "[data-thumbnail-target]",
       "width": 320,
-      "height": 185,
+      "height": 193,
       "quality": 72
     }
   ]

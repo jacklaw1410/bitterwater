@@ -72,6 +72,14 @@ export const crestScale = (x: number, side: Side) =>
 /** Baseline y for a written line at page-local x. */
 export const baselineAt = (baseY: number, x: number, side: Side) => baseY - surfaceOffset(x, side);
 
+/** Red margin rule for one page, from its top edge to its bottom edge. */
+export const marginLine = (side: Side) => {
+  const x = side === 'left' ? MARGIN_X : PAGE_WIDTH - MARGIN_X;
+  const top = PAGE_TOP - surfaceOffset(x, side);
+  const bottom = PAGE_BOTTOM - surfaceOffset(x, side);
+  return `M ${x.toFixed(2)} ${top.toFixed(2)} L ${x.toFixed(2)} ${bottom.toFixed(2)}`;
+};
+
 /** Signed slope of the baseline in page space; positive means falling. */
 export const baselineSlope = (x: number, side: Side) => {
   const u = clamp01(x / PAGE_WIDTH);
