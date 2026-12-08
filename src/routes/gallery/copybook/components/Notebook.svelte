@@ -45,7 +45,7 @@
         {@const side = sides[page.side]}
         <div class="page page--{page.side}">
           <svg
-            class="sheet"
+            class="page-svg"
             viewBox="0 0 {PAGE_WIDTH} {PAGE_HEIGHT}"
             focusable="false"
             aria-hidden="true"
@@ -132,7 +132,7 @@
     aspect-ratio: 600 / 780;
   }
 
-  .sheet {
+  .page-svg {
     display: block;
     width: 100%;
     height: 100%;
