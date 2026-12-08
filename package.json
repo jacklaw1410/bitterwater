@@ -25,8 +25,8 @@
     "browser:deps": "playwright install-deps chromium",
     "browser:deps:check": "playwright install-deps --dry-run chromium",
     "test:e2e:ci-snapshot": "bun run docker:build && bun run docker:run",
-    "docker:build": "DOCKER_BUILDKIT=1 docker build -t bitterwater-e2e . --progress=plain",
-    "docker:run": "docker run --rm -v $(pwd)/e2e:/app/e2e -v $(pwd)/test-results:/app/test-results bitterwater-e2e",
+    "docker:build": "DOCKER_BUILDKIT=1 docker build --platform linux/amd64 -t bitterwater-e2e . --progress=plain",
+    "docker:run": "sh scripts/run-e2e-docker.sh",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "generate:thumbnails": "bun scripts/generate-thumbnails.ts"

@@ -1,16 +1,30 @@
+# syntax=docker/dockerfile:1
 FROM mcr.microsoft.com/playwright:v1.65.1-jammy
 
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y curl unzip && \
-    curl -fsSL https://bun.sh/install | bash -s "canary" && \
+# apt lists and package archives stay in the cache mount, not the image layer.
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+    apt-get update && \
+    apt-get install -y --no-install-recommends curl unzip
+
+# Bun canary is a rolling release tag; it has no per-build tag to pin.
+RUN curl -fsSL https://bun.sh/install | bash -s "canary" && \
     mv /root/.bun/bin/bun /usr/local/bin/bun
 
 COPY package.json bun.lock ./
-RUN bun install --frozen-lockfile
+RUN --mount=type=cache,target=/root/.bun/install/cache,sharing=locked \
+    bun install --frozen-lockfile
 
+# e2e/ and test-results/ are bind-mounted by docker:run.
 COPY . .
 
-ENV CI=true
+ENV CI=true \
+    E2E_PREBUILT=1
 
-CMD ["bun", "run", "test:e2e", "-u"]
+# Build once per source change; container start only serves the output.
+RUN bun run build
+
+ENTRYPOINT ["bun", "run", "test:e2e"]
+CMD ["-u"]
