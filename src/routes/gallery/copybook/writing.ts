@@ -74,7 +74,7 @@ export const layoutPassage = (
     const glyphs: InkGlyph[] = [];
 
     lines.forEach((text, lineIndex) => {
-      const baseY = RULE_FIRST + lineIndex * RULE_STEP + INK_SIT;
+      const baseY = RULE_FIRST + (lineIndex + 1) * RULE_STEP + INK_SIT;
       const lineScale = depthScale(baseY);
       const box = lineBox(side);
       const chars = text.split('');

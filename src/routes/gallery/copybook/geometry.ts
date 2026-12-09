@@ -36,12 +36,14 @@ export const COVER_FORE = PAGE_WIDTH;
 export const RULE_FIRST = 168;
 /** Vertical distance between ruled baselines. */
 export const RULE_STEP = 40;
-/** Ruled lines per page; one spare below the last written line. */
+/** Ruled lines per page; the top rule stays clear above the writing. */
 export const RULE_COUNT = 13;
 /** Left end of each ruled line. */
 export const RULE_START = 64;
 /** Right end of each ruled line. */
 export const RULE_END = 552;
+/** Page-local x where the ruled lines meet the spine. */
+export const RULE_SPINE: Record<Side, number> = { left: PAGE_WIDTH, right: 0 };
 
 /** Outer margin where writing begins. */
 export const PAGE_ORIGIN_X = 80;
@@ -115,9 +117,11 @@ export const ruleBases = Array.from(
 const rulePath = (baseY: number, side: Side) => {
   const steps = 24;
   const points: string[] = [];
+  const from = side === 'left' ? RULE_START : RULE_SPINE[side];
+  const to = side === 'left' ? RULE_SPINE[side] : RULE_END;
 
   for (let index = 0; index <= steps; index += 1) {
-    const x = RULE_START + ((RULE_END - RULE_START) * index) / steps;
+    const x = from + ((to - from) * index) / steps;
     const y = baselineAt(baseY, x, side);
     points.push(`${index === 0 ? 'M' : 'L'} ${x.toFixed(2)} ${y.toFixed(2)}`);
   }

@@ -32,10 +32,15 @@ describe('copybook page geometry', () => {
     expect(surfaceOffset(PAGE_WIDTH, 'left')).toBeCloseTo(0, 6);
   });
 
-  it('keeps every rule on the surface', () => {
-    const rule = rulesFor('right')[0]!;
-    const startY = baselineAt(RULE_FIRST, RULE_START, 'right');
-    expect(rule).toContain(`M ${RULE_START.toFixed(2)} ${startY.toFixed(2)}`);
+  it('runs every rule into the spine and keeps it on the surface', () => {
+    const leftRule = rulesFor('left')[0]!;
+    const rightRule = rulesFor('right')[0]!;
+    const startY = baselineAt(RULE_FIRST, RULE_START, 'left');
+    const spineY = baselineAt(RULE_FIRST, PAGE_WIDTH, 'left');
+
+    expect(leftRule).toContain(`M ${RULE_START.toFixed(2)} ${startY.toFixed(2)}`);
+    expect(leftRule).toContain(`L ${PAGE_WIDTH.toFixed(2)} ${spineY.toFixed(2)}`);
+    expect(rightRule).toContain(`M 0.00 ${baselineAt(RULE_FIRST, 0, 'right').toFixed(2)}`);
   });
 
   it('builds symmetric cubic ribbons with a straight foredge', () => {
@@ -59,8 +64,9 @@ describe('copybook page geometry', () => {
     expect(crestScale(PAGE_WIDTH / 2, 'right')).toBeLessThan(1.1);
   });
 
-  it('leaves a spare rule below the last written line', () => {
+  it('keeps the top rule clear above the writing', () => {
     expect(rulesFor('right')).toHaveLength(13);
-    expect(ruleBases.at(-1)).toBeGreaterThan(RULE_FIRST + 11 * RULE_STEP);
+    expect(ruleBases[0]).toBe(RULE_FIRST);
+    expect(ruleBases.at(-1)).toBe(RULE_FIRST + 12 * RULE_STEP);
   });
 });

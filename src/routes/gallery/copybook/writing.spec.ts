@@ -38,13 +38,13 @@ describe('copybook layout', () => {
     }
   });
 
-  it('anchors glyphs on the curved surface of their page', () => {
+  it('anchors glyphs on the curved surface of their page, one rule down', () => {
     const { pages } = layoutPassage(PASSAGE, { seed: 7 });
     const left = pages[0]!.glyphs[0]!;
     const right = pages[1]!.glyphs[0]!;
 
-    expect(left.y).toBeCloseTo(baselineAt(168 + INK_SIT, left.x, 'left'), 6);
-    expect(right.y).toBeCloseTo(baselineAt(168 + INK_SIT, right.x, 'right'), 6);
+    expect(left.y).toBeCloseTo(baselineAt(208 + INK_SIT, left.x, 'left'), 6);
+    expect(right.y).toBeCloseTo(baselineAt(208 + INK_SIT, right.x, 'right'), 6);
   });
 
   it('seats glyph baselines on their ruled line, not a line lower', () => {

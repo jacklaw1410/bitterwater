@@ -29,7 +29,11 @@
     last = now;
 
     if (!scrubbing) {
-      const next = Math.min(duration, time + delta);
+      // Ease into a human drawing pace, then hold full speed: the hand settles, accelerates,
+      // and keeps a steady rhythm for the rest of the passage.
+      const progress = duration > 0 ? time / duration : 1;
+      const pace = 0.5 + 0.5 * Math.min(1, progress / 0.3);
+      const next = Math.min(duration, time + delta * pace);
       time = next;
       if (next >= duration) {
         playing = false;
