@@ -108,9 +108,8 @@ export const baselineSlope = (x: number, side: Side) => {
   return -rise / PAGE_WIDTH;
 };
 
-/** Thickness of the page stack and cover, in page units. */
+/** Thickness of the page stack, in page units. */
 export const STACK_DEPTH = STACK_BOTTOM - PAGE_BOTTOM;
-export const COVER_DEPTH = COVER_BOTTOM - PAGE_BOTTOM;
 
 const pathOf = (points: readonly (readonly [number, number])[], close = false) => {
   const path = points
@@ -126,15 +125,22 @@ const edgePoints = (y: number, side: Side, tilt: number, fore: number, steps = 4
     return [x, projectY(x, y, side, tilt)];
   });
 
-/** Page outline, projected for the current tilt. */
-export const pageShape = (side: Side, tilt = 0) =>
+/** Margin the cover board keeps beyond the page block. */
+export const COVER_LIP = 16;
+
+const surfaceShape = (top: number, bottom: number, fore: number, side: Side, tilt: number) =>
   pathOf(
-    [
-      ...edgePoints(PAGE_TOP, side, tilt, PAGE_FORE),
-      ...edgePoints(PAGE_BOTTOM, side, tilt, PAGE_FORE).reverse(),
-    ],
+    [...edgePoints(top, side, tilt, fore), ...edgePoints(bottom, side, tilt, fore).reverse()],
     true,
   );
+
+/** Page outline, projected for the current tilt. */
+export const pageShape = (side: Side, tilt = 0) =>
+  surfaceShape(PAGE_TOP, PAGE_BOTTOM, PAGE_FORE, side, tilt);
+
+/** Cover board outline, so the notebook keeps a visible edge when it faces the viewer. */
+export const coverBoardShape = (side: Side, tilt: number) =>
+  surfaceShape(PAGE_TOP - COVER_LIP, COVER_BOTTOM, COVER_FORE, side, tilt);
 
 /** Page edge band at the given thickness, so the stack stays visible edge-on. */
 export const edgeShape = (side: Side, tilt: number, depth: number, fore: number) => {

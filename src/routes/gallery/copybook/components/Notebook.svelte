@@ -1,13 +1,12 @@
 <script lang="ts">
   import type { InkPage } from '../writing';
   import {
-    COVER_DEPTH,
-    COVER_FORE,
     PAGE_BOTTOM,
     PAGE_HEIGHT,
     PAGE_WIDTH,
     STACK_DEPTH,
     STACK_FORE,
+    coverBoardShape,
     edgeShape,
     marginLine,
     pageShape,
@@ -97,7 +96,7 @@
               </radialGradient>
             </defs>
 
-            <path class="cover-shape" d={edgeShape(page.side, tilt, COVER_DEPTH, COVER_FORE)} />
+            <path class="cover-shape" d={coverBoardShape(page.side, tilt)} />
             <path class="stack-shape" d={edgeShape(page.side, tilt, STACK_DEPTH, STACK_FORE)} />
             <path class="page-shape" d={pageShape(page.side, tilt)} />
             <path d={pageShape(page.side, tilt)} fill="url(#gutter-{page.side})" />

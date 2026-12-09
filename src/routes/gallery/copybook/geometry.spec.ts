@@ -2,15 +2,17 @@ import { describe, expect, it } from 'vitest';
 
 import {
   ARCH_EAVE,
-  COVER_DEPTH,
-  COVER_FORE,
+  COVER_LIP,
   PAGE_BOTTOM,
+  PAGE_TOP,
   PAGE_WIDTH,
   RULE_FIRST,
   RULE_START,
   RULE_STEP,
+  STACK_DEPTH,
   TILT_PIVOT,
   baselineSlope,
+  coverBoardShape,
   crestScale,
   edgeShape,
   pageShape,
@@ -56,6 +58,12 @@ describe('copybook page geometry', () => {
     expect(right).toContain('L 578.00');
   });
 
+  it('keeps a cover lip around the flat page, so the edge stays visible face-on', () => {
+    expect(coverBoardShape('right', 0)).toContain(`M 0.00 ${PAGE_TOP - COVER_LIP}.00`);
+    expect(pageShape('right', 0)).toContain(`M 0.00 ${PAGE_TOP}.00`);
+    expect(PAGE_TOP - COVER_LIP).toBeLessThan(PAGE_TOP);
+  });
+
   it('keeps the gull wing and thickness when the page lies flat', () => {
     const flat = pageShape('right', 90);
     expect(flat).not.toContain('NaN');
@@ -63,7 +71,7 @@ describe('copybook page geometry', () => {
     expect(projectY(PAGE_WIDTH / 2, PAGE_BOTTOM, 'right', 0)).toBeCloseTo(PAGE_BOTTOM, 6);
     expect(projectY(0, PAGE_BOTTOM, 'right', 90)).toBeCloseTo(TILT_PIVOT, 6);
     expect(projectY(PAGE_WIDTH / 2, PAGE_BOTTOM, 'right', 90)).toBeLessThan(TILT_PIVOT);
-    expect(edgeShape('right', 90, COVER_DEPTH, COVER_FORE)).not.toBe('');
+    expect(edgeShape('right', 90, STACK_DEPTH, PAGE_WIDTH)).not.toBe('');
   });
 
   it('changes the slope sign across the crest', () => {
