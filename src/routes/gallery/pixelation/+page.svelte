@@ -10,8 +10,9 @@
   import PhaseGroup from "./PhaseGroup.svelte";
   import Stage from "./Stage.svelte";
 
-  // Lazy load the massive OpenCV module
-  const  { getOpenCv, loadFileAsDataURL, pixelate }  = await import("./utils");
+  // Lazy load the massive OpenCV module. Keep the import off module scope so SSR and prerender
+  // never load it; it is only needed after the page runs in the browser.
+  const loadUtils = () => import("./utils");
 
   const accept = [
     "image/png",
@@ -57,18 +58,20 @@
       return;
     }
     error = undefined;
-    loadFileAsDataURL(file).then((result) => {
-      if (result) {
-        imageSrc = result.src;
-        error = undefined;
-        resizedInfo = result.resized
-          ? `Auto-resized from ${result.originalWidth}×${result.originalHeight}`
-          : undefined;
-      } else {
-        error = `Could not load ${file.name}. Try a different file.`;
-        resizedInfo = undefined;
-      }
-    });
+    loadUtils()
+      .then(({ loadFileAsDataURL }) => loadFileAsDataURL(file))
+      .then((result) => {
+        if (result) {
+          imageSrc = result.src;
+          error = undefined;
+          resizedInfo = result.resized
+            ? `Auto-resized from ${result.originalWidth}×${result.originalHeight}`
+            : undefined;
+        } else {
+          error = `Could not load ${file.name}. Try a different file.`;
+          resizedInfo = undefined;
+        }
+      });
   });
 
   const reset = async () => {
@@ -85,6 +88,7 @@
   });
 
   const updateCanvases = async () => {
+    const { getOpenCv, pixelate } = await loadUtils();
     const { cv } = await getOpenCv();
     const cvimg = cv.imread(img);
     const result = pixelate(cvimg, cv);
