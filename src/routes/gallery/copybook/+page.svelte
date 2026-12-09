@@ -9,6 +9,12 @@
   import { InkPlayer } from './player';
 
   const spread = layoutPassage(PASSAGE, { seed: 7 });
+  /** Drawn letters per second at full playback speed. */
+  const penRate =
+    spread.pages.reduce(
+      (total, page) => total + page.glyphs.filter((glyph) => glyph.strokes.length > 0).length,
+      0,
+    ) / DURATION;
   const player = new InkPlayer();
 
   let time = $state(0);
@@ -33,7 +39,7 @@
   <Notebook pages={spread.pages} {player} {time} {tilt} />
 
   <div class="controls">
-    <Transport bind:time duration={DURATION} />
+    <Transport bind:time duration={DURATION} rate={penRate} />
     <TiltControl bind:value={tilt} />
   </div>
 </div>

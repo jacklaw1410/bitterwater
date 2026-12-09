@@ -6,10 +6,18 @@
   let {
     time = $bindable(0),
     duration,
+    rate,
   }: {
     time?: number;
     duration: number;
+    /** Drawn letters per second when the hand reaches full speed. */
+    rate: number;
   } = $props();
+
+  /** Letters per second at the first stroke, matching a hand settling onto the page. */
+  const START_RATE = 1.5;
+  /** Share of the passage over which the hand accelerates to full speed. */
+  const WARM_UP = 0.3;
 
   let playing = $state(false);
   let scrubbing = $state(false);
@@ -29,10 +37,12 @@
     last = now;
 
     if (!scrubbing) {
-      // Ease into a human drawing pace, then hold full speed: the hand settles, accelerates,
-      // and keeps a steady rhythm for the rest of the passage.
+      // A hand settles, accelerates, then holds full speed for the rest of the passage.
       const progress = duration > 0 ? time / duration : 1;
-      const pace = 0.5 + 0.5 * Math.min(1, progress / 0.3);
+      const warm = Math.min(1, Math.max(0, progress / WARM_UP));
+      const eased = warm * warm * (3 - 2 * warm);
+      const floor = rate > 0 ? START_RATE / rate : 1;
+      const pace = floor + (1 - floor) * eased;
       const next = Math.min(duration, time + delta * pace);
       time = next;
       if (next >= duration) {
