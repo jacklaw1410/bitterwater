@@ -366,8 +366,8 @@
       const reach = segment(elapsed, 7.8, 8.8);
       const handFade = 1 - segment(elapsed, 10.2, 11);
       if (reach > 0 && handFade > 0) {
-        const handX = 596 + (jarX - 34 - 596) * reach;
-        const handY = 196 + (jarY - 80 - 196) * reach;
+        const handX = 586 + (jarX - 32 - 586) * reach;
+        const handY = 278 + (jarY - 92 - 278) * reach;
         ctx.globalAlpha = envelope * reach * handFade * 0.95;
         ctx.save();
         ctx.translate(handX, handY);
@@ -575,10 +575,10 @@
     opacity: 0;
     transition: opacity 280ms ease;
     background: radial-gradient(
-      ellipse at 50% 45%,
-      rgba(11, 26, 44, 0) 34%,
-      rgba(11, 26, 44, 0.07) 62%,
-      rgba(11, 26, 44, 0.34) 100%
+      ellipse at 50% 42%,
+      rgba(38, 28, 20, 0) 30%,
+      rgba(38, 28, 20, 0.14) 62%,
+      rgba(30, 21, 15, 0.55) 100%
     );
   }
 

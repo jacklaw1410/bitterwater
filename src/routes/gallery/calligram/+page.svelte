@@ -6,7 +6,7 @@
 
   const options: { id: VariantId; label: string; hint: string }[] = [
     { id: 'readable', label: 'Readable', hint: 'One passage, large type, keyhole' },
-    { id: 'cinematic', label: 'Cinematic', hint: 'Twelve-second fall past text shelves to the marmalade jar' },
+    { id: 'cinematic', label: 'Cinematic', hint: 'Twelve-second fall down a brick-text well to the marmalade jar' },
   ];
 
   let variant = $state<VariantId>('readable');

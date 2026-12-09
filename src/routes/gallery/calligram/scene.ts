@@ -318,6 +318,7 @@ export const buildFragments = (): Fragment[] => {
 export const TUNNEL_TILE_HEIGHT = 560;
 
 const INK = '#10233d';
+const WALL_INK = '#4f3d30';
 const WALL_FONT = 'Itim, cursive';
 const WALL_TEXT = `${FALL_PASSAGE} ${FALL_PASSAGE} ${FALL_PASSAGE}`;
 const ENGRAVING_TEXT = `${FALL_PASSAGE} ${FALL_PASSAGE} ${SHORT_TEXT}`;
@@ -357,27 +358,6 @@ const cubicPoints = (
     points.push({
       x: u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3,
       y: u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3,
-    });
-  }
-  return points;
-};
-
-const quadPoints = (
-  x0: number,
-  y0: number,
-  x1: number,
-  y1: number,
-  x2: number,
-  y2: number,
-  steps = 24,
-): Point[] => {
-  const points: Point[] = [];
-  for (let i = 0; i <= steps; i += 1) {
-    const t = i / steps;
-    const u = 1 - t;
-    points.push({
-      x: u * u * x0 + 2 * u * t * x1 + t * t * x2,
-      y: u * u * y0 + 2 * u * t * y1 + t * t * y2,
     });
   }
   return points;
@@ -558,8 +538,6 @@ const drawPathText = (
   }
 };
 
-const CYLINDER_BOW = 22;
-
 const cylinderPath = (
   left: number,
   width: number,
@@ -616,112 +594,78 @@ const drawWordShelf = (
   y: number,
   random: () => number,
 ): void => {
-  const plank = cylinderPath(left, right - left, y, 9, random() * 3);
-  setText(
-    ctx,
-    'book-shelves maps pictures cupboards ',
-    plank,
-    `5.3px ${WALL_FONT}`,
-    0.62,
-    left * 0.4,
-  );
+  const width = right - left;
 
-  let x = left + 5;
-  while (x < right - 9) {
-    const count = 3 + Math.floor(random() * 4);
-    for (let spine = 0; spine < count && x < right - 9; spine += 1) {
-      const width = 5 + random() * 4;
-      const height = 17 + random() * 31;
-      const size = 4.4 + random() * 1.9;
-      const word = SPINE_WORDS[Math.floor(random() * SPINE_WORDS.length)] ?? 'down';
-
-      ctx.save();
-      ctx.translate(x + width / 2, y - height / 2 - 2);
-      ctx.rotate(-Math.PI / 2 + (random() - 0.5) * 0.1);
-      ctx.font = `${size}px ${WALL_FONT}`;
-      ctx.globalAlpha = 0.55 + random() * 0.3;
-      ctx.fillText(word, 0, 0);
-      ctx.restore();
-
-      x += width + 2;
-    }
-    x += 5 + random() * 10;
+  // Plank: three lengths of grain, darkest along the front edge.
+  for (let line = 0; line < 5; line += 1) {
+    const inset = line * 2.2;
+    setText(
+      ctx,
+      'book-shelves wood grain brackets ',
+      cylinderPath(left + inset, width - inset * 2, y - 11 + line * 3.6, 5 - line, random() * 3),
+      `${6.2 - line * 0.35}px ${WALL_FONT}`,
+      0.9 - line * 0.09,
+      line * 13 + left * 0.2,
+    );
   }
 
-  // Books lying flat above the shelf.
-  for (let row = 0; row < 3; row += 1) {
-    const inset = 10 + row * 7;
-    const bookPath = cylinderPath(
-      left + inset,
-      right - left - inset * 2,
-      y - 7 - row * 8,
-      6,
-      row * 1.7,
-    );
-    setText(ctx, 'book-shelves maps pictures ', bookPath, `5px ${WALL_FONT}`, 0.44, row * 41);
+  // A thin shadow under the lip.
+  setText(
+    ctx,
+    'shelves ',
+    cylinderPath(left + 4, width - 8, y + 3.5, 5, random() * 2),
+    `4.6px ${WALL_FONT}`,
+    0.42,
+    left,
+  );
+
+  // Triangular brackets under the plank, as in the storybook well.
+  for (const at of [0.16, 0.83]) {
+    const x = left + width * at;
+    const bracket = [
+      ...cubicPoints(x, y + 4, x + 1, y + 12, x + 5, y + 20, x + 15, y + 24, 10),
+      ...cubicPoints(x + 15, y + 24, x + 24, y + 18, x + 30, y + 9, x + 33, y + 4, 10),
+    ];
+    setText(ctx, 'brackets ', bracket, `5.6px ${WALL_FONT}`, 0.82, 7);
+    setText(ctx, 'wood ', linePoints(x + 2, y + 6, x + 12, y + 22), `3.8px ${WALL_FONT}`, 0.32, 3);
   }
 };
 
-const drawWordCupboard = (
+const drawPegRail = (
   ctx: CanvasRenderingContext2D,
   left: number,
-  top: number,
-  width: number,
-  height: number,
+  right: number,
+  y: number,
 ): void => {
-  const outer = roundRectPoints(left, top, width, height, 4);
+  const width = right - left;
   setText(
     ctx,
-    ENGRAVING_TEXT,
-    [...outer, outer[0] ?? { x: left, y: top }],
-    `5.4px ${WALL_FONT}`,
-    0.72,
-    5,
-  );
-
-  const middle = left + width / 2;
-  const leftDoor = roundRectPoints(left + 4, top + 18, width / 2 - 6, height - 23, 2);
-  const rightDoor = roundRectPoints(middle + 2, top + 18, width / 2 - 6, height - 23, 2);
-  setText(
-    ctx,
-    ENGRAVING_TEXT,
-    [...leftDoor, leftDoor[0] ?? { x: left, y: top }],
-    `4.8px ${WALL_FONT}`,
-    0.52,
-    19,
-  );
-  setText(
-    ctx,
-    ENGRAVING_TEXT,
-    [...rightDoor, rightDoor[0] ?? { x: middle, y: top }],
-    `4.8px ${WALL_FONT}`,
-    0.52,
-    31,
-  );
-
-  setText(
-    ctx,
-    'cupboards ',
-    cylinderPath(left + 12, width - 24, top + 10, 3, 0.8),
-    `6.2px ${WALL_FONT}`,
+    'pegs coats hats ',
+    cylinderPath(left, width, y, 5, 0.7),
+    `6px ${WALL_FONT}`,
     0.82,
-    3,
+    2,
   );
-
-  // Knobs and two faint interior shelves.
-  ctx.globalAlpha = 0.7;
-  ctx.fillText('pegs', middle - 9, top + height * 0.52);
-  ctx.fillText('pegs', middle + 9, top + height * 0.52);
-  ctx.globalAlpha = 1;
-  for (let shelf = 0; shelf < 2; shelf += 1) {
+  setText(
+    ctx,
+    'pegs ',
+    cylinderPath(left + 3, width - 6, y + 3.5, 5, 1.9),
+    `4.2px ${WALL_FONT}`,
+    0.36,
+    9,
+  );
+  for (const at of [0.28, 0.68]) {
+    const x = left + width * at;
+    setText(ctx, 'pegs ', linePoints(x, y + 2, x, y + 12), `5px ${WALL_FONT}`, 0.82, 1);
     setText(
       ctx,
-      'shelves books jars ',
-      cylinderPath(left + 12, width - 24, top + height * (0.32 + shelf * 0.28), 4, shelf * 1.8),
-      `4.6px ${WALL_FONT}`,
-      0.24,
-      shelf * 17,
+      'pegs ',
+      [...ellipsePoints(x + 2, y + 13, 3.6, 2.8, 0, 16), { x: x + 2, y: y + 13 }],
+      `4.4px ${WALL_FONT}`,
+      0.9,
+      2,
     );
+    setText(ctx, 'hats ', linePoints(x - 9, y + 12, x - 1, y + 12), `4.2px ${WALL_FONT}`, 0.7, 2);
   }
 };
 
@@ -898,6 +842,76 @@ const drawWordMap = (
   );
 };
 
+/**
+ * One course of bricks laid around the well. The mortar and joints are text too, so the wall stays
+ * a calligram: brick faces hold tiny passages, seams hold punctuation.
+ */
+const drawBrickWall = (
+  ctx: CanvasRenderingContext2D,
+  left: number,
+  right: number,
+  bow: number,
+  alpha: number,
+  random: () => number,
+  detail: number,
+): void => {
+  const width = right - left;
+  const rows = Math.ceil(TUNNEL_TILE_HEIGHT / 28);
+  const depthAt = (x: number): number =>
+    0.24 + 0.76 * Math.min(1, Math.abs(x - STAGE_WIDTH / 2) / 255);
+
+  for (let row = 0; row < rows; row += 1) {
+    const y = row * 28;
+
+    // Mortar is a run of em dashes stepped along the cylinder, so the line stays a text line.
+    ctx.font = `5.6px ${WALL_FONT}`;
+    ctx.globalAlpha = alpha * 1.3;
+    for (let mx = left; mx < right; mx += 2.4) {
+      const t = (mx - left) / width;
+      const my = y - bow * Math.sin(t * Math.PI);
+      ctx.fillText('—', mx, my);
+      ctx.globalAlpha = alpha * 0.45;
+      ctx.fillText('—', mx, my + 2.1);
+      ctx.globalAlpha = alpha * 1.3 * depthAt(mx);
+    }
+    ctx.globalAlpha = 1;
+
+    const brickWidth = 64;
+    const offset = (row % 2) * brickWidth * 0.5;
+    for (let x = left - offset; x < right; x += brickWidth) {
+      const x0 = Math.max(left + 3, x + 3);
+      const x1 = Math.min(right - 3, x + brickWidth - 3);
+      if (x1 - x0 < 18) continue;
+
+      if (x > left + 5 && x < right - 5) {
+        ctx.font = `6px ${WALL_FONT}`;
+        ctx.globalAlpha = alpha * 1.25 * depthAt(x);
+        for (let jy = y + 1; jy < y + 28; jy += 2.8) {
+          ctx.fillText('|', x, jy);
+        }
+        ctx.globalAlpha = alpha * 0.55 * depthAt(x);
+        for (let jy = y + 2.4; jy < y + 28; jy += 2.8) {
+          ctx.fillText('|', x + 0.8, jy);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      if (detail <= 0) continue;
+      for (let line = 0; line < detail; line += 1) {
+        const inset = 4 + (line % 2) * 2;
+        setText(
+          ctx,
+          WALL_TEXT,
+          cylinderPath(x0 + inset, x1 - x0 - inset * 2, y + 8 + line * 7, 1.2, row * 0.9 + line),
+          `${4 + line * 0.25}px ${WALL_FONT}`,
+          alpha * (0.72 + random() * 0.5),
+          row * 31 + line * 7 + x,
+        );
+      }
+    }
+  }
+};
+
 const buildCylinderTile = (): HTMLCanvasElement => {
   const scale = 1.5;
   const canvas = document.createElement('canvas');
@@ -908,58 +922,29 @@ const buildCylinderTile = (): HTMLCanvasElement => {
 
   ctx.save();
   ctx.scale(scale, scale);
-  ctx.fillStyle = INK;
+  ctx.fillStyle = WALL_INK;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
   const random = mulberry32(97);
 
-  // Curved courses wrap the left and right walls toward the centre opening.
-  for (let row = 0; row < 62; row += 1) {
-    const y = row * 9.2 + 4;
-    for (const [left, right, bow, size, alpha] of [
-      [0, 302, CYLINDER_BOW, 6.2, 0.42],
-      [598, 900, CYLINDER_BOW, 6.2, 0.42],
-      [0, 238, CYLINDER_BOW + 7, 7.4, 0.26],
-      [662, 900, CYLINDER_BOW + 7, 7.4, 0.26],
-    ] as const) {
-      setText(
-        ctx,
-        WALL_TEXT,
-        cylinderPath(left, right - left, y, bow, row * 0.83 + left * 0.02),
-        `${size}px ${WALL_FONT}`,
-        alpha * (0.78 + random() * 0.34),
-        row * 43 + left,
-      );
-    }
-  }
+  // Brick courses on both curved walls. The shaft closes behind Alice with a dimmer far wall.
+  drawBrickWall(ctx, 0, 900, 24, 0.64, random, 3);
 
-  // Far wall: nearly lost in the dark, just enough to feel the shaft continue.
-  for (let row = 0; row < 62; row += 2) {
-    setText(
-      ctx,
-      WALL_TEXT,
-      cylinderPath(312, 276, row * 9.2 + 4, -18, row * 0.61),
-      `6px ${WALL_FONT}`,
-      0.08,
-      row * 29,
-    );
-  }
+  // A few shelves and a peg rail, close to the storybook well.
+  ctx.fillStyle = INK;
+  drawWordShelf(ctx, 10, 226, 150, random);
+  drawPegRail(ctx, 26, 174, 252);
+  drawWordShelf(ctx, 18, 242, 372, random);
+  drawWordShelf(ctx, 8, 204, 500, random);
+  drawWordFrame(ctx, 66, 182, 54, 46, -0.03);
 
-  // Word-built furniture on the curved walls.
-  drawWordCupboard(ctx, 30, 34, 180, 120);
-  drawWordShelf(ctx, 16, 274, 208, random);
-  drawWordFrame(ctx, 44, 286, 90, 74, -0.05);
-  drawWordShelf(ctx, 20, 258, 424, random);
-  drawWordCupboard(ctx, 46, 470, 168, 82);
+  drawWordShelf(ctx, 664, 894, 94, random);
+  drawWordShelf(ctx, 646, 884, 262, random);
+  drawWordMap(ctx, 764, 306, 82, 68);
+  drawWordShelf(ctx, 690, 900, 470, random);
 
-  drawWordMap(ctx, 656, 24, 120, 92);
-  drawWordFrame(ctx, 790, 40, 74, 64, 0.04);
-  drawWordShelf(ctx, 628, 884, 190, random);
-  drawWordFrame(ctx, 704, 438, 66, 58, -0.06);
-  drawWordMap(ctx, 786, 420, 96, 78);
-  drawWordShelf(ctx, 636, 884, 520, random);
-
+  ctx.fillStyle = WALL_INK;
   ctx.globalAlpha = 1;
   ctx.restore();
 
@@ -971,8 +956,8 @@ export interface WallLayer {
   readonly speed: number;
 }
 
-export const ALICE_WIDTH = 300;
-export const ALICE_HEIGHT = 440;
+export const ALICE_WIDTH = 320;
+export const ALICE_HEIGHT = 480;
 
 const buildAlice = (): HTMLCanvasElement => {
   const scale = 2;
@@ -988,245 +973,515 @@ const buildAlice = (): HTMLCanvasElement => {
   ctx.textBaseline = 'middle';
 
   let start = 0;
+
+  const trace = (points: Point[], closed: boolean): void => {
+    const first = points[0];
+    if (!first) return;
+    ctx.beginPath();
+    ctx.moveTo(first.x, first.y);
+    for (let i = 1; i < points.length; i += 1) {
+      const point = points[i];
+      if (point) ctx.lineTo(point.x, point.y);
+    }
+    if (closed) ctx.closePath();
+  };
+
+  const paperFill = (points: Point[]): void => {
+    ctx.save();
+    trace(points, true);
+    ctx.fillStyle = '#fffdf6';
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = INK;
+  };
+
   const contour = (points: Point[], size: number, alpha: number, closed = false): void => {
     const path = closed ? [...points, points[0] ?? { x: 0, y: 0 }] : points;
     start += 37;
     ctx.globalAlpha = alpha;
     drawPathText(ctx, ENGRAVING_TEXT, `${size}px ${WALL_FONT}`, path, {
       start,
-      tracking: 0.18,
+      tracking: 0.16,
       inset: 1,
     });
+    if (alpha >= 0.8) {
+      start += 13;
+      drawPathText(ctx, ENGRAVING_TEXT, `${size}px ${WALL_FONT}`, path, {
+        start: start + 5,
+        tracking: 0.12,
+        inset: 1,
+      });
+    }
     ctx.globalAlpha = 1;
   };
 
-  // The mass of hair, swept up and back by the fall.
-  // Hair as individual falling strands, not a filled mass.
-  for (let strand = 0; strand < 16; strand += 1) {
-    const t = strand / 15;
+  const shade = (
+    points: Point[],
+    left: number,
+    top: number,
+    right: number,
+    bottom: number,
+    gap: number,
+    size: number,
+    alpha: number,
+  ): void => {
+    ctx.save();
+    trace(points, true);
+    ctx.clip();
+    for (let y = top; y <= bottom; y += gap) {
+      start += 23;
+      ctx.globalAlpha = alpha;
+      drawPathText(ctx, ENGRAVING_TEXT, `${size}px ${WALL_FONT}`, linePoints(left, y, right, y), {
+        start,
+        tracking: 0.08,
+        inset: 0,
+      });
+    }
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  };
+
+  // Hair: a swept mass behind the face, then loose strands that lift with the fall.
+  const hairMass = [
+    { x: 128, y: 88 },
+    { x: 122, y: 64 },
+    { x: 130, y: 44 },
+    { x: 148, y: 32 },
+    { x: 168, y: 30 },
+    { x: 188, y: 42 },
+    { x: 199, y: 62 },
+    { x: 200, y: 88 },
+    { x: 196, y: 112 },
+    { x: 186, y: 130 },
+    { x: 176, y: 138 },
+    { x: 170, y: 126 },
+    { x: 178, y: 108 },
+    { x: 180, y: 90 },
+    { x: 168, y: 80 },
+    { x: 148, y: 80 },
+    { x: 134, y: 88 },
+    { x: 130, y: 104 },
+    { x: 126, y: 118 },
+    { x: 124, y: 104 },
+  ];
+  contour(hairMass, 6.2, 0.85, true);
+  shade(hairMass, 122, 32, 200, 140, 7.5, 4.4, 0.3);
+
+  for (let strand = 0; strand < 20; strand += 1) {
+    const t = strand / 19;
+    const rootX = 134 + t * 44;
+    const rootY = 38 + Math.sin(t * Math.PI) * 6;
     const spread = (t - 0.5) * 2;
-    const rootX = 162 - t * 26;
-    const rootY = 62 + t * 6;
-    const midX = 108 - spread * 18 + Math.sin(strand * 1.9) * 9;
-    const midY = 24 + Math.abs(spread) * 16;
-    const tipX = 34 + (1 - Math.abs(spread)) * 34 + spread * 12;
-    const tipY = 24 + Math.abs(spread) * 58 + (strand % 3) * 7;
-
-    contour(
-      cubicPoints(rootX, rootY, rootX - 34, midY, midX, midY - 8, tipX, tipY, 26),
-      4.6 + (strand % 3) * 0.4,
-      0.4 + (strand % 4) * 0.05,
-    );
-  }
-
-  // Shorter locks falling over the shoulders.
-  for (let strand = 0; strand < 5; strand += 1) {
+    const tipX = 76 + t * 116 + spread * 10;
+    const tipY = 92 + Math.abs(spread) * 44 + (strand % 4) * 9;
     contour(
       cubicPoints(
-        156 + strand * 2,
-        68,
-        174 + strand * 2,
-        88,
-        172 - strand,
-        116,
-        148 + strand * 5,
-        146,
-        22,
+        rootX,
+        rootY,
+        rootX - 34 + t * 22,
+        rootY + 24,
+        tipX + spread * 16,
+        tipY - 26,
+        tipX,
+        tipY,
+        24,
       ),
-      4.2,
-      0.32,
+      5 + (strand % 3) * 0.45,
+      0.52 + (strand % 4) * 0.08,
     );
   }
 
-  // Curls lifting off the outer edge.
-  for (let curl = 0; curl < 3; curl += 1) {
+  // Locks over the shoulders.
+  for (const [x, y, dx] of [
+    [126, 108, -24],
+    [124, 126, -18],
+    [190, 112, 22],
+    [194, 132, 16],
+  ] as const) {
+    contour(
+      cubicPoints(x, y, x + dx * 0.4, y + 26, x + dx * 0.7, y + 48, x + dx, y + 66, 18),
+      4.8,
+      0.55,
+    );
+  }
+
+  // Ribbon bow at the crown.
+  for (const side of [-1, 1]) {
+    const loop = ellipsePoints(161 + side * 13, 37, 12, 8, side * 0.35, 30);
+    contour(loop, 5.2, 0.95, true);
+    contour(scalePoints(loop, 161 + side * 13, 37, 0.5), 4.2, 0.5, true);
     contour(
       cubicPoints(
-        48 + curl * 7,
-        24 + curl * 5,
-        26 + curl * 6,
-        40 + curl * 8,
-        24 + curl * 7,
-        68 + curl * 8,
-        42 + curl * 6,
-        86 + curl * 7,
-        22,
+        157 + side * 4,
+        44,
+        151 + side * 12,
+        54,
+        148 + side * 17,
+        64,
+        144 + side * 20,
+        70,
+        12,
       ),
-      4,
-      0.26,
+      4.8,
+      0.82,
     );
   }
+  contour(ellipsePoints(161, 40, 5, 6, 0, 18), 5.4, 0.95, true);
 
-  // Head in profile: the face closes the hair mass at the front.
-  const head = [
-    ...cubicPoints(152, 58, 128, 60, 121, 88, 132, 110, 26),
-    ...cubicPoints(132, 110, 140, 117, 147, 120, 151, 120, 14),
-  ];
-  contour(head, 6.4, 0.94);
-
+  // Face, eyes, nose, smile. Features are glyphs, not filled shapes.
   const face = [
-    ...cubicPoints(151, 120, 160, 112, 164, 106, 168, 99, 16),
-    ...cubicPoints(168, 99, 171, 95, 171, 92, 167, 87, 12),
-    ...cubicPoints(167, 87, 163, 81, 164, 71, 158, 62, 16),
+    ...cubicPoints(130, 92, 132, 66, 152, 54, 170, 58, 20),
+    ...cubicPoints(170, 58, 186, 61, 193, 76, 192, 74, 14),
+    ...cubicPoints(192, 74, 198, 98, 190, 120, 174, 134, 18),
+    ...cubicPoints(174, 134, 160, 142, 144, 136, 136, 124, 18),
+    ...cubicPoints(136, 124, 128, 112, 126, 100, 130, 92, 14),
   ];
-  contour(face, 6.4, 0.94);
-  contour(quadPoints(166, 60, 152, 54, 141, 64, 12), 4.2, 0.4);
-  for (let lock = 0; lock < 3; lock += 1) {
+  paperFill(face);
+  contour(face, 6.2, 0.95, true);
+
+  for (const [eyeX, eyeY] of [
+    [148, 97],
+    [179, 95],
+  ] as const) {
+    const eye = ellipsePoints(eyeX, eyeY, 7.4, 4.8, 0, 24);
+    contour(eye, 5.2, 0.78, true);
+    ctx.globalAlpha = 1;
+    ctx.font = `5.8px ${WALL_FONT}`;
+    ctx.fillText('●', eyeX + 0.4, eyeY + 0.4);
     contour(
       cubicPoints(
-        168 + lock,
-        66 + lock * 4,
-        176 - lock,
-        84 + lock * 5,
-        174,
-        104 + lock * 4,
-        162 + lock * 3,
-        118 + lock * 2,
-        16,
+        eyeX - 9,
+        eyeY - 7,
+        eyeX - 4,
+        eyeY - 11,
+        eyeX + 4,
+        eyeY - 11,
+        eyeX + 9,
+        eyeY - 7,
+        10,
       ),
-      3.8,
-      0.26,
+      4.4,
+      0.85,
     );
   }
-  ctx.globalAlpha = 0.8;
-  ctx.fillText('·', 161, 86);
+  contour(cubicPoints(162, 104, 165, 109, 163, 114, 157, 115, 10), 4.6, 0.9);
+  contour(cubicPoints(149, 116, 142, 113, 138, 116, 136, 120, 8), 3.6, 0.45);
+  contour(cubicPoints(176, 114, 182, 112, 186, 114, 188, 118, 8), 3.6, 0.45);
+  contour(cubicPoints(149, 121, 157, 128, 167, 128, 174, 120, 14), 5, 1);
+  contour(cubicPoints(155, 128, 160, 131, 166, 130, 170, 127, 8), 3.8, 0.6);
+  ctx.globalAlpha = 0.5;
+  ctx.fillText('· ·', 143, 112);
   ctx.globalAlpha = 1;
-  contour(quadPoints(156, 81, 161, 79, 166, 82, 10), 4, 0.5);
-  contour(quadPoints(157, 86, 161, 84, 165, 86, 10), 4.2, 0.6);
-  contour(quadPoints(160, 101, 163, 100, 166, 102, 8), 3.8, 0.45);
-  contour(quadPoints(157, 95, 162, 96, 164, 100, 8), 3.6, 0.3);
-  contour(cubicPoints(160, 61, 146, 58, 134, 70, 133, 88, 18), 4.4, 0.36);
 
-  // Neck.
-  contour(cubicPoints(146, 118, 145, 126, 145, 130, 144, 136, 8), 4.4, 0.5);
-  contour(cubicPoints(157, 119, 158, 127, 158, 131, 159, 136, 8), 4.4, 0.5);
-
-  // Bodice with a soft neckline and seam lines.
-  const bodice: Point[] = [
-    ...cubicPoints(128, 134, 124, 148, 126, 166, 132, 178, 16),
-    ...cubicPoints(132, 178, 148, 183, 152, 183, 168, 178, 16),
-    ...cubicPoints(168, 178, 174, 166, 176, 148, 172, 134, 16),
-    ...cubicPoints(172, 134, 162, 140, 138, 140, 128, 134, 16),
+  // Neck and bodice.
+  contour(linePoints(154, 136, 152, 154), 4.8, 0.65);
+  contour(linePoints(172, 136, 174, 154), 4.8, 0.65);
+  const bodice = [
+    { x: 134, y: 154 },
+    { x: 150, y: 162 },
+    { x: 164, y: 164 },
+    { x: 180, y: 154 },
+    { x: 188, y: 168 },
+    { x: 182, y: 198 },
+    { x: 178, y: 206 },
+    { x: 142, y: 206 },
+    { x: 138, y: 198 },
+    { x: 132, y: 168 },
   ];
-  contour(bodice, 6, 0.9, true);
-  for (let seam = 1; seam <= 4; seam += 1) {
-    contour(quadPoints(136 + seam * 6, 141, 140 + seam * 5, 160, 134 + seam * 7, 177, 14), 4, 0.3);
+  contour(bodice, 6, 0.92, true);
+  for (let fold = 0; fold < 4; fold += 1) {
+    contour(
+      cubicPoints(
+        146 + fold * 9,
+        164,
+        146 + fold * 9,
+        178,
+        146 + fold * 8,
+        190,
+        146 + fold * 7,
+        202,
+        10,
+      ),
+      3.9,
+      0.4,
+    );
   }
 
   // Puffed sleeves.
   for (const side of [-1, 1]) {
-    const sleeve = ellipsePoints(150 + side * 31, 136, 13, 16, side * 0.25, 36);
-    contour(sleeve, 5.4, 0.82, true);
-    contour(scalePoints(sleeve, 150 + side * 31, 136, 0.62), 4.2, 0.28, true);
-  }
-
-  // Arms: one trailing, one reaching up.
-  const arms = [
-    {
-      path: cubicPoints(112, 146, 94, 168, 82, 192, 78, 214, 24),
-      widths: [5.4, 0, -5.4],
-      hand: { x: 76, y: 218, rotation: -0.4 },
-    },
-    {
-      path: cubicPoints(188, 146, 205, 132, 218, 112, 226, 92, 24),
-      widths: [5, 0, -5],
-      hand: { x: 228, y: 88, rotation: 0.5 },
-    },
-  ];
-
-  for (const arm of arms) {
-    for (const width of arm.widths) {
-      contour(
-        width === 0 ? arm.path : offsetPoints(arm.path, width),
-        width === 0 ? 4.2 : 5.4,
-        width === 0 ? 0.3 : 0.76,
-      );
-    }
-    const hand = ellipsePoints(arm.hand.x, arm.hand.y, 7, 10, arm.hand.rotation, 32);
-    contour(hand, 5, 0.72, true);
+    const sleeve = ellipsePoints(156 + side * 44, 162, 18, 16, side * 0.2, 28);
+    contour(sleeve, 5.8, 0.9, true);
+    contour(scalePoints(sleeve, 156 + side * 44, 162, 0.48), 4.6, 0.45, true);
     contour(
-      quadPoints(
-        arm.hand.x - 4,
-        arm.hand.y + 2,
-        arm.hand.x + (arm.hand.rotation > 0 ? 3 : -3),
-        arm.hand.y + 6,
-        arm.hand.x + 5,
-        arm.hand.y + 3,
+      cubicPoints(
+        156 + side * 34,
+        172,
+        156 + side * 42,
+        180,
+        156 + side * 48,
+        186,
+        156 + side * 52,
+        192,
         10,
       ),
-      3.8,
-      0.3,
-    );
-  }
-
-  // Skirt, with a lifted hem and vertical fabric folds instead of a wireframe.
-  const skirt: Point[] = [
-    ...cubicPoints(132, 176, 112, 238, 66, 296, 44, 322, 28),
-    ...cubicPoints(44, 322, 102, 354, 194, 350, 256, 306, 32),
-    ...cubicPoints(256, 306, 232, 282, 190, 234, 168, 176, 28),
-    ...cubicPoints(168, 176, 156, 181, 144, 181, 132, 176, 8),
-  ];
-  contour(skirt, 6.4, 0.92, true);
-  contour(scalePoints(skirt, 150, 176, 0.965), 4.4, 0.32, true);
-
-  for (let fold = 1; fold <= 15; fold += 1) {
-    const t = fold / 16;
-    const startX = 150 + (t - 0.5) * 34;
-    const endX = 44 + t * 212;
-    const hemY = 322 + Math.sin(t * Math.PI) * 27 - t * 12;
-    contour(
-      quadPoints(
-        startX,
-        180,
-        startX + (endX - startX) * 0.5 + Math.sin(fold * 1.9) * 7,
-        (180 + hemY) * 0.5,
-        endX,
-        hemY,
-        22,
-      ),
       4.2,
-      0.3,
+      0.4,
     );
   }
 
-  // One hip seam, faint: the folds carry the volume.
-  contour(quadPoints(118, 205, 150, 212, 188, 205, 20), 4, 0.16);
+  // Outstretched arms and open hands.
+  const arms = [
+    [
+      { x: 122, y: 172 },
+      { x: 92, y: 196 },
+      { x: 62, y: 204 },
+      { x: 26, y: 212 },
+    ],
+    [
+      { x: 190, y: 172 },
+      { x: 220, y: 194 },
+      { x: 250, y: 202 },
+      { x: 294, y: 204 },
+    ],
+  ] as const;
 
-  // Pinafore apron.
-  const apron = [
-    ...cubicPoints(138, 180, 130, 232, 116, 290, 106, 336, 24),
-    ...cubicPoints(106, 336, 140, 344, 176, 340, 196, 332, 20),
-    ...cubicPoints(196, 332, 182, 286, 170, 232, 162, 180, 24),
-  ];
-  contour(apron, 5.6, 0.68);
-  for (let line = 0; line < 4; line += 1) {
-    const y = 208 + line * 30;
-    const inset = line * 5;
-    contour(quadPoints(122 + inset, y, 150, y + 8 - line * 2, 178 - inset, y, 18), 4, 0.26);
-  }
+  for (const arm of arms) {
+    const curve = cubicPoints(
+      arm[0].x,
+      arm[0].y,
+      arm[1].x,
+      arm[1].y,
+      arm[2].x,
+      arm[2].y,
+      arm[3].x,
+      arm[3].y,
+      26,
+    );
+    contour([...offsetPoints(curve, 6.4), ...offsetPoints(curve, -6.4).reverse()], 5, 0.82, true);
+    contour(offsetPoints(curve, 2), 4.2, 0.42);
 
-  // Legs and pointed feet.
-  const legs = [
-    {
-      path: cubicPoints(140, 340, 137, 366, 134, 390, 130, 402, 18),
-      foot: cubicPoints(130, 402, 122, 410, 110, 412, 104, 406, 14),
-    },
-    {
-      path: cubicPoints(160, 340, 163, 366, 166, 390, 170, 402, 18),
-      foot: cubicPoints(170, 402, 180, 410, 192, 412, 198, 404, 14),
-    },
-  ];
-
-  for (const [index, leg] of legs.entries()) {
-    for (const width of [4, 0, -4]) {
+    const handX = arm[3].x;
+    const handY = arm[3].y;
+    const palm = ellipsePoints(handX, handY, 11, 9, 0.1, 24);
+    paperFill(palm);
+    contour(palm, 5, 0.88, true);
+    contour(ellipsePoints(handX, handY, 4, 3, 0.1, 12), 3.8, 0.42, true);
+    for (let finger = 0; finger < 4; finger += 1) {
+      const angle = -0.9 + finger * 0.55;
+      const fx = handX + Math.cos(angle) * 15;
+      const fy = handY + Math.sin(angle) * 13;
       contour(
-        width === 0 ? leg.path : offsetPoints(leg.path, width),
-        width === 0 ? 4 : 4.6,
-        width === 0 ? 0.28 : 0.62,
+        cubicPoints(
+          handX,
+          handY,
+          handX + Math.cos(angle) * 8,
+          handY + Math.sin(angle) * 6,
+          fx,
+          fy,
+          fx + 2,
+          fy + 3,
+          10,
+        ),
+        4.2,
+        0.68,
       );
     }
-    contour(leg.foot, 4.8, 0.68);
-    contour(offsetPoints(leg.foot, index === 0 ? 3 : -3), 4.2, 0.32);
+  }
+
+  // Skirt: dense side panels, open apron, scalloped petticoat.
+  const skirt = [
+    { x: 144, y: 204 },
+    { x: 182, y: 204 },
+    { x: 214, y: 246 },
+    { x: 242, y: 322 },
+    { x: 238, y: 348 },
+    { x: 210, y: 360 },
+    { x: 178, y: 350 },
+    { x: 150, y: 362 },
+    { x: 116, y: 354 },
+    { x: 82, y: 344 },
+    { x: 76, y: 334 },
+    { x: 94, y: 252 },
+    { x: 140, y: 204 },
+  ];
+  contour(skirt, 6.4, 0.95, true);
+
+  shade(
+    [
+      { x: 142, y: 204 },
+      { x: 94, y: 252 },
+      { x: 76, y: 334 },
+      { x: 116, y: 354 },
+      { x: 150, y: 362 },
+      { x: 152, y: 206 },
+    ],
+    76,
+    208,
+    154,
+    362,
+    8,
+    4.4,
+    0.26,
+  );
+  shade(
+    [
+      { x: 182, y: 204 },
+      { x: 214, y: 246 },
+      { x: 242, y: 322 },
+      { x: 238, y: 348 },
+      { x: 210, y: 360 },
+      { x: 178, y: 350 },
+      { x: 176, y: 206 },
+    ],
+    176,
+    208,
+    242,
+    360,
+    8,
+    4.4,
+    0.26,
+  );
+
+  for (let fold = 0; fold < 5; fold += 1) {
+    const t = fold / 4;
+    contour(
+      cubicPoints(144 - t * 2, 208, 112 - t * 24, 258, 92 - t * 12, 318, 84 + t * 28, 348, 20),
+      4.1,
+      0.4,
+    );
+  }
+  for (let fold = 0; fold < 4; fold += 1) {
+    const t = fold / 3;
+    contour(
+      cubicPoints(180 + t * 2, 208, 208 + t * 14, 258, 226 + t * 10, 314, 232 + t * 8, 350, 20),
+      4.1,
+      0.4,
+    );
+  }
+
+  // Petticoat ruffle, a scalloped second hem.
+  const ruffle: Point[] = [];
+  for (let step = 0; step <= 10; step += 1) {
+    const t = step / 10;
+    ruffle.push({
+      x: 82 + t * 164,
+      y: 340 + Math.sin(t * Math.PI) * 4 + (step % 2 === 0 ? 0 : 10),
+    });
+  }
+  for (let step = 10; step >= 0; step -= 1) {
+    const t = step / 10;
+    ruffle.push({
+      x: 84 + t * 158,
+      y: 374 + Math.sin(t * Math.PI * 5) * 5,
+    });
+  }
+  paperFill(ruffle);
+  contour(ruffle, 5.6, 0.72, true);
+  contour(cubicPoints(100, 354, 140, 366, 190, 364, 232, 350, 24), 4.8, 0.46);
+
+  // Apron: bib, straps, skirt and a faint scalloped hem.
+  const bib = [
+    { x: 146, y: 164 },
+    { x: 176, y: 162 },
+    { x: 180, y: 202 },
+    { x: 142, y: 202 },
+  ];
+  paperFill(bib);
+  contour(bib, 5.6, 0.85, true);
+  shade(bib, 144, 168, 178, 200, 13, 3.8, 0.1);
+
+  const apron = [
+    { x: 144, y: 204 },
+    { x: 102, y: 300 },
+    { x: 96, y: 334 },
+    { x: 112, y: 342 },
+    { x: 134, y: 338 },
+    { x: 156, y: 344 },
+    { x: 180, y: 338 },
+    { x: 204, y: 342 },
+    { x: 220, y: 332 },
+    { x: 212, y: 300 },
+    { x: 176, y: 204 },
+  ];
+  paperFill(apron);
+  contour(apron, 5.8, 0.88, true);
+  for (const fold of [0.28, 0.52, 0.76]) {
+    contour(
+      cubicPoints(
+        144 + fold * 32,
+        210,
+        130 + fold * 54,
+        260,
+        120 + fold * 74,
+        306,
+        114 + fold * 88,
+        336,
+        16,
+      ),
+      4,
+      0.28,
+    );
+  }
+  contour(cubicPoints(142, 202, 128, 194, 118, 196, 110, 204, 10), 4.8, 0.72);
+  contour(cubicPoints(178, 202, 192, 194, 202, 196, 210, 204, 10), 4.8, 0.72);
+  contour(linePoints(146, 164, 140, 150), 4.6, 0.75);
+  contour(linePoints(176, 162, 182, 148), 4.6, 0.75);
+  contour(linePoints(142, 202, 180, 202), 4.8, 0.65);
+
+  // Stockings and black shoes.
+  for (const [hipX, ankleX] of [
+    [148, 140],
+    [172, 176],
+  ] as const) {
+    const leg = cubicPoints(hipX, 372, hipX - 2, 394, ankleX, 408, ankleX, 424, 14);
+    const stocking = [...offsetPoints(leg, 4.2), ...offsetPoints(leg, -4.2).reverse()];
+    paperFill(stocking);
+    contour(stocking, 4.8, 0.7, true);
+    contour(offsetPoints(leg, 1.2), 3.8, 0.34);
+    contour(linePoints(ankleX - 5, 420, ankleX + 5, 421), 3.6, 0.45);
+  }
+
+  const shoes = [
+    [
+      { x: 140, y: 422 },
+      { x: 128, y: 430 },
+      { x: 120, y: 438 },
+      { x: 122, y: 444 },
+      { x: 137, y: 446 },
+      { x: 147, y: 439 },
+      { x: 146, y: 428 },
+    ],
+    [
+      { x: 176, y: 422 },
+      { x: 188, y: 430 },
+      { x: 196, y: 438 },
+      { x: 194, y: 444 },
+      { x: 179, y: 446 },
+      { x: 169, y: 439 },
+      { x: 170, y: 428 },
+    ],
+  ];
+
+  for (const shoe of shoes) {
+    contour(shoe, 5.8, 1, true);
+    shade(shoe, 118, 422, 198, 446, 2.2, 3.4, 0.85);
+    const strapStart = shoe[0];
+    const strapEnd = shoe[5];
+    if (strapStart && strapEnd) {
+      contour(linePoints(strapStart.x, strapStart.y + 4, strapEnd.x, strapEnd.y - 2), 4, 0.72);
+    }
+  }
+
+  // Ink flecks for the turn of the fall.
+  for (const [x, y, text] of [
+    [106, 190, '·'],
+    [226, 238, '·'],
+    [140, 368, '·'],
+    [246, 316, '·'],
+  ] as const) {
+    ctx.globalAlpha = 0.45;
+    ctx.font = `5px ${WALL_FONT}`;
+    ctx.fillText(text, x, y);
   }
 
   ctx.globalAlpha = 1;
@@ -1238,7 +1493,7 @@ export const JAR_SPRITE_WIDTH = 190;
 export const JAR_SPRITE_HEIGHT = 250;
 export const HAND_SIZE = 124;
 export const JAR_SHELF_WIDTH = 260;
-export const JAR_SHELF_HEIGHT = 96;
+export const JAR_SHELF_HEIGHT = 110;
 
 /**
  * The jar is text around glass: "ORANGE MARMALADE" follows the shoulder, base and sides, while the
@@ -1257,17 +1512,42 @@ const buildMarmaladeJar = (): HTMLCanvasElement => {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
+  const label = (
+    text: string,
+    path: Point[],
+    font: string,
+    alpha: number,
+    startAt = 0,
+    tracking = 0.45,
+  ): void => {
+    setText(ctx, text, path, font, alpha, startAt, tracking);
+    ctx.save();
+    ctx.translate(0.45, 0.4);
+    setText(ctx, text, path, font, alpha * 0.8, startAt + 2, tracking);
+    ctx.restore();
+  };
+
   const body = [
-    ...cubicPoints(70, 58, 48, 76, 34, 118, 32, 158, 24),
-    ...cubicPoints(32, 158, 30, 198, 40, 226, 52, 236, 18),
-    ...cubicPoints(52, 236, 88, 248, 112, 248, 150, 236, 18),
-    ...cubicPoints(150, 236, 162, 226, 172, 198, 170, 158, 18),
-    ...cubicPoints(170, 158, 168, 118, 154, 76, 132, 58, 24),
-    ...cubicPoints(132, 58, 112, 50, 90, 50, 70, 58, 16),
+    { x: 76, y: 48 },
+    { x: 56, y: 68 },
+    { x: 40, y: 98 },
+    { x: 36, y: 148 },
+    { x: 36, y: 192 },
+    { x: 46, y: 228 },
+    { x: 58, y: 238 },
+    ...cubicPoints(58, 238, 78, 247, 112, 247, 132, 238, 16),
+    { x: 144, y: 228 },
+    { x: 154, y: 192 },
+    { x: 154, y: 148 },
+    { x: 150, y: 98 },
+    { x: 134, y: 68 },
+    { x: 114, y: 48 },
+    { x: 76, y: 48 },
   ];
+
   // Opaque paper inside the glass, so the empty centre reads as a hole in the wall text.
   ctx.beginPath();
-  const firstBodyPoint = body[0] ?? { x: 70, y: 58 };
+  const firstBodyPoint = body[0] ?? { x: 76, y: 48 };
   ctx.moveTo(firstBodyPoint.x, firstBodyPoint.y);
   for (const point of body) ctx.lineTo(point.x, point.y);
   ctx.closePath();
@@ -1275,66 +1555,109 @@ const buildMarmaladeJar = (): HTMLCanvasElement => {
   ctx.fill();
   ctx.fillStyle = INK;
 
-  setText(
-    ctx,
+  // Dense outer contour, repeated a hair off-register like a pressed label.
+  label(
     'ORANGE MARMALADE · ORANGE MARMALADE · ORANGE MARMALADE · ',
     [...body, firstBodyPoint],
-    `8px ${WALL_FONT}`,
+    `8.4px ${WALL_FONT}`,
     1,
     0,
-    0.45,
+    0.5,
   );
 
-  // Shoulder and base read as separate bands of glass.
-  setText(
-    ctx,
+  // Shoulder, sides and base bands.
+  label(
     'ORANGE MARMALADE · ORANGE MARMALADE · ',
     [
-      ...cubicPoints(44, 80, 66, 62, 96, 62, 118, 72, 18),
-      ...cubicPoints(118, 72, 138, 80, 154, 92, 158, 116, 14),
+      ...cubicPoints(48, 82, 68, 60, 92, 58, 112, 64, 18),
+      ...cubicPoints(112, 64, 134, 72, 150, 90, 154, 114, 14),
     ],
+    `6.8px ${WALL_FONT}`,
+    0.95,
+    0,
+  );
+  label(
+    'ORANGE MARMALADE · ',
+    cubicPoints(44, 222, 72, 242, 120, 242, 146, 222, 18),
     `6.8px ${WALL_FONT}`,
     0.9,
     0,
   );
-  setText(
-    ctx,
-    'ORANGE MARMALADE · ',
-    cubicPoints(50, 222, 76, 238, 116, 238, 146, 222, 18),
+  label(
+    'ORANGE ',
+    cubicPoints(38, 102, 30, 132, 30, 178, 44, 216, 18),
     `6.6px ${WALL_FONT}`,
-    0.84,
+    0.9,
+    1,
+  );
+  label(
+    'MARMALADE ',
+    cubicPoints(152, 102, 160, 132, 160, 178, 146, 216, 18),
+    `6.6px ${WALL_FONT}`,
+    0.9,
+    1,
+  );
+
+  // Neck: a short paper throat joins the lid to the glass.
+  ctx.beginPath();
+  ctx.moveTo(76, 40);
+  ctx.lineTo(114, 40);
+  ctx.lineTo(116, 48);
+  ctx.lineTo(74, 48);
+  ctx.closePath();
+  ctx.fillStyle = '#fffdf6';
+  ctx.fill();
+  ctx.fillStyle = INK;
+  label('ORANGE MARMALADE · ', [...cylinderPath(76, 38, 43, 2, 0.4)], `5px ${WALL_FONT}`, 0.85, 0);
+  label('MARMALADE · ', [...cylinderPath(76, 38, 49, 2, 1.2)], `4.8px ${WALL_FONT}`, 0.7, 0);
+
+  // Neck and lid; the lid carries its own dense band of lettering.
+  label(
+    'MARMALADE ',
+    cubicPoints(74, 40, 74, 52, 74, 54, 76, 58, 10),
+    `5.4px ${WALL_FONT}`,
+    0.8,
     0,
   );
-
-  // Side words run down the glass; nothing is set inside the body.
-  setText(
-    ctx,
-    'ORANGE ',
-    cubicPoints(33, 102, 24, 132, 26, 178, 40, 216, 18),
-    `6.4px ${WALL_FONT}`,
-    0.82,
-    1,
-  );
-  setText(
-    ctx,
+  label(
     'MARMALADE ',
-    cubicPoints(157, 102, 168, 132, 166, 178, 152, 216, 18),
-    `6.4px ${WALL_FONT}`,
-    0.82,
-    1,
+    cubicPoints(116, 40, 116, 52, 116, 54, 114, 58, 10),
+    `5.4px ${WALL_FONT}`,
+    0.8,
+    0,
   );
+  const lid = roundRectPoints(54, 12, 82, 27, 6);
+  for (let row = 0; row < 4; row += 1) {
+    label(
+      'ORANGE MARMALADE · ',
+      cylinderPath(58, 74, 17 + row * 5.2, 1.5, row * 0.6),
+      `5px ${WALL_FONT}`,
+      0.95 - row * 0.08,
+      row * 13,
+    );
+  }
+  label('MARMALADE · ', [...lid, lid[0] ?? { x: 54, y: 12 }], `6.2px ${WALL_FONT}`, 0.95, 1);
+  // Lid ribs.
+  ctx.font = `4.4px ${WALL_FONT}`;
+  for (let rib = 0; rib < 10; rib += 1) {
+    ctx.globalAlpha = 0.75;
+    ctx.fillText('|', 62 + rib * 7.4, 25);
+  }
+  ctx.globalAlpha = 1;
 
-  // Lid and mouth.
-  const lid = roundRectPoints(58, 18, 74, 24, 7);
-  setText(
-    ctx,
-    'ORANGE MARMALADE · ',
-    [...lid, lid[0] ?? { x: 58, y: 18 }],
-    `6.2px ${WALL_FONT}`,
-    0.95,
-    1,
-  );
-  setText(ctx, 'ORANGE · ', ellipsePoints(95, 55, 33, 7, 0, 26), `5.2px ${WALL_FONT}`, 0.5, 0, 0.2);
+  // Glass glints, kept near the rim so the middle stays blank.
+  for (const [x0, x1, text] of [
+    [58, 56, 'glass '],
+    [130, 132, 'empty '],
+  ] as const) {
+    label(
+      text,
+      cubicPoints(x0, 92, x1, 132, x1, 176, x0 + 6, 210, 18),
+      `4.6px ${WALL_FONT}`,
+      0.28,
+      0,
+    );
+  }
 
   return canvas;
 };
@@ -1351,7 +1674,7 @@ const buildJarShelf = (): HTMLCanvasElement => {
   ctx.fillStyle = INK;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.translate(10, 78);
+  ctx.translate(10, 74);
   drawWordShelf(ctx, 0, 240, 0, mulberry32(91));
 
   return canvas;
@@ -1368,41 +1691,49 @@ const buildReachingHand = (): HTMLCanvasElement => {
   ctx.fillStyle = INK;
   ctx.textBaseline = 'middle';
 
-  const palm = ellipsePoints(46, 54, 15, 19, 0.2, 36);
-  setText(
-    ctx,
-    ENGRAVING_TEXT,
-    [...palm, palm[0] ?? { x: 31, y: 54 }],
-    `4.8px ${WALL_FONT}`,
-    0.95,
-    3,
-  );
+  const contour = (points: Point[], size: number, alpha: number, closed = false): void => {
+    const path = closed ? [...points, points[0] ?? { x: 0, y: 0 }] : points;
+    setText(ctx, ENGRAVING_TEXT, path, `${size}px ${WALL_FONT}`, alpha, points.length + 7);
+  };
 
-  // Four fingers and a thumb, each a short cursive contour.
-  const fingers = [
-    [34, 38, 22, 22, 18, 8],
-    [40, 34, 34, 16, 28, 4],
-    [48, 34, 48, 14, 44, 3],
-    [56, 36, 62, 18, 58, 6],
-  ];
-  for (const [x0, y0, x1, y1, x2, y2] of fingers) {
-    setText(
-      ctx,
-      ENGRAVING_TEXT,
-      cubicPoints(x0, y0, x0 - 2, y1, x2, y2, x1, y1, 10),
-      `5px ${WALL_FONT}`,
-      1,
-      11,
-    );
+  const palm = ellipsePoints(48, 58, 16, 19, 0.18, 36);
+  ctx.beginPath();
+  const first = palm[0] ?? { x: 32, y: 58 };
+  ctx.moveTo(first.x, first.y);
+  for (const point of palm) ctx.lineTo(point.x, point.y);
+  ctx.closePath();
+  ctx.fillStyle = '#fffdf6';
+  ctx.fill();
+  ctx.fillStyle = INK;
+  contour(palm, 5.4, 1, true);
+  contour(ellipsePoints(48, 58, 9, 12, 0.18, 24), 4, 0.45, true);
+  contour(cubicPoints(38, 58, 46, 56, 54, 56, 60, 60, 12), 3.8, 0.5);
+  contour(cubicPoints(42, 68, 48, 70, 54, 69, 58, 66, 10), 3.6, 0.4);
+
+  // Fingers: a pair of contours and a rounded tip make each one read as a finger, not a loop.
+  for (const [x0, y0, x1, y1, x2, y2] of [
+    [34, 44, 25, 20, 28, 9],
+    [43, 40, 37, 12, 40, 3],
+    [53, 40, 52, 11, 55, 3],
+    [63, 45, 67, 20, 70, 10],
+  ] as const) {
+    const finger = cubicPoints(x0, y0, x1, y1, x2, y2, x2 + 2, y2 + 5, 12);
+    const thick = [...offsetPoints(finger, 2.4), ...offsetPoints(finger, -2.4).reverse()];
+    contour(thick, 4.2, 0.95, true);
+    contour(ellipsePoints(x2 + 2, y2 + 5, 3, 3.4, 0, 12), 4, 0.9, true);
+    contour(linePoints(x0, y0 + 8, x2 + 1, y2 + 8), 3.2, 0.3);
   }
-  setText(
-    ctx,
-    ENGRAVING_TEXT,
-    cubicPoints(34, 58, 22, 58, 14, 66, 18, 76, 12),
-    `5px ${WALL_FONT}`,
-    1,
-    17,
-  );
+
+  // Thumb.
+  const thumb = cubicPoints(35, 60, 24, 56, 14, 54, 9, 58, 12);
+  contour([...offsetPoints(thumb, 3), ...offsetPoints(thumb, -3).reverse()], 4.4, 0.95, true);
+  contour(ellipsePoints(8, 59, 3.4, 3.8, 0.2, 12), 4, 0.9, true);
+
+  // Forearm and cuff, entering from the lower left.
+  const forearm = cubicPoints(44, 70, 34, 82, 18, 88, 4, 92, 18);
+  contour([...offsetPoints(forearm, 6), ...offsetPoints(forearm, -6).reverse()], 4.8, 0.9, true);
+  contour(offsetPoints(forearm, 1.5), 4, 0.35);
+  contour(cubicPoints(40, 74, 34, 78, 28, 80, 22, 82, 10), 4, 0.55);
 
   return canvas;
 };
