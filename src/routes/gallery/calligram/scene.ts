@@ -323,6 +323,22 @@ const WALL_FONT = 'Itim, cursive';
 const WALL_TEXT = `${FALL_PASSAGE} ${FALL_PASSAGE} ${FALL_PASSAGE}`;
 const ENGRAVING_TEXT = `${FALL_PASSAGE} ${FALL_PASSAGE} ${SHORT_TEXT}`;
 
+/**
+ * Grain of every engraved contour in the well.
+ *
+ * This is the one size control for contour text, and it is not a plain zoom: `1` is the finest
+ * engraving. Larger values draw bigger glyphs but also coarsen the drawing itself, so contours take
+ * fewer samples, hatching opens up, brick faces carry fewer lines, and detail passes fall away.
+ * Smaller values do the reverse.
+ */
+export const CONTOUR_GRAIN = 1.5;
+
+const grainFont = (basePx: number): string =>
+  `${Number((basePx * CONTOUR_GRAIN).toFixed(2))}px ${WALL_FONT}`;
+const grainCount = (base: number, min = 1): number =>
+  Math.max(min, Math.round(base / CONTOUR_GRAIN));
+const grainSpace = (space: number): number => Number((space * CONTOUR_GRAIN).toFixed(2));
+
 interface Point {
   readonly x: number;
   readonly y: number;
@@ -352,8 +368,9 @@ const cubicPoints = (
   steps = 32,
 ): Point[] => {
   const points: Point[] = [];
-  for (let i = 0; i <= steps; i += 1) {
-    const t = i / steps;
+  const sampled = grainCount(steps, 4);
+  for (let i = 0; i <= sampled; i += 1) {
+    const t = i / sampled;
     const u = 1 - t;
     points.push({
       x: u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3,
@@ -374,8 +391,9 @@ const ellipsePoints = (
   const points: Point[] = [];
   const cos = Math.cos(rotation);
   const sin = Math.sin(rotation);
-  for (let i = 0; i < steps; i += 1) {
-    const angle = (i / steps) * Math.PI * 2;
+  const sampled = grainCount(steps, 8);
+  for (let i = 0; i < sampled; i += 1) {
+    const angle = (i / sampled) * Math.PI * 2;
     const x = Math.cos(angle) * rx;
     const y = Math.sin(angle) * ry;
     points.push({ x: cx + x * cos - y * sin, y: cy + x * sin + y * cos });
@@ -399,9 +417,10 @@ const roundRectPoints = (
     { cx: x + r, cy: y + r, start: Math.PI },
   ];
 
+  const sampled = grainCount(6, 3);
   for (const corner of corners) {
-    for (let i = 0; i <= 6; i += 1) {
-      const angle = corner.start + (i / 6) * (Math.PI / 2);
+    for (let i = 0; i <= sampled; i += 1) {
+      const angle = corner.start + (i / sampled) * (Math.PI / 2);
       points.push({
         x: corner.cx + Math.cos(angle) * r,
         y: corner.cy + Math.sin(angle) * r,
@@ -596,14 +615,21 @@ const drawWordShelf = (
 ): void => {
   const width = right - left;
 
-  // Plank: three lengths of grain, darkest along the front edge.
-  for (let line = 0; line < 5; line += 1) {
+  // Plank: lengths of grain, darkest along the front edge.
+  const plankLines = grainCount(5);
+  for (let line = 0; line < plankLines; line += 1) {
     const inset = line * 2.2;
     setText(
       ctx,
       'book-shelves wood grain brackets ',
-      cylinderPath(left + inset, width - inset * 2, y - 11 + line * 3.6, 5 - line, random() * 3),
-      `${6.2 - line * 0.35}px ${WALL_FONT}`,
+      cylinderPath(
+        left + inset,
+        width - inset * 2,
+        y - 11 + line * grainSpace(3.6),
+        5 - line,
+        random() * 3,
+      ),
+      grainFont(6.2 - line * 0.35),
       0.9 - line * 0.09,
       line * 13 + left * 0.2,
     );
@@ -614,7 +640,7 @@ const drawWordShelf = (
     ctx,
     'shelves ',
     cylinderPath(left + 4, width - 8, y + 3.5, 5, random() * 2),
-    `4.6px ${WALL_FONT}`,
+    grainFont(4.6),
     0.42,
     left,
   );
@@ -626,8 +652,8 @@ const drawWordShelf = (
       ...cubicPoints(x, y + 4, x + 1, y + 12, x + 5, y + 20, x + 15, y + 24, 10),
       ...cubicPoints(x + 15, y + 24, x + 24, y + 18, x + 30, y + 9, x + 33, y + 4, 10),
     ];
-    setText(ctx, 'brackets ', bracket, `5.6px ${WALL_FONT}`, 0.82, 7);
-    setText(ctx, 'wood ', linePoints(x + 2, y + 6, x + 12, y + 22), `3.8px ${WALL_FONT}`, 0.32, 3);
+    setText(ctx, 'brackets ', bracket, grainFont(5.6), 0.82, 7);
+    setText(ctx, 'wood ', linePoints(x + 2, y + 6, x + 12, y + 22), grainFont(3.8), 0.32, 3);
   }
 };
 
@@ -638,34 +664,27 @@ const drawPegRail = (
   y: number,
 ): void => {
   const width = right - left;
-  setText(
-    ctx,
-    'pegs coats hats ',
-    cylinderPath(left, width, y, 5, 0.7),
-    `6px ${WALL_FONT}`,
-    0.82,
-    2,
-  );
+  setText(ctx, 'pegs coats hats ', cylinderPath(left, width, y, 5, 0.7), grainFont(6), 0.82, 2);
   setText(
     ctx,
     'pegs ',
     cylinderPath(left + 3, width - 6, y + 3.5, 5, 1.9),
-    `4.2px ${WALL_FONT}`,
+    grainFont(4.2),
     0.36,
     9,
   );
   for (const at of [0.28, 0.68]) {
     const x = left + width * at;
-    setText(ctx, 'pegs ', linePoints(x, y + 2, x, y + 12), `5px ${WALL_FONT}`, 0.82, 1);
+    setText(ctx, 'pegs ', linePoints(x, y + 2, x, y + 12), grainFont(5), 0.82, 1);
     setText(
       ctx,
       'pegs ',
       [...ellipsePoints(x + 2, y + 13, 3.6, 2.8, 0, 16), { x: x + 2, y: y + 13 }],
-      `4.4px ${WALL_FONT}`,
+      grainFont(4.4),
       0.9,
       2,
     );
-    setText(ctx, 'hats ', linePoints(x - 9, y + 12, x - 1, y + 12), `4.2px ${WALL_FONT}`, 0.7, 2);
+    setText(ctx, 'hats ', linePoints(x - 9, y + 12, x - 1, y + 12), grainFont(4.2), 0.7, 2);
   }
 };
 
@@ -682,23 +701,16 @@ const drawWordFrame = (
   ctx.rotate(rotation);
 
   const outer = roundRectPoints(-width / 2, -height / 2, width, height, 2);
-  setText(ctx, ENGRAVING_TEXT, [...outer, outer[0] ?? { x: 0, y: 0 }], `5px ${WALL_FONT}`, 0.8, 9);
+  setText(ctx, ENGRAVING_TEXT, [...outer, outer[0] ?? { x: 0, y: 0 }], grainFont(5), 0.8, 9);
 
   const inner = roundRectPoints(-width / 2 + 6, -height / 2 + 6, width - 12, height - 12, 1);
-  setText(
-    ctx,
-    ENGRAVING_TEXT,
-    [...inner, inner[0] ?? { x: 0, y: 0 }],
-    `4.4px ${WALL_FONT}`,
-    0.42,
-    23,
-  );
+  setText(ctx, ENGRAVING_TEXT, [...inner, inner[0] ?? { x: 0, y: 0 }], grainFont(4.4), 0.42, 23);
 
   setText(
     ctx,
     'pictures ',
     cylinderPath(-width / 2 + 9, width - 18, 2, 2, 0.4),
-    `5px ${WALL_FONT}`,
+    grainFont(5),
     0.52,
     4,
   );
@@ -718,7 +730,7 @@ const drawWordFrame = (
       -height / 2,
       12,
     ),
-    `4px ${WALL_FONT}`,
+    grainFont(4),
     0.4,
     0,
   );
@@ -778,7 +790,7 @@ const drawWordMap = (
       10,
     ),
   ];
-  setText(ctx, ENGRAVING_TEXT, outline, `4.9px ${WALL_FONT}`, 0.78, 3);
+  setText(ctx, ENGRAVING_TEXT, outline, grainFont(4.9), 0.78, 3);
 
   // Grid, route, and a cross marker.
   for (let line = 1; line < 3; line += 1) {
@@ -786,7 +798,7 @@ const drawWordMap = (
       ctx,
       'maps ',
       linePoints(left + 8, top + (height / 3) * line, left + width - 8, top + (height / 3) * line),
-      `4.2px ${WALL_FONT}`,
+      grainFont(4.2),
       0.34,
       line * 11,
     );
@@ -794,7 +806,7 @@ const drawWordMap = (
       ctx,
       'pictures ',
       linePoints(left + (width / 3) * line, top + 7, left + (width / 3) * line, top + height - 7),
-      `4.2px ${WALL_FONT}`,
+      grainFont(4.2),
       0.3,
       line * 13,
     );
@@ -813,7 +825,7 @@ const drawWordMap = (
       top + height * 0.6,
       14,
     ),
-    `4.6px ${WALL_FONT}`,
+    grainFont(4.6),
     0.56,
     2,
   );
@@ -836,7 +848,7 @@ const drawWordMap = (
       top + 2,
       12,
     ),
-    `4px ${WALL_FONT}`,
+    grainFont(4),
     0.42,
     0,
   );
@@ -864,46 +876,54 @@ const drawBrickWall = (
     const y = row * 28;
 
     // Mortar is a run of em dashes stepped along the cylinder, so the line stays a text line.
-    ctx.font = `5.6px ${WALL_FONT}`;
+    ctx.font = grainFont(5.6);
     ctx.globalAlpha = alpha * 1.3;
-    for (let mx = left; mx < right; mx += 2.4) {
+    for (let mx = left; mx < right; mx += grainSpace(2.4)) {
       const t = (mx - left) / width;
       const my = y - bow * Math.sin(t * Math.PI);
       ctx.fillText('—', mx, my);
       ctx.globalAlpha = alpha * 0.45;
-      ctx.fillText('—', mx, my + 2.1);
+      ctx.fillText('—', mx, my + grainSpace(2.1));
       ctx.globalAlpha = alpha * 1.3 * depthAt(mx);
     }
     ctx.globalAlpha = 1;
 
-    const brickWidth = 64;
+    const brickWidth = 64 * CONTOUR_GRAIN;
     const offset = (row % 2) * brickWidth * 0.5;
     for (let x = left - offset; x < right; x += brickWidth) {
       const x0 = Math.max(left + 3, x + 3);
       const x1 = Math.min(right - 3, x + brickWidth - 3);
-      if (x1 - x0 < 18) continue;
+      if (x1 - x0 < grainSpace(18)) continue;
 
       if (x > left + 5 && x < right - 5) {
-        ctx.font = `6px ${WALL_FONT}`;
+        ctx.font = grainFont(6);
         ctx.globalAlpha = alpha * 1.25 * depthAt(x);
-        for (let jy = y + 1; jy < y + 28; jy += 2.8) {
+        for (let jy = y + 1; jy < y + 28; jy += grainSpace(2.8)) {
           ctx.fillText('|', x, jy);
         }
         ctx.globalAlpha = alpha * 0.55 * depthAt(x);
-        for (let jy = y + 2.4; jy < y + 28; jy += 2.8) {
-          ctx.fillText('|', x + 0.8, jy);
+        for (let jy = y + 2.4; jy < y + 28; jy += grainSpace(2.8)) {
+          ctx.fillText('|', x + grainSpace(0.8), jy);
         }
         ctx.globalAlpha = 1;
       }
 
-      if (detail <= 0) continue;
-      for (let line = 0; line < detail; line += 1) {
+      const detailLines = Math.max(1, Math.round(detail / CONTOUR_GRAIN ** 2));
+      const lineGap = grainSpace(7);
+      const blockTop = y + (28 - (detailLines - 1) * lineGap) / 2;
+      for (let line = 0; line < detailLines; line += 1) {
         const inset = 4 + (line % 2) * 2;
         setText(
           ctx,
           WALL_TEXT,
-          cylinderPath(x0 + inset, x1 - x0 - inset * 2, y + 8 + line * 7, 1.2, row * 0.9 + line),
-          `${4 + line * 0.25}px ${WALL_FONT}`,
+          cylinderPath(
+            x0 + inset,
+            x1 - x0 - inset * 2,
+            blockTop + line * lineGap,
+            1.2,
+            row * 0.9 + line,
+          ),
+          grainFont(4 + line * 0.25),
           alpha * (0.72 + random() * 0.5),
           row * 31 + line * 7 + x,
         );
@@ -997,19 +1017,20 @@ const buildAlice = (): HTMLCanvasElement => {
 
   const contour = (points: Point[], size: number, alpha: number, closed = false): void => {
     const path = closed ? [...points, points[0] ?? { x: 0, y: 0 }] : points;
+    const total = pathLengths(points)[points.length - 1] ?? 0;
     start += 37;
     ctx.globalAlpha = alpha;
-    drawPathText(ctx, ENGRAVING_TEXT, `${size}px ${WALL_FONT}`, path, {
+    drawPathText(ctx, ENGRAVING_TEXT, grainFont(size), path, {
       start,
-      tracking: 0.16,
-      inset: 1,
+      tracking: grainSpace(0.16),
+      inset: grainSpace(1),
     });
-    if (alpha >= 0.8) {
+    if (alpha >= 0.8 && (CONTOUR_GRAIN <= 1.25 || total > 120)) {
       start += 13;
-      drawPathText(ctx, ENGRAVING_TEXT, `${size}px ${WALL_FONT}`, path, {
+      drawPathText(ctx, ENGRAVING_TEXT, grainFont(size), path, {
         start: start + 5,
-        tracking: 0.12,
-        inset: 1,
+        tracking: grainSpace(0.12),
+        inset: grainSpace(1),
       });
     }
     ctx.globalAlpha = 1;
@@ -1028,12 +1049,12 @@ const buildAlice = (): HTMLCanvasElement => {
     ctx.save();
     trace(points, true);
     ctx.clip();
-    for (let y = top; y <= bottom; y += gap) {
+    for (let y = top; y <= bottom; y += grainSpace(gap)) {
       start += 23;
       ctx.globalAlpha = alpha;
-      drawPathText(ctx, ENGRAVING_TEXT, `${size}px ${WALL_FONT}`, linePoints(left, y, right, y), {
+      drawPathText(ctx, ENGRAVING_TEXT, grainFont(size), linePoints(left, y, right, y), {
         start,
-        tracking: 0.08,
+        tracking: grainSpace(0.08),
         inset: 0,
       });
     }
@@ -1067,8 +1088,9 @@ const buildAlice = (): HTMLCanvasElement => {
   contour(hairMass, 6.2, 0.85, true);
   shade(hairMass, 122, 32, 200, 140, 7.5, 4.4, 0.3);
 
-  for (let strand = 0; strand < 20; strand += 1) {
-    const t = strand / 19;
+  const strandCount = grainCount(20, 9);
+  for (let strand = 0; strand < strandCount; strand += 1) {
+    const t = strand / (strandCount - 1);
     const rootX = 134 + t * 44;
     const rootY = 38 + Math.sin(t * Math.PI) * 6;
     const spread = (t - 0.5) * 2;
@@ -1137,16 +1159,16 @@ const buildAlice = (): HTMLCanvasElement => {
     ...cubicPoints(136, 124, 128, 112, 126, 100, 130, 92, 14),
   ];
   paperFill(face);
-  contour(face, 6.2, 0.95, true);
+  contour(face, 5.4, 0.95, true);
 
   for (const [eyeX, eyeY] of [
     [148, 97],
     [179, 95],
   ] as const) {
     const eye = ellipsePoints(eyeX, eyeY, 7.4, 4.8, 0, 24);
-    contour(eye, 5.2, 0.78, true);
+    contour(eye, 3.4, 0.9, true);
     ctx.globalAlpha = 1;
-    ctx.font = `5.8px ${WALL_FONT}`;
+    ctx.font = grainFont(4.6);
     ctx.fillText('●', eyeX + 0.4, eyeY + 0.4);
     contour(
       cubicPoints(
@@ -1160,15 +1182,15 @@ const buildAlice = (): HTMLCanvasElement => {
         eyeY - 7,
         10,
       ),
-      4.4,
+      3.5,
       0.85,
     );
   }
-  contour(cubicPoints(162, 104, 165, 109, 163, 114, 157, 115, 10), 4.6, 0.9);
-  contour(cubicPoints(149, 116, 142, 113, 138, 116, 136, 120, 8), 3.6, 0.45);
-  contour(cubicPoints(176, 114, 182, 112, 186, 114, 188, 118, 8), 3.6, 0.45);
-  contour(cubicPoints(149, 121, 157, 128, 167, 128, 174, 120, 14), 5, 1);
-  contour(cubicPoints(155, 128, 160, 131, 166, 130, 170, 127, 8), 3.8, 0.6);
+  contour(cubicPoints(162, 104, 165, 109, 163, 114, 157, 115, 10), 3.8, 0.9);
+  contour(cubicPoints(149, 116, 142, 113, 138, 116, 136, 120, 8), 3.2, 0.45);
+  contour(cubicPoints(176, 114, 182, 112, 186, 114, 188, 118, 8), 3.2, 0.45);
+  contour(cubicPoints(149, 121, 157, 128, 167, 128, 174, 120, 14), 3.9, 1);
+  contour(cubicPoints(155, 128, 160, 131, 166, 130, 170, 127, 8), 3.2, 0.6);
   ctx.globalAlpha = 0.5;
   ctx.fillText('· ·', 143, 112);
   ctx.globalAlpha = 1;
@@ -1189,19 +1211,11 @@ const buildAlice = (): HTMLCanvasElement => {
     { x: 132, y: 168 },
   ];
   contour(bodice, 6, 0.92, true);
-  for (let fold = 0; fold < 4; fold += 1) {
+  const bodiceFolds = grainCount(4, 2);
+  for (let fold = 0; fold < bodiceFolds; fold += 1) {
+    const t = fold / (bodiceFolds - 1);
     contour(
-      cubicPoints(
-        146 + fold * 9,
-        164,
-        146 + fold * 9,
-        178,
-        146 + fold * 8,
-        190,
-        146 + fold * 7,
-        202,
-        10,
-      ),
+      cubicPoints(146 + t * 9, 164, 146 + t * 9, 178, 146 + t * 8, 190, 146 + t * 7, 202, 10),
       3.9,
       0.4,
     );
@@ -1342,16 +1356,18 @@ const buildAlice = (): HTMLCanvasElement => {
     0.26,
   );
 
-  for (let fold = 0; fold < 5; fold += 1) {
-    const t = fold / 4;
+  const skirtFolds = grainCount(5, 2);
+  for (let fold = 0; fold < skirtFolds; fold += 1) {
+    const t = fold / (skirtFolds - 1);
     contour(
       cubicPoints(144 - t * 2, 208, 112 - t * 24, 258, 92 - t * 12, 318, 84 + t * 28, 348, 20),
       4.1,
       0.4,
     );
   }
-  for (let fold = 0; fold < 4; fold += 1) {
-    const t = fold / 3;
+  const farSkirtFolds = grainCount(4, 2);
+  for (let fold = 0; fold < farSkirtFolds; fold += 1) {
+    const t = fold / (farSkirtFolds - 1);
     contour(
       cubicPoints(180 + t * 2, 208, 208 + t * 14, 258, 226 + t * 10, 314, 232 + t * 8, 350, 20),
       4.1,
@@ -1480,7 +1496,7 @@ const buildAlice = (): HTMLCanvasElement => {
     [246, 316, '·'],
   ] as const) {
     ctx.globalAlpha = 0.45;
-    ctx.font = `5px ${WALL_FONT}`;
+    ctx.font = grainFont(5);
     ctx.fillText(text, x, y);
   }
 
@@ -1515,15 +1531,17 @@ const buildMarmaladeJar = (): HTMLCanvasElement => {
   const label = (
     text: string,
     path: Point[],
-    font: string,
+    sizePx: number,
     alpha: number,
     startAt = 0,
     tracking = 0.45,
   ): void => {
-    setText(ctx, text, path, font, alpha, startAt, tracking);
+    const font = grainFont(sizePx);
+    const spaced = tracking * CONTOUR_GRAIN;
+    setText(ctx, text, path, font, alpha, startAt, spaced);
     ctx.save();
-    ctx.translate(0.45, 0.4);
-    setText(ctx, text, path, font, alpha * 0.8, startAt + 2, tracking);
+    ctx.translate(grainSpace(0.45), grainSpace(0.4));
+    setText(ctx, text, path, font, alpha * 0.8, startAt + 2, spaced);
     ctx.restore();
   };
 
@@ -1559,7 +1577,7 @@ const buildMarmaladeJar = (): HTMLCanvasElement => {
   label(
     'ORANGE MARMALADE · ORANGE MARMALADE · ORANGE MARMALADE · ',
     [...body, firstBodyPoint],
-    `8.4px ${WALL_FONT}`,
+    8.4,
     1,
     0,
     0.5,
@@ -1572,31 +1590,13 @@ const buildMarmaladeJar = (): HTMLCanvasElement => {
       ...cubicPoints(48, 82, 68, 60, 92, 58, 112, 64, 18),
       ...cubicPoints(112, 64, 134, 72, 150, 90, 154, 114, 14),
     ],
-    `6.8px ${WALL_FONT}`,
+    6.8,
     0.95,
     0,
   );
-  label(
-    'ORANGE MARMALADE · ',
-    cubicPoints(44, 222, 72, 242, 120, 242, 146, 222, 18),
-    `6.8px ${WALL_FONT}`,
-    0.9,
-    0,
-  );
-  label(
-    'ORANGE ',
-    cubicPoints(38, 102, 30, 132, 30, 178, 44, 216, 18),
-    `6.6px ${WALL_FONT}`,
-    0.9,
-    1,
-  );
-  label(
-    'MARMALADE ',
-    cubicPoints(152, 102, 160, 132, 160, 178, 146, 216, 18),
-    `6.6px ${WALL_FONT}`,
-    0.9,
-    1,
-  );
+  label('ORANGE MARMALADE · ', cubicPoints(44, 222, 72, 242, 120, 242, 146, 222, 18), 6.8, 0.9, 0);
+  label('ORANGE ', cubicPoints(38, 102, 30, 132, 30, 178, 44, 216, 18), 6.6, 0.9, 1);
+  label('MARMALADE ', cubicPoints(152, 102, 160, 132, 160, 178, 146, 216, 18), 6.6, 0.9, 1);
 
   // Neck: a short paper throat joins the lid to the glass.
   ctx.beginPath();
@@ -1608,40 +1608,30 @@ const buildMarmaladeJar = (): HTMLCanvasElement => {
   ctx.fillStyle = '#fffdf6';
   ctx.fill();
   ctx.fillStyle = INK;
-  label('ORANGE MARMALADE · ', [...cylinderPath(76, 38, 43, 2, 0.4)], `5px ${WALL_FONT}`, 0.85, 0);
-  label('MARMALADE · ', [...cylinderPath(76, 38, 49, 2, 1.2)], `4.8px ${WALL_FONT}`, 0.7, 0);
+  label('ORANGE MARMALADE · ', [...cylinderPath(76, 38, 43, 2, 0.4)], 5, 0.85, 0);
+  label('MARMALADE · ', [...cylinderPath(76, 38, 49, 2, 1.2)], 4.8, 0.7, 0);
 
   // Neck and lid; the lid carries its own dense band of lettering.
-  label(
-    'MARMALADE ',
-    cubicPoints(74, 40, 74, 52, 74, 54, 76, 58, 10),
-    `5.4px ${WALL_FONT}`,
-    0.8,
-    0,
-  );
-  label(
-    'MARMALADE ',
-    cubicPoints(116, 40, 116, 52, 116, 54, 114, 58, 10),
-    `5.4px ${WALL_FONT}`,
-    0.8,
-    0,
-  );
+  label('MARMALADE ', cubicPoints(74, 40, 74, 52, 74, 54, 76, 58, 10), 5.4, 0.8, 0);
+  label('MARMALADE ', cubicPoints(116, 40, 116, 52, 116, 54, 114, 58, 10), 5.4, 0.8, 0);
   const lid = roundRectPoints(54, 12, 82, 27, 6);
-  for (let row = 0; row < 4; row += 1) {
+  const lidRows = grainCount(4, 2);
+  for (let row = 0; row < lidRows; row += 1) {
     label(
       'ORANGE MARMALADE · ',
-      cylinderPath(58, 74, 17 + row * 5.2, 1.5, row * 0.6),
-      `5px ${WALL_FONT}`,
+      cylinderPath(58, 74, 17 + row * grainSpace(5.2), 1.5, row * 0.6),
+      5,
       0.95 - row * 0.08,
       row * 13,
     );
   }
-  label('MARMALADE · ', [...lid, lid[0] ?? { x: 54, y: 12 }], `6.2px ${WALL_FONT}`, 0.95, 1);
-  // Lid ribs.
-  ctx.font = `4.4px ${WALL_FONT}`;
-  for (let rib = 0; rib < 10; rib += 1) {
+  label('MARMALADE · ', [...lid, lid[0] ?? { x: 54, y: 12 }], 6.2, 0.95, 1);
+  // Lid ribs: fewer, evenly spread marks.
+  ctx.font = grainFont(4.4);
+  const ribCount = grainCount(10, 6);
+  for (let rib = 0; rib < ribCount; rib += 1) {
     ctx.globalAlpha = 0.75;
-    ctx.fillText('|', 62 + rib * 7.4, 25);
+    ctx.fillText('|', 62 + (rib / (ribCount - 1)) * 66, 25);
   }
   ctx.globalAlpha = 1;
 
@@ -1650,13 +1640,7 @@ const buildMarmaladeJar = (): HTMLCanvasElement => {
     [58, 56, 'glass '],
     [130, 132, 'empty '],
   ] as const) {
-    label(
-      text,
-      cubicPoints(x0, 92, x1, 132, x1, 176, x0 + 6, 210, 18),
-      `4.6px ${WALL_FONT}`,
-      0.28,
-      0,
-    );
+    label(text, cubicPoints(x0, 92, x1, 132, x1, 176, x0 + 6, 210, 18), 4.6, 0.28, 0);
   }
 
   return canvas;
@@ -1693,7 +1677,7 @@ const buildReachingHand = (): HTMLCanvasElement => {
 
   const contour = (points: Point[], size: number, alpha: number, closed = false): void => {
     const path = closed ? [...points, points[0] ?? { x: 0, y: 0 }] : points;
-    setText(ctx, ENGRAVING_TEXT, path, `${size}px ${WALL_FONT}`, alpha, points.length + 7);
+    setText(ctx, ENGRAVING_TEXT, path, grainFont(size), alpha, points.length + 7);
   };
 
   const palm = ellipsePoints(48, 58, 16, 19, 0.18, 36);
