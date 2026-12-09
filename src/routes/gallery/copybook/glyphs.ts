@@ -48,7 +48,7 @@ const GLYPHS: Record<string, Glyph> = {
   d: { advance: 66, strokes: [arc(30, 72, 24, 28, 0, 360, 16), line(54, -44, 54, 100)] },
   e: {
     advance: 58,
-    strokes: [arc(34, 60, 26, 34, 0, 300, 14), line(9, 60, 60, 60)],
+    strokes: [arc(34, 60, 26, 34, 60, 360, 14), line(9, 60, 60, 60)],
   },
   f: {
     advance: 50,
