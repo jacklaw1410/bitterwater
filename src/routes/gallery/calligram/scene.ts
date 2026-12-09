@@ -331,13 +331,16 @@ const ENGRAVING_TEXT = `${FALL_PASSAGE} ${FALL_PASSAGE} ${SHORT_TEXT}`;
  * fewer samples, hatching opens up, brick faces carry fewer lines, and detail passes fall away.
  * Smaller values do the reverse.
  */
-export const CONTOUR_GRAIN = 1.5;
+export const CONTOUR_GRAIN = 3;
 
-const grainFont = (basePx: number): string =>
-  `${Number((basePx * CONTOUR_GRAIN).toFixed(2))}px ${WALL_FONT}`;
-const grainCount = (base: number, min = 1): number =>
-  Math.max(min, Math.round(base / CONTOUR_GRAIN));
-const grainSpace = (space: number): number => Number((space * CONTOUR_GRAIN).toFixed(2));
+/** Grain for the build in progress; set by buildCinematic so the UI can rebuild at any value. */
+let renderGrain = CONTOUR_GRAIN;
+
+const grainFont = (basePx: number, scale = renderGrain): string =>
+  `${Number((basePx * scale).toFixed(2))}px ${WALL_FONT}`;
+const grainCount = (base: number, min = 1): number => Math.max(min, Math.round(base / renderGrain));
+const grainSpace = (space: number, scale = renderGrain): number =>
+  Number((space * scale).toFixed(2));
 
 interface Point {
   readonly x: number;
@@ -428,6 +431,25 @@ const roundRectPoints = (
     }
   }
   return points;
+};
+
+const fillPaper = (
+  ctx: CanvasRenderingContext2D,
+  points: Point[],
+  alpha = 1,
+  color = '#fffdf6',
+): void => {
+  const first = points[0];
+  if (!first) return;
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.beginPath();
+  ctx.moveTo(first.x, first.y);
+  for (const point of points) ctx.lineTo(point.x, point.y);
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.restore();
 };
 
 const linePoints = (x0: number, y0: number, x1: number, y1: number): Point[] => [
@@ -701,9 +723,11 @@ const drawWordFrame = (
   ctx.rotate(rotation);
 
   const outer = roundRectPoints(-width / 2, -height / 2, width, height, 2);
-  setText(ctx, ENGRAVING_TEXT, [...outer, outer[0] ?? { x: 0, y: 0 }], grainFont(5), 0.8, 9);
+  fillPaper(ctx, outer, 0.94, '#f2e4cc');
+  setText(ctx, ENGRAVING_TEXT, [...outer, outer[0] ?? { x: 0, y: 0 }], grainFont(5.2), 1, 9);
 
   const inner = roundRectPoints(-width / 2 + 6, -height / 2 + 6, width - 12, height - 12, 1);
+  fillPaper(ctx, inner, 0.88, '#fbf3e4');
   setText(ctx, ENGRAVING_TEXT, [...inner, inner[0] ?? { x: 0, y: 0 }], grainFont(4.4), 0.42, 23);
 
   setText(
@@ -790,7 +814,8 @@ const drawWordMap = (
       10,
     ),
   ];
-  setText(ctx, ENGRAVING_TEXT, outline, grainFont(4.9), 0.78, 3);
+  fillPaper(ctx, outline, 0.9, '#f3e7d2');
+  setText(ctx, ENGRAVING_TEXT, outline, grainFont(5), 0.92, 3);
 
   // Grid, route, and a cross marker.
   for (let line = 1; line < 3; line += 1) {
@@ -888,7 +913,7 @@ const drawBrickWall = (
     }
     ctx.globalAlpha = 1;
 
-    const brickWidth = 64 * CONTOUR_GRAIN;
+    const brickWidth = 64 * renderGrain;
     const offset = (row % 2) * brickWidth * 0.5;
     for (let x = left - offset; x < right; x += brickWidth) {
       const x0 = Math.max(left + 3, x + 3);
@@ -908,7 +933,7 @@ const drawBrickWall = (
         ctx.globalAlpha = 1;
       }
 
-      const detailLines = Math.max(1, Math.round(detail / CONTOUR_GRAIN ** 2));
+      const detailLines = Math.max(1, Math.round(detail / renderGrain ** 2));
       const lineGap = grainSpace(7);
       const blockTop = y + (28 - (detailLines - 1) * lineGap) / 2;
       for (let line = 0; line < detailLines; line += 1) {
@@ -933,7 +958,7 @@ const drawBrickWall = (
 };
 
 const buildCylinderTile = (): HTMLCanvasElement => {
-  const scale = 1.5;
+  const scale = 2;
   const canvas = document.createElement('canvas');
   canvas.width = STAGE_WIDTH * scale;
   canvas.height = TUNNEL_TILE_HEIGHT * scale;
@@ -963,6 +988,12 @@ const buildCylinderTile = (): HTMLCanvasElement => {
   drawWordShelf(ctx, 646, 884, 262, random);
   drawWordMap(ctx, 764, 306, 82, 68);
   drawWordShelf(ctx, 690, 900, 470, random);
+
+  // Gallery wall for the final push-in: framed plates and maps flank Alice.
+  drawWordFrame(ctx, 238, 170, 60, 50, 0.035);
+  drawWordFrame(ctx, 584, 196, 64, 54, -0.03);
+  drawWordMap(ctx, 274, 236, 92, 74);
+  drawWordMap(ctx, 540, 246, 88, 72);
 
   ctx.fillStyle = WALL_INK;
   ctx.globalAlpha = 1;
@@ -1018,19 +1049,23 @@ const buildAlice = (): HTMLCanvasElement => {
   const contour = (points: Point[], size: number, alpha: number, closed = false): void => {
     const path = closed ? [...points, points[0] ?? { x: 0, y: 0 }] : points;
     const total = pathLengths(points)[points.length - 1] ?? 0;
+    const xs = points.map((point) => point.x);
+    const ys = points.map((point) => point.y);
+    const span = Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+    const detailScale = Math.min(renderGrain, 1.5 + Math.abs(span) / 55);
     start += 37;
     ctx.globalAlpha = alpha;
-    drawPathText(ctx, ENGRAVING_TEXT, grainFont(size), path, {
+    drawPathText(ctx, ENGRAVING_TEXT, grainFont(size, detailScale), path, {
       start,
-      tracking: grainSpace(0.16),
-      inset: grainSpace(1),
+      tracking: grainSpace(0.16, detailScale),
+      inset: grainSpace(1, detailScale),
     });
-    if (alpha >= 0.8 && (CONTOUR_GRAIN <= 1.25 || total > 120)) {
+    if (alpha >= 0.8 && (renderGrain <= 1.25 || total > 120)) {
       start += 13;
-      drawPathText(ctx, ENGRAVING_TEXT, grainFont(size), path, {
+      drawPathText(ctx, ENGRAVING_TEXT, grainFont(size, detailScale), path, {
         start: start + 5,
-        tracking: grainSpace(0.12),
-        inset: grainSpace(1),
+        tracking: grainSpace(0.12, detailScale),
+        inset: grainSpace(1, detailScale),
       });
     }
     ctx.globalAlpha = 1;
@@ -1165,11 +1200,18 @@ const buildAlice = (): HTMLCanvasElement => {
     [148, 97],
     [179, 95],
   ] as const) {
-    const eye = ellipsePoints(eyeX, eyeY, 7.4, 4.8, 0, 24);
-    contour(eye, 3.4, 0.9, true);
-    ctx.globalAlpha = 1;
-    ctx.font = grainFont(4.6);
-    ctx.fillText('●', eyeX + 0.4, eyeY + 0.4);
+    if (renderGrain >= 2.5) {
+      // At coarse grain an eye-sized ring of words collapses; one heavy pupil reads better.
+      ctx.globalAlpha = 1;
+      ctx.font = grainFont(6.2, 1.5);
+      ctx.fillText('●', eyeX, eyeY);
+    } else {
+      const eye = ellipsePoints(eyeX, eyeY, 7.4, 4.8, 0, 24);
+      contour(eye, 3.4, 0.9, true);
+      ctx.globalAlpha = 1;
+      ctx.font = grainFont(4.6, Math.min(renderGrain, 1.7));
+      ctx.fillText('●', eyeX + 0.4, eyeY + 0.4);
+    }
     contour(
       cubicPoints(
         eyeX - 9,
@@ -1504,7 +1546,7 @@ const buildAlice = (): HTMLCanvasElement => {
   return canvas;
 };
 
-export const CINEMATIC_DURATION = 12;
+export const CINEMATIC_DURATION = 16;
 export const JAR_SPRITE_WIDTH = 190;
 export const JAR_SPRITE_HEIGHT = 250;
 export const HAND_SIZE = 124;
@@ -1537,7 +1579,7 @@ const buildMarmaladeJar = (): HTMLCanvasElement => {
     tracking = 0.45,
   ): void => {
     const font = grainFont(sizePx);
-    const spaced = tracking * CONTOUR_GRAIN;
+    const spaced = tracking * renderGrain;
     setText(ctx, text, path, font, alpha, startAt, spaced);
     ctx.save();
     ctx.translate(grainSpace(0.45), grainSpace(0.4));
@@ -1677,7 +1719,11 @@ const buildReachingHand = (): HTMLCanvasElement => {
 
   const contour = (points: Point[], size: number, alpha: number, closed = false): void => {
     const path = closed ? [...points, points[0] ?? { x: 0, y: 0 }] : points;
-    setText(ctx, ENGRAVING_TEXT, path, grainFont(size), alpha, points.length + 7);
+    const xs = points.map((point) => point.x);
+    const ys = points.map((point) => point.y);
+    const span = Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+    const detailScale = Math.min(renderGrain, 1.5 + Math.abs(span) / 50);
+    setText(ctx, ENGRAVING_TEXT, path, grainFont(size, detailScale), alpha, points.length + 7);
   };
 
   const palm = ellipsePoints(48, 58, 16, 19, 0.18, 36);
@@ -1767,7 +1813,8 @@ export interface CinematicScene {
   readonly inkVeil: HTMLCanvasElement;
 }
 
-export const buildCinematic = (): CinematicScene => {
+export const buildCinematic = (grain = CONTOUR_GRAIN): CinematicScene => {
+  renderGrain = Math.max(1, grain);
   const tile = buildCylinderTile();
 
   const strip = document.createElement('canvas');

@@ -6,9 +6,15 @@
   interface Props {
     variant: VariantId;
     paused?: boolean;
+    grain?: number;
   }
 
-  let { variant, paused = false }: Props = $props();
+  let { variant, paused = false, grain = 3 }: Props = $props();
+
+  let rebuildCinematic: ((next: number) => void) | undefined;
+  $effect(() => {
+    rebuildCinematic?.(grain);
+  });
 
   const READABLE_DURATION = 4.8;
   const MAX_CANVAS_WIDTH = 960;
@@ -42,6 +48,7 @@
     let lastFrameAt = performance.now();
     let lastReportAt = performance.now();
     let warmupId = 0;
+    let grainTimer = 0;
     const deltas: number[] = [];
     const drawTimes: number[] = [];
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -212,11 +219,15 @@
       elapsed: number,
     ): void => {
       const duration = mod.CINEMATIC_DURATION;
-      const progress = elapsed / duration;
       const envelope = reducedMotion ? 1 : mod.shotEnvelope(elapsed, duration, 0.6, 0.8);
       const tile = mod.TUNNEL_TILE_HEIGHT;
+      const wallTurns = sampleKeys(elapsed, [
+        [0, 0],
+        [12, 3],
+        [16, 3.18],
+      ]);
 
-      // Camera: hold the centre, search left then right, settle on the jar.
+      // Camera: hold the centre, search left then right, settle on the jar, then push in on Alice.
       const panX = sampleKeys(elapsed, [
         [0, 0],
         [4, 0],
@@ -226,6 +237,9 @@
         [9.5, 32],
         [11.5, 18],
         [12, 18],
+        [13.4, 14],
+        [14.6, 8],
+        [16, 8],
       ]);
       const panY = sampleKeys(elapsed, [
         [0, 0],
@@ -233,6 +247,10 @@
         [9.5, 6],
         [11.5, 2],
         [12, 2],
+        [13.4, -58],
+        [14.4, -100],
+        [15.4, -104],
+        [16, -100],
       ]);
       const zoom = sampleKeys(elapsed, [
         [0, 1.045],
@@ -241,6 +259,10 @@
         [9.5, 1.08],
         [11.5, 1.12],
         [12, 1.12],
+        [13.5, 1.68],
+        [14.6, 1.88],
+        [15.4, 1.9],
+        [16, 1.88],
       ]);
       const cameraTilt = sampleKeys(elapsed, [
         [0, 0],
@@ -251,6 +273,9 @@
         [9, 0.012],
         [11.5, 0],
         [12, 0],
+        [13.4, -0.014],
+        [14.8, -0.026],
+        [16, -0.024],
       ]);
 
       const applyCamera = (): void => {
@@ -266,13 +291,18 @@
         [4, 296],
         [8, 314],
         [12, 326],
+        [16, 330],
       ]);
-      const leanX = 36 * segment(elapsed, 7.6, 8.8) - 22 * segment(elapsed, 9.4, 11);
+      const leanX =
+        36 * segment(elapsed, 7.6, 8.8) -
+        22 * segment(elapsed, 9.4, 11) +
+        12 * segment(elapsed, 12.4, 14.4);
       const aliceRotation =
         -0.03 +
         Math.sin(elapsed * 1.05) * 0.055 +
         0.12 * segment(elapsed, 7.6, 8.8) -
-        0.05 * segment(elapsed, 9.4, 11);
+        0.05 * segment(elapsed, 9.4, 11) +
+        0.16 * segment(elapsed, 12.4, 14.2);
       const aliceBob = Math.sin(elapsed * 1.4) * 4;
 
       // Jar: waits on a passing shelf, is gripped, then turns its empty face to the viewer.
@@ -292,7 +322,7 @@
 
       ctx.globalAlpha = envelope;
       for (const layer of shot.layers) {
-        const offset = -((progress * layer.speed) % 1) * tile;
+        const offset = -((wallTurns % 1) * tile);
         ctx.drawImage(layer.canvas, 0, offset, mod.STAGE_WIDTH, tile * 2);
       }
 
@@ -399,7 +429,7 @@
         }
 
         if (variant === 'cinematic') {
-          cinematic ??= module.buildCinematic();
+          cinematic ??= module.buildCinematic(grain);
           scene = undefined;
         } else {
           scene = module.buildScene(variant, compact);
@@ -496,7 +526,7 @@
       await Promise.all([document.fonts.load('19px Itim'), document.fonts.load('10px Itim')]);
       await document.fonts.ready;
       if (variant === 'cinematic') {
-        cinematic = module.buildCinematic();
+        cinematic = module.buildCinematic(grain);
       } else {
         scene = module.buildScene(variant, canvas.clientWidth < 560);
       }
@@ -521,17 +551,27 @@
       if (variant === 'readable') {
         warmupId = window.setTimeout(() => {
           if (disposed || cinematic) return;
-          cinematic = module?.buildCinematic();
+          cinematic = module?.buildCinematic(grain);
         }, 1600);
       }
+    };
+
+    rebuildCinematic = (next) => {
+      clearTimeout(grainTimer);
+      grainTimer = window.setTimeout(() => {
+        if (disposed || !module) return;
+        cinematic = module.buildCinematic(next);
+      }, 90);
     };
 
     void boot();
 
     return () => {
       disposed = true;
+      rebuildCinematic = undefined;
       cancelAnimationFrame(rafId);
       clearTimeout(warmupId);
+      clearTimeout(grainTimer);
       resizeObserver?.disconnect();
     };
   });

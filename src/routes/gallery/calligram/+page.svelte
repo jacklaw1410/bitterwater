@@ -6,11 +6,12 @@
 
   const options: { id: VariantId; label: string; hint: string }[] = [
     { id: 'readable', label: 'Readable', hint: 'One passage, large type, keyhole' },
-    { id: 'cinematic', label: 'Cinematic', hint: 'Twelve-second fall down a brick-text well to the marmalade jar' },
+    { id: 'cinematic', label: 'Cinematic', hint: 'Sixteen-second fall down a brick-text well to a close final shot' },
   ];
 
   let variant = $state<VariantId>('readable');
   let paused = $state(false);
+  let grain = $state(3);
 </script>
 
 <svelte:head>
@@ -25,9 +26,10 @@
 <p>
   A calligram holds a passage inside the shape its words describe. Pretext measures every line, then
   sets it into the keyhole or bends it along Alice's contours and the walls of the well. The
-  cinematic wall is one seamless tile, so it can fall forever without a cut. Its twelve seconds
-  move through three beats: the slow fall, the turn toward the shelves, and the empty marmalade jar.
-  The readable keyhole loops every 4.8 seconds.
+  cinematic wall is one seamless tile, so it can fall forever without a cut. Its sixteen seconds
+  move through four beats: the slow fall, the turn toward the shelves and framed plates, the empty
+  marmalade jar, and a close push-in. Drag contour grain to rebuild the cinematic at a different
+  text size and density. The readable keyhole loops every 4.8 seconds.
 </p>
 
 <div class="experiment-sheet calligram-sheet">
@@ -57,7 +59,22 @@
     </button>
   </div>
 
-  <CalligramStage {variant} {paused} />
+  <div class="grain-row">
+    <label class="grain-control">
+      <span>Contour grain</span>
+      <input
+        type="range"
+        min="1"
+        max="4"
+        step="0.1"
+        bind:value={grain}
+        title="Rebuild the cinematic contour text at a different size and density"
+      />
+      <output>{grain.toFixed(1)}</output>
+    </label>
+  </div>
+
+  <CalligramStage {variant} {paused} {grain} />
 
   <p class="source">
     Lewis Carroll, <cite>Alice’s Adventures in Wonderland</cite>, 1865. Public domain.
@@ -75,6 +92,33 @@
     justify-content: flex-end;
     gap: var(--space-2);
     margin-bottom: var(--space-4);
+  }
+
+  .grain-row {
+    display: flex;
+    justify-content: flex-end;
+    margin: calc(-1 * var(--space-2)) 0 var(--space-4);
+  }
+
+  .grain-control {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+  }
+
+  .grain-control input {
+    width: 148px;
+    accent-color: var(--ink-800);
+    cursor: pointer;
+  }
+
+  .grain-control output {
+    min-width: 2.5ch;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
   }
 
   .variant {
@@ -126,6 +170,11 @@
     .variant-switch {
       justify-content: flex-start;
       margin-bottom: var(--space-3);
+    }
+
+    .grain-row {
+      justify-content: flex-start;
+      margin-top: calc(-1 * var(--space-1));
     }
   }
 
