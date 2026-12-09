@@ -39,14 +39,14 @@
   let files = $state<FileList | undefined>(undefined);
   let engineReady = $state(false);
   let engineFailed = $state(false);
-  let utilsLoaded = $state(false);
   let moduleProgress = $state(0);
   // Starts busy so the initial sample never flashes idle while the engine loads.
   let imageBusy = $state(true);
   const loadState: LoadState | undefined = $derived(
     engineReady ? (imageBusy ? "image" : undefined) : engineFailed ? undefined : "module",
   );
-  const progressCeiling = $derived(engineReady ? 100 : utilsLoaded ? 90 : 65);
+  const progressCeiling = $derived(engineReady ? 100 : 90);
+  const COMPLETION_HOLD_MS = 500;
   let error = $state<string | undefined>(undefined);
   const file = $derived(files?.[0]);
   const displayFileName = $derived(
@@ -80,17 +80,13 @@
   $effect(() => {
     let cancelled = false;
     loadUtils()
-      .then(({ getOpenCv }) => {
-        if (cancelled) return;
-        utilsLoaded = true;
-        return getOpenCv();
-      })
+      .then(({ getOpenCv }) => getOpenCv())
       .then(async () => {
         if (cancelled) return;
         // Fast-track cached loads to 100% and hold it briefly, so the module
         // state never jumps straight to image processing.
         moduleProgress = 100;
-        await new Promise((resolve) => setTimeout(resolve, 300));
+        await new Promise((resolve) => setTimeout(resolve, COMPLETION_HOLD_MS));
         if (!cancelled) engineReady = true;
       })
       .catch(() => {
