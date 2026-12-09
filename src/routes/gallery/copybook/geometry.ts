@@ -74,11 +74,26 @@ export const crestScale = (x: number, side: Side) =>
 /** Baseline y for a written line at page-local x. */
 export const baselineAt = (baseY: number, x: number, side: Side) => baseY - surfaceOffset(x, side);
 
+const DEG = Math.PI / 180;
+
+/** Pivot for the tilt projection, in page units. */
+export const TILT_PIVOT = PAGE_HEIGHT / 2;
+
+/**
+ * Projects a flat page point through the notebook tilt.
+ *
+ * Only the page's own depth foreshortens; the gull-wing arch is height, so it stays intact. At 0
+ * degrees this reproduces the drawn page, and at 90 degrees the page collapses to its arch profile
+ * while the edge keeps its thickness.
+ */
+export const projectY = (x: number, y: number, side: Side, tilt: number, depth = 0) =>
+  TILT_PIVOT + (y - TILT_PIVOT) * Math.cos(tilt * DEG) - surfaceOffset(x, side) + depth;
+
 /** Red margin rule for one page, from its top edge to its bottom edge. */
-export const marginLine = (side: Side) => {
+export const marginLine = (side: Side, tilt = 0) => {
   const x = side === 'left' ? MARGIN_X : PAGE_WIDTH - MARGIN_X;
-  const top = PAGE_TOP - surfaceOffset(x, side);
-  const bottom = PAGE_BOTTOM - surfaceOffset(x, side);
+  const top = projectY(x, PAGE_TOP, side, tilt);
+  const bottom = projectY(x, PAGE_BOTTOM, side, tilt);
   return `M ${x.toFixed(2)} ${top.toFixed(2)} L ${x.toFixed(2)} ${bottom.toFixed(2)}`;
 };
 
@@ -90,23 +105,40 @@ export const baselineSlope = (x: number, side: Side) => {
   return -rise / PAGE_WIDTH;
 };
 
-const ribbon = (top: number, bottom: number, fore: number, side: Side) => {
-  const rise = (4 * ARCH_LIFT + ARCH_EAVE) / 3;
-  const fall = (4 * ARCH_LIFT + 2 * ARCH_EAVE) / 3;
-  const x = (value: number) => (side === 'left' ? PAGE_WIDTH - value : value);
-  return `M ${x(0)} ${top}
-    C ${x(fore / 3)} ${top - rise} ${x((fore * 2) / 3)} ${top - fall} ${x(fore)} ${top - ARCH_EAVE}
-    L ${x(fore)} ${bottom - ARCH_EAVE}
-    C ${x((fore * 2) / 3)} ${bottom - fall} ${x(fore / 3)} ${bottom - rise} ${x(0)} ${bottom}
-    Z`;
+/** Thickness of the page stack and cover, in page units. */
+export const STACK_DEPTH = STACK_BOTTOM - PAGE_BOTTOM;
+export const COVER_DEPTH = COVER_BOTTOM - PAGE_BOTTOM;
+
+const pathOf = (points: readonly (readonly [number, number])[], close = false) => {
+  const path = points
+    .map(([x, y], index) => `${index === 0 ? 'M' : 'L'} ${x.toFixed(2)} ${y.toFixed(2)}`)
+    .join(' ');
+  return close ? `${path} Z` : path;
 };
 
-/** Ribbon path for the page itself. */
-export const pageShape = (side: Side) => ribbon(PAGE_TOP, PAGE_BOTTOM, PAGE_FORE, side);
-/** Ribbon path just below the page, showing the stack. */
-export const stackShape = (side: Side) => ribbon(PAGE_TOP, STACK_BOTTOM, STACK_FORE, side);
-/** Outer cover ribbon path. */
-export const coverShape = (side: Side) => ribbon(PAGE_TOP, COVER_BOTTOM, COVER_FORE, side);
+const edgePoints = (y: number, side: Side, tilt: number, fore: number, steps = 40) =>
+  Array.from({ length: steps + 1 }, (_, index): [number, number] => {
+    const value = (fore * index) / steps;
+    const x = side === 'left' ? PAGE_WIDTH - value : value;
+    return [x, projectY(x, y, side, tilt)];
+  });
+
+/** Page outline, projected for the current tilt. */
+export const pageShape = (side: Side, tilt = 0) =>
+  pathOf(
+    [
+      ...edgePoints(PAGE_TOP, side, tilt, PAGE_FORE),
+      ...edgePoints(PAGE_BOTTOM, side, tilt, PAGE_FORE).reverse(),
+    ],
+    true,
+  );
+
+/** Page edge band at the given thickness, so the stack stays visible edge-on. */
+export const edgeShape = (side: Side, tilt: number, depth: number, fore: number) => {
+  const top = edgePoints(PAGE_BOTTOM, side, tilt, fore);
+  const bottom = top.map(([x, y]): [number, number] => [x, y + depth]).reverse();
+  return pathOf([...top, ...bottom], true);
+};
 
 /** Flat baselines for each ruled line before arch projection. */
 export const ruleBases = Array.from(
@@ -114,7 +146,7 @@ export const ruleBases = Array.from(
   (_, index) => RULE_FIRST + index * RULE_STEP,
 );
 
-const rulePath = (baseY: number, side: Side) => {
+const rulePath = (baseY: number, side: Side, tilt: number) => {
   const steps = 24;
   const points: string[] = [];
   const from = side === 'left' ? RULE_START : RULE_SPINE[side];
@@ -122,17 +154,13 @@ const rulePath = (baseY: number, side: Side) => {
 
   for (let index = 0; index <= steps; index += 1) {
     const x = from + ((to - from) * index) / steps;
-    const y = baselineAt(baseY, x, side);
+    const y = projectY(x, baseY, side, tilt);
     points.push(`${index === 0 ? 'M' : 'L'} ${x.toFixed(2)} ${y.toFixed(2)}`);
   }
 
   return points.join(' ');
 };
 
-const ruleCache: Record<Side, string[]> = {
-  left: ruleBases.map((baseY) => rulePath(baseY, 'left')),
-  right: ruleBases.map((baseY) => rulePath(baseY, 'right')),
-};
-
-/** Rule paths for one page, cached per baseline. */
-export const rulesFor = (side: Side) => ruleCache[side];
+/** Rule paths for one page at the given tilt. */
+export const rulesFor = (side: Side, tilt = 0) =>
+  ruleBases.map((baseY) => rulePath(baseY, side, tilt));

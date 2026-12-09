@@ -7,7 +7,7 @@
  * plus a little noise, then rebuild it as cubic segments.
  */
 
-import { crestScale, surfaceOffset, type Side } from './geometry';
+import { crestScale, projectY, surfaceOffset, type Side } from './geometry';
 
 type Point = readonly [number, number];
 
@@ -429,6 +429,8 @@ const lengthOf = (points: Point[]) => {
 
 /** One drawn stroke: path data, playback window and pen width. */
 export interface InkStroke {
+  /** Flat page-space points, re-projected whenever the notebook tilts. */
+  points: Point[];
   d: string;
   start: number;
   end: number;
@@ -483,15 +485,16 @@ export const buildGlyph = ({
   const strokes = glyph.strokes.map((stroke, strokeIndex) => {
     const placed = stroke.map(([x, y]) => {
       const xPage = anchorX + x * unit;
-      // y = 100 is the baseline, so subtract the x-height when projecting.
-      const yPage = baseY + (y - 100) * unit - surfaceOffset(xPage, side);
+      // Keep the page flat here; the renderer adds the arch for the current tilt.
+      const yPage = baseY + (y - 100) * unit;
       return [xPage, yPage] as Point;
     });
     const rough = roughen(placed, hashSeed(seed, strokeIndex + 1));
     const length = Math.max(1, lengthOf(rough));
     const duration = Math.min(0.3, Math.max(0.04, length / 700));
     const built: InkStroke = {
-      d: toPath(rough),
+      points: rough,
+      d: toPath(rough.map(([x, y]) => [x, y - surfaceOffset(x, side)])),
       start: cursor,
       end: cursor + duration,
       width: 1.55 + random(hashSeed(seed, strokeIndex + 11))() * 0.35,
@@ -509,3 +512,7 @@ export const buildGlyph = ({
     endTime: cursor,
   };
 };
+
+/** Re-projects a flat stroke through the notebook tilt for the current view. */
+export const projectStroke = (stroke: InkStroke, side: Side, tilt: number) =>
+  toPath(stroke.points.map(([x, y]) => [x, projectY(x, y, side, tilt)]));

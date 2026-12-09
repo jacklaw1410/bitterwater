@@ -2,14 +2,20 @@ import { describe, expect, it } from 'vitest';
 
 import {
   ARCH_EAVE,
+  COVER_DEPTH,
+  COVER_FORE,
+  PAGE_BOTTOM,
   PAGE_WIDTH,
   RULE_FIRST,
   RULE_START,
   RULE_STEP,
+  TILT_PIVOT,
   baselineAt,
   baselineSlope,
   crestScale,
+  edgeShape,
   pageShape,
+  projectY,
   ruleBases,
   rulesFor,
   surfaceOffset,
@@ -43,14 +49,21 @@ describe('copybook page geometry', () => {
     expect(rightRule).toContain(`M 0.00 ${baselineAt(RULE_FIRST, 0, 'right').toFixed(2)}`);
   });
 
-  it('builds symmetric cubic ribbons with a straight foredge', () => {
+  it('builds symmetric page outlines with a straight foredge', () => {
     const left = pageShape('left');
     const right = pageShape('right');
-    expect(left).toContain('C');
-    expect(right).toContain('C');
-    expect(left.startsWith(`M ${PAGE_WIDTH} `)).toBe(true);
-    expect(right.startsWith('M 0 ')).toBe(true);
-    expect(right).toContain('L 578');
+    expect(left.startsWith(`M ${PAGE_WIDTH}.00 `)).toBe(true);
+    expect(right.startsWith('M 0.00 ')).toBe(true);
+    expect(right).toContain('L 578.00');
+  });
+
+  it('keeps the gull wing and thickness when the page lies flat', () => {
+    const flat = pageShape('right', 90);
+    expect(flat).not.toContain('NaN');
+    // At 90 degrees the page is edge-on, but the arch and edge band remain.
+    expect(projectY(0, PAGE_BOTTOM, 'right', 90)).toBeCloseTo(TILT_PIVOT, 6);
+    expect(projectY(PAGE_WIDTH / 2, PAGE_BOTTOM, 'right', 90)).toBeLessThan(TILT_PIVOT);
+    expect(edgeShape('right', 90, COVER_DEPTH, COVER_FORE)).not.toBe('');
   });
 
   it('changes the slope sign across the crest', () => {

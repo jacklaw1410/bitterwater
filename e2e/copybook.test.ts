@@ -40,6 +40,28 @@ test.describe('Copybook page', () => {
     expect(restarted).toBeLessThan(moved);
   });
 
+  test('shows one page at a time on a narrow screen', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('gallery/copybook');
+    await page.waitForLoadState('networkidle');
+
+    const tent = page.locator('.tent');
+    const metrics = await tent.evaluate((element) => ({
+      client: element.clientWidth,
+      scroll: element.scrollWidth,
+    }));
+    expect(metrics.scroll).toBeGreaterThanOrEqual(metrics.client * 1.9);
+
+    const pageWidth = await page
+      .locator('.page')
+      .first()
+      .evaluate((element) => element.clientWidth);
+    expect(pageWidth).toBeCloseTo(metrics.client, 0);
+
+    await page.getByRole('button', { name: 'Show page 2' }).click();
+    await expect.poll(() => tent.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+  });
+
   test('shows the finished spread when motion is reduced', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('gallery/copybook');
