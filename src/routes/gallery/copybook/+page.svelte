@@ -16,6 +16,11 @@
       0,
     ) / DURATION;
   const player = new InkPlayer();
+  /** Animation time when the left page is complete, used by the thumbnail generator. */
+  const leftPageEnd =
+    Math.max(
+      ...spread.pages[0].glyphs.flatMap((glyph) => glyph.strokes.map((stroke) => stroke.end)),
+    ) + 0.05;
 
   let time = $state(0);
   let tilt = $state(18);
@@ -32,7 +37,10 @@
   paper, so the hand follows the page instead of floating above it.
 </p>
 
-<div class="experiment-sheet">
+<div
+  class="experiment-sheet"
+  data-thumbnail-seek={leftPageEnd.toFixed(3)}
+>
   <Tape side="left" />
   <Tape side="right" rotate={2.5} />
 

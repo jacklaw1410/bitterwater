@@ -70,12 +70,28 @@ const generateThumbnails = async () => {
         await page.goto(url, { waitUntil: 'networkidle' });
         await page.evaluate(() => document.fonts.ready);
 
-        // Opt-in: a page can mark a control that starts its animation. Without this, paused
-        // visualizations photograph as empty states.
-        const playTrigger = await page.$('[data-thumbnail-play]');
-        if (playTrigger) {
-          await playTrigger.click();
-          await page.waitForTimeout(THUMBNAIL_PLAY_MS);
+        // Opt-in: a page can name the animation time its thumbnail should capture. Seeking gives
+        // an exact written state without waiting through the whole playback.
+        const seekTarget = await page.$('[data-thumbnail-seek]');
+        const seekSeconds = await seekTarget?.getAttribute('data-thumbnail-seek');
+        if (seekSeconds) {
+          const seek = await page.$('input[type="range"][aria-label^="Seek"]');
+          if (seek) {
+            await seek.evaluate((element, value) => {
+              (element as HTMLInputElement).value = String(value);
+              element.dispatchEvent(new Event('input', { bubbles: true }));
+              element.dispatchEvent(new Event('change', { bubbles: true }));
+            }, seekSeconds);
+            await page.waitForTimeout(120);
+          }
+        } else {
+          // Opt-in: a page can mark a control that starts its animation. Without this, paused
+          // visualizations photograph as empty states.
+          const playTrigger = await page.$('[data-thumbnail-play]');
+          if (playTrigger) {
+            await playTrigger.click();
+            await page.waitForTimeout(THUMBNAIL_PLAY_MS);
+          }
         }
 
         const targetElement = await page.$('[data-thumbnail-target]');
