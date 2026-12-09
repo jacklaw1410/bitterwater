@@ -46,7 +46,9 @@
     engineReady ? (imageBusy ? "image" : undefined) : engineFailed ? undefined : "module",
   );
   const progressCeiling = $derived(engineReady ? 100 : 90);
-  const COMPLETION_HOLD_MS = 500;
+  let moduleCompleting = $state(false);
+  const COMPLETION_RAMP_MS = 300;
+  const COMPLETION_HOLD_MS = 300;
   let error = $state<string | undefined>(undefined);
   const file = $derived(files?.[0]);
   const displayFileName = $derived(
@@ -60,9 +62,29 @@
   let resizedInfo = $state<string | undefined>(undefined);
   let imageLoad = 0;
 
-  // Ease toward the current milestone, but only reach 100% when the engine is ready.
+  const rampProgressToComplete = (isCancelled: () => boolean) =>
+    new Promise<void>((resolve) => {
+      const from = moduleProgress;
+      const startedAt = performance.now();
+      const timer = setInterval(() => {
+        if (isCancelled()) {
+          clearInterval(timer);
+          resolve();
+          return;
+        }
+        const t = Math.min(1, (performance.now() - startedAt) / COMPLETION_RAMP_MS);
+        moduleProgress = from + (100 - from) * (1 - (1 - t) ** 3);
+        if (t >= 1) {
+          clearInterval(timer);
+          moduleProgress = 100;
+          resolve();
+        }
+      }, 16);
+    });
+
+  // Ease toward the single stop, then hold 100% when the engine is ready.
   $effect(() => {
-    if (engineFailed) return;
+    if (engineFailed || moduleCompleting) return;
     const timer = setInterval(() => {
       if (moduleProgress >= 100) {
         clearInterval(timer);
@@ -83,9 +105,10 @@
       .then(({ getOpenCv }) => getOpenCv())
       .then(async () => {
         if (cancelled) return;
-        // Fast-track cached loads to 100% and hold it briefly, so the module
-        // state never jumps straight to image processing.
-        moduleProgress = 100;
+        // Fast-track cached loads to 100%, hold, then start image processing.
+        moduleCompleting = true;
+        await rampProgressToComplete(() => cancelled);
+        if (cancelled) return;
         await new Promise((resolve) => setTimeout(resolve, COMPLETION_HOLD_MS));
         if (!cancelled) engineReady = true;
       })
