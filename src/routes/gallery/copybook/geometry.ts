@@ -82,12 +82,15 @@ export const TILT_PIVOT = PAGE_HEIGHT / 2;
 /**
  * Projects a flat page point through the notebook tilt.
  *
- * Only the page's own depth foreshortens; the gull-wing arch is height, so it stays intact. At 0
- * degrees this reproduces the drawn page, and at 90 degrees the page collapses to its arch profile
- * while the edge keeps its thickness.
+ * The page's own depth foreshortens with cos, and the gull-wing arch rises into view with sin:
+ * face-on (0 degrees) the page is flat, and edge-on (90 degrees) only the arch profile and paper
+ * thickness remain.
  */
 export const projectY = (x: number, y: number, side: Side, tilt: number, depth = 0) =>
-  TILT_PIVOT + (y - TILT_PIVOT) * Math.cos(tilt * DEG) - surfaceOffset(x, side) + depth;
+  TILT_PIVOT +
+  (y - TILT_PIVOT) * Math.cos(tilt * DEG) -
+  surfaceOffset(x, side) * Math.sin(tilt * DEG) +
+  depth;
 
 /** Red margin rule for one page, from its top edge to its bottom edge. */
 export const marginLine = (side: Side, tilt = 0) => {

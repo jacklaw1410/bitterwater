@@ -10,7 +10,6 @@ import {
   RULE_START,
   RULE_STEP,
   TILT_PIVOT,
-  baselineAt,
   baselineSlope,
   crestScale,
   edgeShape,
@@ -41,12 +40,12 @@ describe('copybook page geometry', () => {
   it('runs every rule into the spine and keeps it on the surface', () => {
     const leftRule = rulesFor('left')[0]!;
     const rightRule = rulesFor('right')[0]!;
-    const startY = baselineAt(RULE_FIRST, RULE_START, 'left');
-    const spineY = baselineAt(RULE_FIRST, PAGE_WIDTH, 'left');
+    const startY = projectY(RULE_START, RULE_FIRST, 'left', 0);
+    const spineY = projectY(PAGE_WIDTH, RULE_FIRST, 'left', 0);
 
     expect(leftRule).toContain(`M ${RULE_START.toFixed(2)} ${startY.toFixed(2)}`);
     expect(leftRule).toContain(`L ${PAGE_WIDTH.toFixed(2)} ${spineY.toFixed(2)}`);
-    expect(rightRule).toContain(`M 0.00 ${baselineAt(RULE_FIRST, 0, 'right').toFixed(2)}`);
+    expect(rightRule).toContain(`M 0.00 ${projectY(0, RULE_FIRST, 'right', 0).toFixed(2)}`);
   });
 
   it('builds symmetric page outlines with a straight foredge', () => {
@@ -60,7 +59,8 @@ describe('copybook page geometry', () => {
   it('keeps the gull wing and thickness when the page lies flat', () => {
     const flat = pageShape('right', 90);
     expect(flat).not.toContain('NaN');
-    // At 90 degrees the page is edge-on, but the arch and edge band remain.
+    // Face-on the arch is invisible; edge-on the arch and edge band remain.
+    expect(projectY(PAGE_WIDTH / 2, PAGE_BOTTOM, 'right', 0)).toBeCloseTo(PAGE_BOTTOM, 6);
     expect(projectY(0, PAGE_BOTTOM, 'right', 90)).toBeCloseTo(TILT_PIVOT, 6);
     expect(projectY(PAGE_WIDTH / 2, PAGE_BOTTOM, 'right', 90)).toBeLessThan(TILT_PIVOT);
     expect(edgeShape('right', 90, COVER_DEPTH, COVER_FORE)).not.toBe('');

@@ -40,7 +40,7 @@ test.describe('Copybook page', () => {
     expect(restarted).toBeLessThan(moved);
   });
 
-  test('shows one page at a time on a narrow screen', async ({ page }) => {
+  test('follows the writing across pages on a narrow screen', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('gallery/copybook');
     await page.waitForLoadState('networkidle');
@@ -57,8 +57,9 @@ test.describe('Copybook page', () => {
       .first()
       .evaluate((element) => element.clientWidth);
     expect(pageWidth).toBeCloseTo(metrics.client, 0);
+    await expect(page.locator('.pager')).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'Show page 2' }).click();
+    await seekToEnd(page);
     await expect.poll(() => tent.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
   });
 

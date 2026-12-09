@@ -26,20 +26,32 @@
 
   let board: HTMLDivElement | undefined = $state();
   let tent: HTMLDivElement | undefined = $state();
-  let pageIndex = $state(0);
 
-  const scrollToPage = (index: number) => {
-    pageIndex = index;
-    const reduce =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    tent?.scrollTo({ left: index * tent.clientWidth, behavior: reduce ? 'auto' : 'smooth' });
-  };
+  const pageStarts = $derived(
+    pages.map((page) => {
+      let first = Infinity;
+      for (const glyph of page.glyphs) {
+        for (const stroke of glyph.strokes) first = Math.min(first, stroke.start);
+      }
+      return first;
+    }),
+  );
 
-  const syncPage = () => {
-    if (!tent) return;
-    pageIndex = Math.round(tent.scrollLeft / Math.max(1, tent.clientWidth));
-  };
+  const activePage = $derived(
+    pageStarts.reduce((active, start, index) => (time >= start ? index : active), 0),
+  );
+
+  let followedPage = -1;
+
+  $effect(() => {
+    const index = activePage;
+    if (index === followedPage) return;
+    followedPage = index;
+    if (!tent || typeof window === 'undefined') return;
+    if (!window.matchMedia('(max-width: 640px)').matches) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    tent.scrollTo({ left: index * tent.clientWidth, behavior: reduce ? 'auto' : 'smooth' });
+  });
 
   const sides = {
     left: { from: 0, to: 1, hubX: PAGE_WIDTH },
@@ -60,7 +72,7 @@
 
 <div class="stage" data-thumbnail-target>
   <div class="book" bind:this={board} aria-hidden="true">
-    <div class="tent" bind:this={tent} onscroll={syncPage}>
+    <div class="tent" bind:this={tent}>
       {#each pages as page (page.side)}
         {@const side = sides[page.side]}
         <div class="page page--{page.side}">
@@ -125,18 +137,6 @@
       {/each}
     </div>
   </div>
-  <nav class="pager" aria-label="Notebook pages">
-    {#each pages as page, index (page.side)}
-      <button
-        type="button"
-        class="dot"
-        class:active={index === pageIndex}
-        aria-label="Show page {index + 1}"
-        aria-current={index === pageIndex ? 'page' : undefined}
-        onclick={() => scrollToPage(index)}
-      ></button>
-    {/each}
-  </nav>
 </div>
 
 <style>
@@ -201,44 +201,6 @@
     stroke-dashoffset: 1;
   }
 
-  .pager {
-    display: none;
-  }
-
-  .dot {
-    position: relative;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    cursor: pointer;
-  }
-
-  .dot::before {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 8px;
-    height: 8px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--ink-500) 45%, transparent);
-    transform: translate(-50%, -50%);
-  }
-
-  .dot.active::before {
-    background: var(--text-primary);
-  }
-
-  .dot:focus-visible {
-    outline: none;
-  }
-
-  .dot:focus-visible::before {
-    box-shadow: 0 0 0 2px var(--border-focus);
-  }
-
   @media (max-width: 640px) {
     .stage {
       padding-inline: var(--space-1);
@@ -259,12 +221,6 @@
       flex: 0 0 100%;
       width: 100%;
       scroll-snap-align: start;
-    }
-
-    .pager {
-      display: flex;
-      justify-content: center;
-      gap: var(--space-1);
     }
   }
 </style>
