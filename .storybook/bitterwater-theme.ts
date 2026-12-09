@@ -1,9 +1,13 @@
 import { create } from 'storybook/theming/create';
 
+import { resolveOrigin } from '../src/lib/build-config.ts';
+
+const siteOrigin = resolveOrigin(process.env.SITE_ORIGIN);
+
 export default create({
   base: 'light',
 
-  brandUrl: 'https://jacklaw1410.github.io/bitterwater/',
+  brandUrl: siteOrigin ? `${siteOrigin}/` : './',
   brandTarget: '_self',
 
   colorPrimary: '#3b82f6',

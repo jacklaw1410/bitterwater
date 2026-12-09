@@ -5,6 +5,8 @@ interface PaintWorklet {
 }
 
 declare global {
+  var __INDEXABLE__: boolean;
+
   namespace App {
     // interface Error {}
     // interface Locals {}

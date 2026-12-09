@@ -8,11 +8,15 @@ import { mdsvex } from 'mdsvex';
 import devtoolsJson from 'vite-plugin-devtools-json';
 import { defineConfig } from 'vitest/config';
 
-import { resolveBasePath } from './src/lib/base-path.ts';
+import { resolveBuildConfig, resolveBuildMode } from './src/lib/build-config.ts';
 
 const dirname = import.meta.dirname;
+const buildConfig = resolveBuildConfig(process.env, resolveBuildMode(process.env));
 
 export default defineConfig({
+  define: {
+    __INDEXABLE__: JSON.stringify(buildConfig.indexable),
+  },
   plugins: [
     sveltekit({
       compilerOptions: { experimental: { async: true } },
@@ -20,7 +24,8 @@ export default defineConfig({
       extensions: ['.svelte', '.svx'],
       adapter: adapter(),
       paths: {
-        base: resolveBasePath(process.env.BASE_PATH, process.env.NODE_ENV === 'production'),
+        base: buildConfig.base,
+        origin: buildConfig.origin,
       },
     }),
     devtoolsJson(),
