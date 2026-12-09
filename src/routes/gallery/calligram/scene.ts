@@ -6,8 +6,18 @@ import {
 } from '@chenglou/pretext';
 
 import type { Slot } from './geometry.js';
+import {
+  CINEMATIC_TEXT,
+  READABLE_TEXT,
+  SHORT_TEXT,
+  SOURCE_PARAGRAPH,
+  SOURCE_GLYPHS,
+  SOURCE_PHRASES,
+  SOURCE_WORDS,
+} from './source.js';
 
 export { shotEnvelope } from './geometry.js';
+export { CINEMATIC_TEXT, READABLE_TEXT };
 
 /** Logical stage the silhouette and type are designed against. */
 export const STAGE_WIDTH = 900;
@@ -52,17 +62,6 @@ export const VARIANTS: Record<VariantId, VariantConfig> = {
     zoom: 1.04,
   },
 };
-
-export const READABLE_TEXT =
-  'Down, down, down. Would the fall never come to an end? Either the well was very deep, or she fell very slowly, for she had plenty of time as she went down to look about her and to wonder what was going to happen next. First, she tried to look down and make out what she was coming to, but it was too dark to see anything. Then she looked at the sides of the well.';
-
-const SHORT_TEXT =
-  'Down, down, down. Would the fall never come to an end? Either the well was very deep, or she fell very slowly.';
-
-const FALL_PASSAGE =
-  'Either the well was very deep, or she fell very slowly, for she had plenty of time as she went down to look about her and to wonder what was going to happen next. First, she tried to look down and make out what she was coming to, but it was too dark to see anything; then she looked at the sides of the well, and noticed that they were filled with cupboards and book-shelves; here and there she saw maps and pictures hung upon pegs. She took down a jar from one of the shelves as she passed; it was labelled “ORANGE MARMALADE”, but to her great disappointment it was empty.';
-
-export const CINEMATIC_TEXT = `${FALL_PASSAGE} ${FALL_PASSAGE} ${FALL_PASSAGE} ${FALL_PASSAGE}`;
 
 export interface PlacedLine {
   readonly text: string;
@@ -254,7 +253,7 @@ export const buildJarScene = (): PropScene => {
 
   const font = '9px Itim, cursive';
   const slots = carveSlots(ctx, 11, 26, JAR_WIDTH, JAR_HEIGHT);
-  const prepared = prepareWithSegments('ORANGE MARMALADE '.repeat(10), font);
+  const prepared = prepareWithSegments(SOURCE_PHRASES.jarLabel.repeat(10), font);
 
   return { lines: layoutIntoSlots(prepared, slots, 'center', 3), font, mask };
 };
@@ -282,30 +281,13 @@ const mulberry32 = (seed: number): (() => number) => {
 /** Loose words from the passage, drifting up the sides of the well like passing shelves. */
 export const buildFragments = (): Fragment[] => {
   const random = mulberry32(19);
-  const words = [
-    'down',
-    'down, down',
-    'cupboards',
-    'book-shelves',
-    'maps',
-    'pictures',
-    'pegs',
-    'jar',
-    'marmalade',
-    'deep',
-    'slowly',
-    'dark',
-    'well',
-    'fall',
-  ];
-
   const count = 22;
   const span = STAGE_HEIGHT + 100;
 
   return Array.from({ length: count }, (_, index) => {
     const right = index % 2 === 1;
     return {
-      text: words[Math.floor(random() * words.length)] ?? 'down',
+      text: SOURCE_WORDS[Math.floor(random() * SOURCE_WORDS.length)] ?? SOURCE_WORDS[0],
       x: right ? 650 + random() * 210 : 20 + random() * 220,
       y: (index / count) * span + random() * 26,
       speed: 55 + random() * 95,
@@ -320,8 +302,8 @@ export const TUNNEL_TILE_HEIGHT = 560;
 const INK = '#10233d';
 const WALL_INK = '#4f3d30';
 const WALL_FONT = 'Itim, cursive';
-const WALL_TEXT = `${FALL_PASSAGE} ${FALL_PASSAGE} ${FALL_PASSAGE}`;
-const ENGRAVING_TEXT = `${FALL_PASSAGE} ${FALL_PASSAGE} ${SHORT_TEXT}`;
+const WALL_TEXT = `${SOURCE_PARAGRAPH} ${SOURCE_PARAGRAPH} ${SOURCE_PARAGRAPH}`;
+const ENGRAVING_TEXT = `${SOURCE_PARAGRAPH} ${SOURCE_PARAGRAPH} ${SHORT_TEXT}`;
 
 /**
  * Grain of every engraved contour in the well.
@@ -614,19 +596,6 @@ const setText = (
   ctx.globalAlpha = 1;
 };
 
-const SPINE_WORDS = [
-  'maps',
-  'pictures',
-  'cupboards',
-  'book-shelves',
-  'marmalade',
-  'pegs',
-  'down',
-  'well',
-  'dark',
-  'slowly',
-];
-
 /** A shelf is a curved run of words with book spines and stacked horizontal word-books. */
 const drawWordShelf = (
   ctx: CanvasRenderingContext2D,
@@ -643,7 +612,7 @@ const drawWordShelf = (
     const inset = line * 2.2;
     setText(
       ctx,
-      'book-shelves wood grain brackets ',
+      SOURCE_PHRASES.shelfRun,
       cylinderPath(
         left + inset,
         width - inset * 2,
@@ -660,7 +629,7 @@ const drawWordShelf = (
   // A thin shadow under the lip.
   setText(
     ctx,
-    'shelves ',
+    SOURCE_PHRASES.shelf,
     cylinderPath(left + 4, width - 8, y + 3.5, 5, random() * 2),
     grainFont(4.6),
     0.42,
@@ -674,8 +643,15 @@ const drawWordShelf = (
       ...cubicPoints(x, y + 4, x + 1, y + 12, x + 5, y + 20, x + 15, y + 24, 10),
       ...cubicPoints(x + 15, y + 24, x + 24, y + 18, x + 30, y + 9, x + 33, y + 4, 10),
     ];
-    setText(ctx, 'brackets ', bracket, grainFont(5.6), 0.82, 7);
-    setText(ctx, 'wood ', linePoints(x + 2, y + 6, x + 12, y + 22), grainFont(3.8), 0.32, 3);
+    setText(ctx, SOURCE_PHRASES.bookShelves, bracket, grainFont(5.6), 0.82, 7);
+    setText(
+      ctx,
+      SOURCE_PHRASES.well,
+      linePoints(x + 2, y + 6, x + 12, y + 22),
+      grainFont(3.8),
+      0.32,
+      3,
+    );
   }
 };
 
@@ -686,10 +662,10 @@ const drawPegRail = (
   y: number,
 ): void => {
   const width = right - left;
-  setText(ctx, 'pegs coats hats ', cylinderPath(left, width, y, 5, 0.7), grainFont(6), 0.82, 2);
+  setText(ctx, SOURCE_PHRASES.pegRun, cylinderPath(left, width, y, 5, 0.7), grainFont(6), 0.82, 2);
   setText(
     ctx,
-    'pegs ',
+    SOURCE_PHRASES.pegs,
     cylinderPath(left + 3, width - 6, y + 3.5, 5, 1.9),
     grainFont(4.2),
     0.36,
@@ -697,16 +673,23 @@ const drawPegRail = (
   );
   for (const at of [0.28, 0.68]) {
     const x = left + width * at;
-    setText(ctx, 'pegs ', linePoints(x, y + 2, x, y + 12), grainFont(5), 0.82, 1);
+    setText(ctx, SOURCE_PHRASES.pegs, linePoints(x, y + 2, x, y + 12), grainFont(5), 0.82, 1);
     setText(
       ctx,
-      'pegs ',
+      SOURCE_PHRASES.pegs,
       [...ellipsePoints(x + 2, y + 13, 3.6, 2.8, 0, 16), { x: x + 2, y: y + 13 }],
       grainFont(4.4),
       0.9,
       2,
     );
-    setText(ctx, 'hats ', linePoints(x - 9, y + 12, x - 1, y + 12), grainFont(4.2), 0.7, 2);
+    setText(
+      ctx,
+      SOURCE_PHRASES.pegs,
+      linePoints(x - 9, y + 12, x - 1, y + 12),
+      grainFont(4.2),
+      0.7,
+      2,
+    );
   }
 };
 
@@ -732,7 +715,7 @@ const drawWordFrame = (
 
   setText(
     ctx,
-    'pictures ',
+    SOURCE_PHRASES.pictures,
     cylinderPath(-width / 2 + 9, width - 18, 2, 2, 0.4),
     grainFont(5),
     0.52,
@@ -742,7 +725,7 @@ const drawWordFrame = (
   // Hanging wire and peg.
   setText(
     ctx,
-    'pegs ',
+    SOURCE_PHRASES.pegs,
     cubicPoints(
       -width / 2 + 4,
       -height / 2,
@@ -821,7 +804,7 @@ const drawWordMap = (
   for (let line = 1; line < 3; line += 1) {
     setText(
       ctx,
-      'maps ',
+      SOURCE_PHRASES.maps,
       linePoints(left + 8, top + (height / 3) * line, left + width - 8, top + (height / 3) * line),
       grainFont(4.2),
       0.34,
@@ -829,7 +812,7 @@ const drawWordMap = (
     );
     setText(
       ctx,
-      'pictures ',
+      SOURCE_PHRASES.pictures,
       linePoints(left + (width / 3) * line, top + 7, left + (width / 3) * line, top + height - 7),
       grainFont(4.2),
       0.3,
@@ -838,7 +821,7 @@ const drawWordMap = (
   }
   setText(
     ctx,
-    'maps ',
+    SOURCE_PHRASES.maps,
     cubicPoints(
       left + 12,
       top + height * 0.72,
@@ -855,13 +838,14 @@ const drawWordMap = (
     2,
   );
   ctx.globalAlpha = 0.66;
-  ctx.fillText('X', left + width * 0.62, top + height * 0.58);
+  ctx.font = grainFont(4.2);
+  ctx.fillText(SOURCE_PHRASES.here, left + width * 0.62, top + height * 0.58);
   ctx.globalAlpha = 1;
 
   // Peg and string.
   setText(
     ctx,
-    'pegs ',
+    SOURCE_PHRASES.pegs,
     cubicPoints(
       left + width * 0.18,
       top + 2,
@@ -900,15 +884,15 @@ const drawBrickWall = (
   for (let row = 0; row < rows; row += 1) {
     const y = row * 28;
 
-    // Mortar is a run of em dashes stepped along the cylinder, so the line stays a text line.
+    // Mortar is a run of short words stepped along the cylinder, so the line stays a text line.
     ctx.font = grainFont(5.6);
     ctx.globalAlpha = alpha * 1.3;
     for (let mx = left; mx < right; mx += grainSpace(2.4)) {
       const t = (mx - left) / width;
       const my = y - bow * Math.sin(t * Math.PI);
-      ctx.fillText('—', mx, my);
+      ctx.fillText(SOURCE_GLYPHS.mortar, mx, my);
       ctx.globalAlpha = alpha * 0.45;
-      ctx.fillText('—', mx, my + grainSpace(2.1));
+      ctx.fillText(SOURCE_GLYPHS.mortar, mx, my + grainSpace(2.1));
       ctx.globalAlpha = alpha * 1.3 * depthAt(mx);
     }
     ctx.globalAlpha = 1;
@@ -924,11 +908,11 @@ const drawBrickWall = (
         ctx.font = grainFont(6);
         ctx.globalAlpha = alpha * 1.25 * depthAt(x);
         for (let jy = y + 1; jy < y + 28; jy += grainSpace(2.8)) {
-          ctx.fillText('|', x, jy);
+          ctx.fillText(SOURCE_GLYPHS.joint, x, jy);
         }
         ctx.globalAlpha = alpha * 0.55 * depthAt(x);
         for (let jy = y + 2.4; jy < y + 28; jy += grainSpace(2.8)) {
-          ctx.fillText('|', x + grainSpace(0.8), jy);
+          ctx.fillText(SOURCE_GLYPHS.joint, x + grainSpace(0.8), jy);
         }
         ctx.globalAlpha = 1;
       }
@@ -1203,14 +1187,14 @@ const buildAlice = (): HTMLCanvasElement => {
     if (renderGrain >= 2.5) {
       // At coarse grain an eye-sized ring of words collapses; one heavy pupil reads better.
       ctx.globalAlpha = 1;
-      ctx.font = grainFont(6.2, 1.5);
-      ctx.fillText('●', eyeX, eyeY);
+      ctx.font = grainFont(3.6, 1.5);
+      ctx.fillText(SOURCE_PHRASES.dark, eyeX, eyeY);
     } else {
       const eye = ellipsePoints(eyeX, eyeY, 7.4, 4.8, 0, 24);
       contour(eye, 3.4, 0.9, true);
       ctx.globalAlpha = 1;
-      ctx.font = grainFont(4.6, Math.min(renderGrain, 1.7));
-      ctx.fillText('●', eyeX + 0.4, eyeY + 0.4);
+      ctx.font = grainFont(3.4, Math.min(renderGrain, 1.7));
+      ctx.fillText(SOURCE_PHRASES.dark, eyeX, eyeY);
     }
     contour(
       cubicPoints(
@@ -1233,9 +1217,6 @@ const buildAlice = (): HTMLCanvasElement => {
   contour(cubicPoints(176, 114, 182, 112, 186, 114, 188, 118, 8), 3.2, 0.45);
   contour(cubicPoints(149, 121, 157, 128, 167, 128, 174, 120, 14), 3.9, 1);
   contour(cubicPoints(155, 128, 160, 131, 166, 130, 170, 127, 8), 3.2, 0.6);
-  ctx.globalAlpha = 0.5;
-  ctx.fillText('· ·', 143, 112);
-  ctx.globalAlpha = 1;
 
   // Neck and bodice.
   contour(linePoints(154, 136, 152, 154), 4.8, 0.65);
@@ -1531,15 +1512,15 @@ const buildAlice = (): HTMLCanvasElement => {
   }
 
   // Ink flecks for the turn of the fall.
-  for (const [x, y, text] of [
-    [106, 190, '·'],
-    [226, 238, '·'],
-    [140, 368, '·'],
-    [246, 316, '·'],
+  for (const [x, y] of [
+    [106, 190],
+    [226, 238],
+    [140, 368],
+    [246, 316],
   ] as const) {
     ctx.globalAlpha = 0.45;
     ctx.font = grainFont(5);
-    ctx.fillText(text, x, y);
+    ctx.fillText(SOURCE_GLYPHS.mortar, x, y);
   }
 
   ctx.globalAlpha = 1;
@@ -1616,18 +1597,11 @@ const buildMarmaladeJar = (): HTMLCanvasElement => {
   ctx.fillStyle = INK;
 
   // Dense outer contour, repeated a hair off-register like a pressed label.
-  label(
-    'ORANGE MARMALADE · ORANGE MARMALADE · ORANGE MARMALADE · ',
-    [...body, firstBodyPoint],
-    8.4,
-    1,
-    0,
-    0.5,
-  );
+  label(SOURCE_PHRASES.jarLabel, [...body, firstBodyPoint], 8.4, 1, 0, 0.5);
 
   // Shoulder, sides and base bands.
   label(
-    'ORANGE MARMALADE · ORANGE MARMALADE · ',
+    SOURCE_PHRASES.jarLabel,
     [
       ...cubicPoints(48, 82, 68, 60, 92, 58, 112, 64, 18),
       ...cubicPoints(112, 64, 134, 72, 150, 90, 154, 114, 14),
@@ -1636,9 +1610,21 @@ const buildMarmaladeJar = (): HTMLCanvasElement => {
     0.95,
     0,
   );
-  label('ORANGE MARMALADE · ', cubicPoints(44, 222, 72, 242, 120, 242, 146, 222, 18), 6.8, 0.9, 0);
-  label('ORANGE ', cubicPoints(38, 102, 30, 132, 30, 178, 44, 216, 18), 6.6, 0.9, 1);
-  label('MARMALADE ', cubicPoints(152, 102, 160, 132, 160, 178, 146, 216, 18), 6.6, 0.9, 1);
+  label(
+    SOURCE_PHRASES.jarLabel,
+    cubicPoints(44, 222, 72, 242, 120, 242, 146, 222, 18),
+    6.8,
+    0.9,
+    0,
+  );
+  label(SOURCE_PHRASES.orange, cubicPoints(38, 102, 30, 132, 30, 178, 44, 216, 18), 6.6, 0.9, 1);
+  label(
+    SOURCE_PHRASES.marmalade,
+    cubicPoints(152, 102, 160, 132, 160, 178, 146, 216, 18),
+    6.6,
+    0.9,
+    1,
+  );
 
   // Neck: a short paper throat joins the lid to the glass.
   ctx.beginPath();
@@ -1650,37 +1636,37 @@ const buildMarmaladeJar = (): HTMLCanvasElement => {
   ctx.fillStyle = '#fffdf6';
   ctx.fill();
   ctx.fillStyle = INK;
-  label('ORANGE MARMALADE · ', [...cylinderPath(76, 38, 43, 2, 0.4)], 5, 0.85, 0);
-  label('MARMALADE · ', [...cylinderPath(76, 38, 49, 2, 1.2)], 4.8, 0.7, 0);
+  label(SOURCE_PHRASES.jarLabel, [...cylinderPath(76, 38, 43, 2, 0.4)], 5, 0.85, 0);
+  label(SOURCE_PHRASES.marmalade, [...cylinderPath(76, 38, 49, 2, 1.2)], 4.8, 0.7, 0);
 
   // Neck and lid; the lid carries its own dense band of lettering.
-  label('MARMALADE ', cubicPoints(74, 40, 74, 52, 74, 54, 76, 58, 10), 5.4, 0.8, 0);
-  label('MARMALADE ', cubicPoints(116, 40, 116, 52, 116, 54, 114, 58, 10), 5.4, 0.8, 0);
+  label(SOURCE_PHRASES.marmalade, cubicPoints(74, 40, 74, 52, 74, 54, 76, 58, 10), 5.4, 0.8, 0);
+  label(SOURCE_PHRASES.marmalade, cubicPoints(116, 40, 116, 52, 116, 54, 114, 58, 10), 5.4, 0.8, 0);
   const lid = roundRectPoints(54, 12, 82, 27, 6);
   const lidRows = grainCount(4, 2);
   for (let row = 0; row < lidRows; row += 1) {
     label(
-      'ORANGE MARMALADE · ',
+      SOURCE_PHRASES.jarLabel,
       cylinderPath(58, 74, 17 + row * grainSpace(5.2), 1.5, row * 0.6),
       5,
       0.95 - row * 0.08,
       row * 13,
     );
   }
-  label('MARMALADE · ', [...lid, lid[0] ?? { x: 54, y: 12 }], 6.2, 0.95, 1);
+  label(SOURCE_PHRASES.marmalade, [...lid, lid[0] ?? { x: 54, y: 12 }], 6.2, 0.95, 1);
   // Lid ribs: fewer, evenly spread marks.
   ctx.font = grainFont(4.4);
   const ribCount = grainCount(10, 6);
   for (let rib = 0; rib < ribCount; rib += 1) {
     ctx.globalAlpha = 0.75;
-    ctx.fillText('|', 62 + (rib / (ribCount - 1)) * 66, 25);
+    ctx.fillText(SOURCE_GLYPHS.joint, 62 + (rib / (ribCount - 1)) * 66, 25);
   }
   ctx.globalAlpha = 1;
 
   // Glass glints, kept near the rim so the middle stays blank.
   for (const [x0, x1, text] of [
-    [58, 56, 'glass '],
-    [130, 132, 'empty '],
+    [58, 56, SOURCE_PHRASES.jar],
+    [130, 132, SOURCE_PHRASES.empty],
   ] as const) {
     label(text, cubicPoints(x0, 92, x1, 132, x1, 176, x0 + 6, 210, 18), 4.6, 0.28, 0);
   }
@@ -1796,7 +1782,11 @@ const buildInkVeil = (): HTMLCanvasElement => {
     for (let x = 4; x < STAGE_WIDTH; x += 38 + random() * 34) {
       ctx.globalAlpha = 0.06 + random() * 0.1;
       ctx.font = `${5 + random() * 5}px ${WALL_FONT}`;
-      ctx.fillText(SPINE_WORDS[Math.floor(random() * SPINE_WORDS.length)] ?? 'down', x, y);
+      ctx.fillText(
+        SOURCE_WORDS[Math.floor(random() * SOURCE_WORDS.length)] ?? SOURCE_WORDS[0],
+        x,
+        y,
+      );
     }
   }
 
