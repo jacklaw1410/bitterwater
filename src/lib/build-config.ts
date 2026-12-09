@@ -22,17 +22,25 @@ export const resolveOrigin = (origin: string | undefined): string | undefined =>
   return value || undefined;
 };
 
-/** Pages stays non-indexable unless the target explicitly opts in. */
+/** Pages stays non-indexable unless the target explicitly opts in with the literal string `true`. */
 export const resolveIndexable = (indexable: string | undefined): boolean =>
   indexable?.trim() === 'true';
 
-/** True for a deploy build, whether signalled through `NODE_ENV` or a bare CI run. */
-export const isProductionBuild = (env: { NODE_ENV?: string; CI?: string }): boolean =>
-  env.NODE_ENV === 'production' || (env.NODE_ENV === undefined && Boolean(env.CI));
+/** Build modes available to input resolution. Preview and test can join when needed. */
+export enum BuildMode {
+  Production = 'production',
+  Local = 'local',
+}
+
+/** Resolve the current build mode from the environment. */
+export const resolveBuildMode = (env: { NODE_ENV?: string; CI?: string }): BuildMode =>
+  env.NODE_ENV === 'production' || (env.NODE_ENV === undefined && Boolean(env.CI))
+    ? BuildMode.Production
+    : BuildMode.Local;
 
 /** Resolve the per-target inputs: base path, canonical origin, and indexability. */
-export const resolveBuildConfig = (env: BuildEnv, production: boolean): BuildConfig => ({
-  base: resolveBasePath(env.BASE_PATH, production),
+export const resolveBuildConfig = (env: BuildEnv, mode: BuildMode): BuildConfig => ({
+  base: resolveBasePath(env.BASE_PATH, mode === BuildMode.Production),
   origin: resolveOrigin(env.SITE_ORIGIN),
   indexable: resolveIndexable(env.SITE_INDEXABLE),
 });

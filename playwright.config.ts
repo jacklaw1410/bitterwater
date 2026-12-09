@@ -1,9 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
 import { modes } from './e2e/visual/modes';
-import { isProductionBuild, resolveBuildConfig } from './src/lib/build-config';
+import { resolveBuildConfig, resolveBuildMode } from './src/lib/build-config';
 
-const base = resolveBuildConfig(process.env, isProductionBuild(process.env)).base;
+const { base } = resolveBuildConfig(process.env, resolveBuildMode(process.env));
 const url = `http://localhost:4173${base}`;
 const ciWebServerCommand = process.env.E2E_PREBUILT ? 'vite preview' : 'vite build && vite preview';
 

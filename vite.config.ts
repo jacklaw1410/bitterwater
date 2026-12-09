@@ -8,14 +8,14 @@ import { mdsvex } from 'mdsvex';
 import devtoolsJson from 'vite-plugin-devtools-json';
 import { defineConfig } from 'vitest/config';
 
-import { isProductionBuild, resolveBuildConfig } from './src/lib/build-config.ts';
+import { resolveBuildConfig, resolveBuildMode } from './src/lib/build-config.ts';
 
 const dirname = import.meta.dirname;
-const buildConfig = resolveBuildConfig(process.env, isProductionBuild(process.env));
+const buildConfig = resolveBuildConfig(process.env, resolveBuildMode(process.env));
 
 export default defineConfig({
   define: {
-    __SITE_INDEXABLE__: JSON.stringify(buildConfig.indexable),
+    __INDEXABLE__: JSON.stringify(buildConfig.indexable),
   },
   plugins: [
     sveltekit({

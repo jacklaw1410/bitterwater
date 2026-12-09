@@ -3,13 +3,13 @@
   import favicon from '#lib/assets/favicon.svg';
   import Header from '#lib/components/app/layout/Header.svelte';
   import RouteLoading from '#lib/components/app/RouteLoading.svelte';
-  import { siteIndexable } from '#lib/site.ts';
+  import { indexable } from '#lib/site.ts';
   let { children } = $props();
 </script>
 
 <svelte:head>
   <link rel="icon" href={favicon} />
-  {#if !siteIndexable}
+  {#if !indexable}
     <meta name="robots" content="noindex" />
   {/if}
 </svelte:head>

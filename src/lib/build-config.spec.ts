@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  isProductionBuild,
+  BuildMode,
   resolveBuildConfig,
+  resolveBuildMode,
   resolveIndexable,
   resolveOrigin,
 } from './build-config';
@@ -25,22 +26,26 @@ describe('resolveIndexable', () => {
     expect(resolveIndexable('true')).toBe(true);
     expect(resolveIndexable(' true ')).toBe(true);
     expect(resolveIndexable('false')).toBe(false);
+    expect(resolveIndexable('0')).toBe(false);
     expect(resolveIndexable(undefined)).toBe(false);
   });
 });
 
-describe('isProductionBuild', () => {
-  it('accepts the Node environment or a bare CI run', () => {
-    expect(isProductionBuild({ NODE_ENV: 'production' })).toBe(true);
-    expect(isProductionBuild({ CI: '1' })).toBe(true);
-    expect(isProductionBuild({})).toBe(false);
-    expect(isProductionBuild({ CI: '1', NODE_ENV: 'test' })).toBe(false);
+describe('resolveBuildMode', () => {
+  it('maps deploy signals to production', () => {
+    expect(resolveBuildMode({ NODE_ENV: 'production' })).toBe(BuildMode.Production);
+    expect(resolveBuildMode({ CI: '1' })).toBe(BuildMode.Production);
+  });
+
+  it('keeps local and test runs local', () => {
+    expect(resolveBuildMode({})).toBe(BuildMode.Local);
+    expect(resolveBuildMode({ CI: '1', NODE_ENV: 'test' })).toBe(BuildMode.Local);
   });
 });
 
 describe('resolveBuildConfig', () => {
   it('defaults to the Pages target', () => {
-    expect(resolveBuildConfig({}, true)).toEqual({
+    expect(resolveBuildConfig({}, BuildMode.Production)).toEqual({
       base: '/bitterwater',
       origin: undefined,
       indexable: false,
@@ -55,7 +60,7 @@ describe('resolveBuildConfig', () => {
           SITE_ORIGIN: 'https://example.com/',
           SITE_INDEXABLE: 'true',
         },
-        true,
+        BuildMode.Production,
       ),
     ).toEqual({
       base: '',

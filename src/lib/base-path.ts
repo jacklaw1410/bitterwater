@@ -1,6 +1,7 @@
 /** A SvelteKit base path: the root or a path with one leading slash. */
 export type BasePath = `/${string}` | '';
 
+/** @deprecated Keep the Pages base only while GitHub Pages is a deploy target. */
 const PRODUCTION_BASE = '/bitterwater';
 
 /**
@@ -10,7 +11,9 @@ const PRODUCTION_BASE = '/bitterwater';
  */
 export const resolveBasePath = (
   basePath: string | undefined,
+  /** @deprecated `BASE_PATH` becomes the only base input after the Pages migration. */
   production: boolean,
+  /** @deprecated The post-migration fallback is always the root. */
   productionBase: BasePath = PRODUCTION_BASE,
 ): BasePath => {
   if (!basePath?.trim()) return production ? productionBase : '';

@@ -5,7 +5,7 @@ interface PaintWorklet {
 }
 
 declare global {
-  var __SITE_INDEXABLE__: boolean;
+  var __INDEXABLE__: boolean;
 
   namespace App {
     // interface Error {}
