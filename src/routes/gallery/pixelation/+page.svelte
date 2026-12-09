@@ -5,7 +5,7 @@
   import Typography from "#lib/components/ui/typography/Typography.svelte";
   import type { Mat } from "@techstark/opencv-js";
   import FlowArrow from "./FlowArrow.svelte";
-  import LoadingOverlay from "./LoadingOverlay.svelte";
+  import LoadingOverlay, { type LoadState } from "./LoadingOverlay.svelte";
   import Phase from "./Phase.svelte";
   import PhaseGroup from "./PhaseGroup.svelte";
   import Stage from "./Stage.svelte";
@@ -38,9 +38,12 @@
   const initialFileName = "pikachu.png";
   let files = $state<FileList | undefined>(undefined);
   let engineReady = $state(false);
+  let engineFailed = $state(false);
   // Starts busy so the initial sample never flashes idle while the engine loads.
   let imageBusy = $state(true);
-  const loadState = $derived(engineReady ? (imageBusy ? "image" : undefined) : "module");
+  const loadState: LoadState | undefined = $derived(
+    engineReady ? (imageBusy ? "image" : undefined) : engineFailed ? undefined : "module",
+  );
   let error = $state<string | undefined>(undefined);
   const file = $derived(files?.[0]);
   const displayFileName = $derived(
@@ -60,12 +63,21 @@
       .then(({ getOpenCv }) => getOpenCv())
       .then(() => {
         engineReady = true;
+      })
+      .catch(() => {
+        engineFailed = true;
+        imageBusy = false;
+        error = "Could not load the pixel engine. Reload the page and try again.";
       });
   });
 
   $effect(() => {
     const loadId = ++imageLoad;
-    if (!file || !file.type.startsWith("image/")) {
+    if (!file) {
+      // Keep the initial busy flag while the sample file is still on its way.
+      return;
+    }
+    if (!file.type.startsWith("image/")) {
       imageSrc = undefined;
       imageBusy = false;
       error = undefined;

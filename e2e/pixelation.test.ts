@@ -6,7 +6,8 @@ const TIMEOUT = 30_000;
 
 test.setTimeout(90_000);
 
-const loadingOverlay = (page: Page) => page.getByTestId('pixelation-loading');
+const loadingOverlay = (page: Page) =>
+  page.getByRole('status', { name: 'Pixelation status', includeHidden: true });
 const waitForPixelationIdle = (page: Page) =>
   expect(loadingOverlay(page)).toHaveAttribute('data-state', 'idle', { timeout: TIMEOUT });
 
@@ -60,9 +61,9 @@ test('Pixelation page', async ({ page }) => {
   const fileChooser = await fileChooserPromise;
   await fileChooser.setFiles(path.join(process.cwd(), 'static/pixelation/slime.png'));
 
-  await waitForPixelationIdle(page);
-
   await expect(page.getByText('Uploaded: slime.png')).toBeVisible({ timeout: TIMEOUT });
+
+  await waitForPixelationIdle(page);
 
   await expect(page).toHaveScreenshot('pixelation-page-uploaded.png', {
     fullPage: true,
@@ -108,7 +109,7 @@ test('Pixelation separates engine preparation from image processing', async ({ p
     window.requestAnimationFrame = (callback) => window.setTimeout(() => raf(callback), 400);
   });
 
-  await page.goto('gallery/pixelation');
+  await page.goto('gallery/pixelation', { waitUntil: 'commit' });
 
   const overlay = loadingOverlay(page);
   await expect(overlay).toHaveAttribute('data-state', 'module');

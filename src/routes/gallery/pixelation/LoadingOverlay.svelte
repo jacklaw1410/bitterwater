@@ -1,7 +1,10 @@
-<script lang="ts">
-  type LoadState = "module" | "image";
+<script module lang="ts">
+  export type LoadState = "module" | "image";
+</script>
 
+<script lang="ts">
   interface Props {
+    /** Active loading phase. Omit or set undefined when the page is idle. */
     loadState?: LoadState;
   }
 
@@ -14,12 +17,11 @@
 </script>
 
 <div
-  class="loading-overlay"
-  class:loading={!!loadState}
+  class={["loading-overlay", loadState ? "loading" : ""]}
   role="status"
   aria-live="polite"
   aria-atomic="true"
-  data-testid="pixelation-loading"
+  aria-label="Pixelation status"
   data-state={loadState ?? "idle"}
 >
   {#if loadState}
@@ -50,8 +52,8 @@
 
   .pixel-grid {
     display: grid;
-    grid-template-columns: repeat(6, 0.55rem);
-    gap: 0.25rem;
+    grid-template-columns: repeat(6, var(--space-2));
+    gap: var(--space-1);
     margin-top: var(--space-16);
   }
 
@@ -79,7 +81,7 @@
   .loading-overlay > p {
     font-family: var(--font-mono);
     font-size: var(--text-sm);
-    color: var(--text-secondary);
+    color: var(--text-primary);
     margin-bottom: var(--space-16);
   }
 

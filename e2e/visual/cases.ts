@@ -63,9 +63,9 @@ export const cases: readonly VisualCase[] = [
     route: 'gallery/pixelation',
     preset: 'expensive',
     ready: async (page) => {
-      await expect(page.getByTestId('pixelation-loading')).toHaveAttribute('data-state', 'idle', {
-        timeout: 30_000,
-      });
+      await expect(
+        page.getByRole('status', { name: 'Pixelation status', includeHidden: true }),
+      ).toHaveAttribute('data-state', 'idle', { timeout: 30_000 });
     },
   },
 ];
