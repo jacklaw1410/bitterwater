@@ -39,11 +39,14 @@
   let files = $state<FileList | undefined>(undefined);
   let engineReady = $state(false);
   let engineFailed = $state(false);
+  let utilsLoaded = $state(false);
+  let moduleProgress = $state(0);
   // Starts busy so the initial sample never flashes idle while the engine loads.
   let imageBusy = $state(true);
   const loadState: LoadState | undefined = $derived(
     engineReady ? (imageBusy ? "image" : undefined) : engineFailed ? undefined : "module",
   );
+  const progressCeiling = $derived(engineReady ? 100 : utilsLoaded ? 90 : 65);
   let error = $state<string | undefined>(undefined);
   const file = $derived(files?.[0]);
   const displayFileName = $derived(
@@ -57,11 +60,31 @@
   let resizedInfo = $state<string | undefined>(undefined);
   let imageLoad = 0;
 
+  // Ease toward the current milestone, but only reach 100% when the engine is ready.
+  $effect(() => {
+    if (engineFailed) return;
+    const timer = setInterval(() => {
+      if (moduleProgress >= 100) {
+        clearInterval(timer);
+        return;
+      }
+      if (moduleProgress < progressCeiling) {
+        const step = Math.max(1, (progressCeiling - moduleProgress) * 0.08);
+        moduleProgress = Math.min(progressCeiling, moduleProgress + step);
+      }
+    }, 80);
+    return () => clearInterval(timer);
+  });
+
   // Start the OpenCV chunk immediately so it loads alongside the sample image.
   $effect(() => {
     loadUtils()
-      .then(({ getOpenCv }) => getOpenCv())
+      .then(({ getOpenCv }) => {
+        utilsLoaded = true;
+        return getOpenCv();
+      })
       .then(() => {
+        moduleProgress = 100;
         engineReady = true;
       })
       .catch(() => {
@@ -177,7 +200,7 @@
   Transform any image into pixel art, no matter the resolution. Inspired by <a href="https://github.com/KennethJAllen/proper-pixel-art" target="_blank">proper-pixel-art</a>.
 </p>
 
-<LoadingOverlay loadState={loadState}/>
+<LoadingOverlay loadState={loadState} progress={moduleProgress}/>
 
 <div class={['pipeline', 'experiment-sheet', loadState ? 'loading' : '']}>
   <Tape side="left" />

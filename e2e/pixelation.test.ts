@@ -113,7 +113,7 @@ test('Pixelation separates engine preparation from image processing', async ({ p
 
   const overlay = loadingOverlay(page);
   await expect(overlay).toHaveAttribute('data-state', 'module');
-  await expect(overlay).toHaveText('Preparing pixel engine...');
+  await expect(overlay).toHaveText(/Preparing pixel engine\.\.\.\s*\d+%/);
 
   await expect(overlay).toHaveAttribute('data-state', 'image', { timeout: TIMEOUT });
   await expect(overlay).toHaveText('Pixelating image...');

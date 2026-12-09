@@ -8,11 +8,11 @@ afterEach(() => cleanup());
 const status = () => screen.getByRole('status', { hidden: true });
 
 describe('LoadingOverlay.svelte', () => {
-  it('shows the module preparation state', () => {
-    render(LoadingOverlay, { loadState: 'module' });
+  it('shows the module preparation state and progress', () => {
+    render(LoadingOverlay, { loadState: 'module', progress: 42 });
 
     expect(status()).toHaveAttribute('data-state', 'module');
-    expect(status()).toHaveTextContent('Preparing pixel engine...');
+    expect(status()).toHaveTextContent('Preparing pixel engine... 42%');
   });
 
   it('shows the image processing state', () => {

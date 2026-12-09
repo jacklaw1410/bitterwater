@@ -6,14 +6,17 @@
   interface Props {
     /** Active loading phase. Omit or set undefined when the page is idle. */
     loadState?: LoadState;
+    /** Module preparation progress from 0 to 100. Used only by the module state. */
+    progress?: number;
   }
 
-  let { loadState }: Props = $props();
+  let { loadState, progress = 0 }: Props = $props();
 
   const cells = Array.from({ length: 18 }, (_, index) => ({
     column: index % 6,
     row: Math.floor(index / 6),
   }));
+  const clampedProgress = $derived(Math.min(100, Math.max(0, progress)));
 </script>
 
 <div
@@ -24,13 +27,21 @@
   aria-label="Pixelation status"
   data-state={loadState ?? "idle"}
 >
-  {#if loadState}
+  {#if loadState === "module"}
+    <div class="progress-track" aria-hidden="true">
+      <div class="progress-fill" style={`width: ${clampedProgress}%`}></div>
+    </div>
+    <p>
+      Preparing pixel engine...
+      <span class="progress-value" aria-hidden="true">{Math.round(clampedProgress)}%</span>
+    </p>
+  {:else if loadState === "image"}
     <div class="pixel-grid" aria-hidden="true">
       {#each cells as cell}
         <span style={`--column: ${cell.column}; --row: ${cell.row}`}></span>
       {/each}
     </div>
-    <p>{loadState === "module" ? "Preparing pixel engine..." : "Pixelating image..."}</p>
+    <p>Pixelating image...</p>
   {/if}
 </div>
 
@@ -50,6 +61,26 @@
     display: flex;
   }
 
+  .progress-track {
+    width: min(10rem, 60vw);
+    height: var(--space-2);
+    margin-top: var(--space-16);
+    border: var(--stroke-thin) solid var(--border-default);
+    border-radius: var(--radius-full);
+    background: var(--surface-raised);
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--brand-400);
+    transition: width 120ms linear;
+  }
+
+  .progress-value {
+    font-variant-numeric: tabular-nums;
+  }
+
   .pixel-grid {
     display: grid;
     grid-template-columns: repeat(6, var(--space-2));
@@ -61,14 +92,6 @@
     width: 100%;
     aspect-ratio: 1;
     border-radius: 2px;
-  }
-
-  /* Module load: outlined cells switch on in a diagonal wave. */
-  .loading-overlay[data-state="module"] .pixel-grid span {
-    background: transparent;
-    box-shadow: inset 0 0 0 var(--border-width-thin) var(--brand-400);
-    animation: pixel-boot 1.35s var(--ease-in-out) infinite;
-    animation-delay: calc((var(--column) + var(--row)) * 60ms);
   }
 
   /* Image processing: filled cells ripple left to right. */
@@ -85,18 +108,6 @@
     margin-bottom: var(--space-16);
   }
 
-  @keyframes pixel-boot {
-    0%,
-    100% {
-      opacity: 0.25;
-      transform: scale(0.82);
-    }
-    40% {
-      opacity: 1;
-      transform: scale(1);
-    }
-  }
-
   @keyframes pixel-scan {
     0%,
     100% {
@@ -110,12 +121,12 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .pixel-grid span {
-      animation: none;
+    .progress-fill {
+      transition: none;
     }
 
-    .loading-overlay[data-state="module"] .pixel-grid span {
-      opacity: 0.5;
+    .pixel-grid span {
+      animation: none;
     }
 
     .loading-overlay[data-state="image"] .pixel-grid span {
