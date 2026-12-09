@@ -79,66 +79,81 @@ const waitForStableHeight = async (page: Page) => {
   );
 };
 
-interface VisualRunner {
+type VisualRunnerTestFixtures = Record<string, unknown>;
+
+type VisualRunnerWorkerFixtures = {
+  sharedPage: Page;
   runVisualCase: (visualCase: VisualCase) => Promise<void>;
-}
+};
 
 /** Playwright test with the visual registry runner. */
-export const test = base.extend<VisualRunner>({
-  runVisualCase: async ({ page }, use) => {
-    await use(async (visualCase) => {
-      await preparePage(page, visualCase.preset);
+export const test = base.extend<VisualRunnerTestFixtures, VisualRunnerWorkerFixtures>({
+  sharedPage: [
+    async ({ browser }, use) => {
+      const context = await browser.newContext();
+      const page = await context.newPage();
+      await use(page);
+      await context.close();
+    },
+    { scope: 'worker' },
+  ],
+  runVisualCase: [
+    async ({ sharedPage: page }, use) => {
+      await use(async (visualCase) => {
+        await preparePage(page, visualCase.preset);
 
-      await page.goto(visualCase.route);
-      if (visualCase.preset === 'deterministic') {
-        // Fake timers can delay client hydration; settle the network before the page drives the clock.
-        await page.waitForLoadState('networkidle');
-      }
-      // Full-page captures hide scrollbars; reserve the gutter so the layout cannot reflow mid-capture.
-      await page.addStyleTag({ content: 'html { scrollbar-gutter: stable; }' });
-
-      await waitForFonts(page);
-      await waitForImages(page);
-
-      const runFor = (milliseconds: number) => page.clock.runFor(milliseconds);
-
-      if (visualCase.preset === 'deterministic') {
-        await pauseClock(page);
-      }
-
-      try {
+        await page.goto(visualCase.route);
         if (visualCase.preset === 'deterministic') {
-          await visualCase.ready?.(page, runFor);
-        } else {
-          await visualCase.ready?.(page);
+          // Fake timers can delay client hydration; settle the network before the page drives the clock.
+          await page.waitForLoadState('networkidle');
+        }
+        // Full-page captures hide scrollbars; reserve the gutter so the layout cannot reflow mid-capture.
+        await page.addStyleTag({ content: 'html { scrollbar-gutter: stable; }' });
+
+        await waitForFonts(page);
+        await waitForImages(page);
+
+        const runFor = (milliseconds: number) => page.clock.runFor(milliseconds);
+
+        if (visualCase.preset === 'deterministic') {
+          await pauseClock(page);
         }
 
-        switch (visualCase.preset ?? 'static') {
-          case 'static':
-            break;
-          case 'animated':
-            await waitForPageAnimations(page, { quietMs: 700 });
-            break;
-          case 'expensive':
-            await waitForPageAnimations(page, { quietMs: 700, timeoutMs: 20_000 });
-            break;
-          case 'deterministic':
-            // The clock resumes in `finally`, even when `ready` throws.
-            break;
+        try {
+          if (visualCase.preset === 'deterministic') {
+            await visualCase.ready?.(page, runFor);
+          } else {
+            await visualCase.ready?.(page);
+          }
+
+          switch (visualCase.preset ?? 'static') {
+            case 'static':
+              break;
+            case 'animated':
+              await waitForPageAnimations(page, { quietMs: 700 });
+              break;
+            case 'expensive':
+              await waitForPageAnimations(page, { quietMs: 700, timeoutMs: 20_000 });
+              break;
+            case 'deterministic':
+              // The clock resumes in `finally`, even when `ready` throws.
+              break;
+          }
+        } finally {
+          if (visualCase.preset === 'deterministic') await page.clock.resume();
         }
-      } finally {
-        if (visualCase.preset === 'deterministic') await page.clock.resume();
-      }
 
-      // Route chunks can register fonts after the first readiness wait.
-      await waitForFonts(page);
-      await waitForStableHeight(page);
+        // Route chunks can register fonts after the first readiness wait.
+        await waitForFonts(page);
+        await waitForStableHeight(page);
 
-      await expect(page).toHaveScreenshot(`${visualCase.name}.png`, {
-        fullPage: true,
-        animations: visualCase.preset === 'animated' ? 'allow' : 'disabled',
-        timeout: 15_000,
+        await expect(page).toHaveScreenshot(`${visualCase.name}.png`, {
+          fullPage: true,
+          animations: visualCase.preset === 'animated' ? 'allow' : 'disabled',
+          timeout: 15_000,
+        });
       });
-    });
-  },
+    },
+    { scope: 'worker' },
+  ],
 });
