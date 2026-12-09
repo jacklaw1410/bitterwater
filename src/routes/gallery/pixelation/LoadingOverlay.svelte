@@ -17,6 +17,9 @@
     row: Math.floor(index / 6),
   }));
   const clampedProgress = $derived(Math.min(100, Math.max(0, progress)));
+  const displayProgress = $derived(
+    clampedProgress >= 100 ? 100 : Math.min(99, Math.round(clampedProgress)),
+  );
 </script>
 
 <div
@@ -33,7 +36,7 @@
     </div>
     <p>
       Preparing engine...
-      <span class="progress-value" aria-hidden="true">{Math.round(clampedProgress)}%</span>
+      <span class="progress-value" aria-hidden="true">{displayProgress}%</span>
     </p>
   {:else if loadState === "image"}
     <div class="pixel-grid" aria-hidden="true">

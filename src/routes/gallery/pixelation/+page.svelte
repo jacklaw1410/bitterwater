@@ -45,7 +45,6 @@
   const loadState: LoadState | undefined = $derived(
     engineReady ? (imageBusy ? "image" : undefined) : engineFailed ? undefined : "module",
   );
-  const progressCeiling = $derived(engineReady ? 100 : 90);
   let moduleCompleting = $state(false);
   const COMPLETION_RAMP_MS = 300;
   const COMPLETION_HOLD_MS = 300;
@@ -82,18 +81,11 @@
       }, 16);
     });
 
-  // Ease toward the single stop, then hold 100% when the engine is ready.
+  // Keep moving toward 100% with a decaying step, never reaching it until ready.
   $effect(() => {
     if (engineFailed || moduleCompleting) return;
     const timer = setInterval(() => {
-      if (moduleProgress >= 100) {
-        clearInterval(timer);
-        return;
-      }
-      if (moduleProgress < progressCeiling) {
-        const step = Math.max(1, (progressCeiling - moduleProgress) * 0.08);
-        moduleProgress = Math.min(progressCeiling, moduleProgress + step);
-      }
+      moduleProgress += (100 - moduleProgress) * 0.04;
     }, 80);
     return () => clearInterval(timer);
   });
