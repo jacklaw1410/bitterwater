@@ -15,6 +15,13 @@ describe('LoadingOverlay.svelte', () => {
     expect(status()).toHaveTextContent('Preparing engine... 42%');
   });
 
+  it('clamps progress above 100%', () => {
+    render(LoadingOverlay, { loadState: 'module', progress: 120 });
+
+    expect(status()).toHaveAttribute('data-state', 'module');
+    expect(status()).toHaveTextContent('Preparing engine... 100%');
+  });
+
   it('shows the image processing state', () => {
     render(LoadingOverlay, { loadState: 'image' });
 

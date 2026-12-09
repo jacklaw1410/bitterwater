@@ -72,7 +72,7 @@
           return;
         }
         const t = Math.min(1, (performance.now() - startedAt) / COMPLETION_RAMP_MS);
-        moduleProgress = from + (100 - from) * (1 - (1 - t) ** 3);
+        moduleProgress = Math.min(100, from + (100 - from) * (1 - (1 - t) ** 3));
         if (t >= 1) {
           clearInterval(timer);
           moduleProgress = 100;
@@ -85,7 +85,7 @@
   $effect(() => {
     if (engineFailed || moduleCompleting) return;
     const timer = setInterval(() => {
-      moduleProgress += (100 - moduleProgress) * 0.04;
+      moduleProgress = Math.min(100, moduleProgress + (100 - moduleProgress) * 0.04);
     }, 80);
     return () => clearInterval(timer);
   });
