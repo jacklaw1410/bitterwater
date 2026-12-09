@@ -55,12 +55,12 @@
                 <path d={pageShape(page.side)} />
               </clipPath>
               <linearGradient id="gutter-{page.side}" x1={side.from} y1="0" x2={side.to} y2="0">
-                <stop offset="0.8" stop-color="var(--ink-900)" stop-opacity="0" />
-                <stop offset="0.94" stop-color="var(--ink-900)" stop-opacity="0.1" />
-                <stop offset="1" stop-color="var(--ink-900)" stop-opacity="0.5" />
+                <stop offset="0.82" stop-color="var(--ink-900)" stop-opacity="0" />
+                <stop offset="0.94" stop-color="var(--ink-900)" stop-opacity="0.06" />
+                <stop offset="1" stop-color="var(--ink-900)" stop-opacity="0.32" />
               </linearGradient>
               <radialGradient id="spine-base-{page.side}">
-                <stop offset="0" stop-color="var(--ink-900)" stop-opacity="0.38" />
+                <stop offset="0" stop-color="var(--ink-900)" stop-opacity="0.3" />
                 <stop offset="1" stop-color="var(--ink-900)" stop-opacity="0" />
               </radialGradient>
             </defs>

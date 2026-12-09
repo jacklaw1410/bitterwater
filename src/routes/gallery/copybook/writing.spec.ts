@@ -84,6 +84,38 @@ describe('copybook layout', () => {
     expect(Math.max(...ys)).toBeGreaterThan(glyph.y);
   });
 
+  it('draws the reference stroke order for multi-stroke letters', () => {
+    const glyph = (char: string) =>
+      buildGlyph({
+        char,
+        anchorX: 200,
+        baseY: 300,
+        side: 'left',
+        size: 21,
+        shrink: 1,
+        seed: 1,
+        startTime: 0,
+      }).glyph;
+    const ysOf = (d: string) => {
+      const numbers = (d.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+      return numbers.filter((_, index) => index % 2 === 1);
+    };
+    const flatness = (d: string) => {
+      const ys = ysOf(d);
+      return Math.max(...ys) - Math.min(...ys);
+    };
+
+    const capA = glyph('A');
+    expect(capA.strokes).toHaveLength(3);
+    expect(flatness(capA.strokes.at(-1)!.d)).toBeLessThan(3);
+
+    const capH = glyph('H');
+    expect(flatness(capH.strokes.at(-1)!.d)).toBeLessThan(3);
+
+    const lowerE = glyph('e');
+    expect(flatness(lowerE.strokes[0]!.d)).toBeLessThan(3);
+  });
+
   it('fits the writing inside a sensible stroke budget', () => {
     const { strokeCount } = layoutPassage(PASSAGE, { seed: 7 });
     expect(strokeCount).toBeGreaterThan(0);

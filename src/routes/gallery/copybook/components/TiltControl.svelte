@@ -7,7 +7,7 @@
   <input
     type="range"
     min="0"
-    max="52"
+    max="90"
     step="1"
     bind:value
     aria-label="Notebook tilt, from upright to flat"

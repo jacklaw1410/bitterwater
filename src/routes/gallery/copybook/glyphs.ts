@@ -48,7 +48,7 @@ const GLYPHS: Record<string, Glyph> = {
   d: { advance: 66, strokes: [arc(30, 72, 24, 28, 0, 360, 16), line(54, -44, 54, 100)] },
   e: {
     advance: 58,
-    strokes: [arc(34, 60, 26, 34, 60, 360, 14), line(9, 60, 60, 60)],
+    strokes: [line(9, 60, 60, 60), arc(34, 60, 26, 34, 0, -300, 14)],
   },
   f: {
     advance: 50,
@@ -268,14 +268,7 @@ const GLYPHS: Record<string, Glyph> = {
   },
   A: {
     advance: 58,
-    strokes: [
-      [
-        [8, 100],
-        [30, 8],
-        [52, 100],
-      ],
-      line(16, 66, 44, 66),
-    ],
+    strokes: [line(30, 8, 8, 100), line(30, 8, 52, 100), line(16, 66, 44, 66)],
   },
   C: {
     advance: 60,
@@ -293,7 +286,7 @@ const GLYPHS: Record<string, Glyph> = {
       ],
     ],
   },
-  F: { advance: 56, strokes: [line(16, 100, 16, 8), line(16, 8, 54, 8), line(16, 52, 44, 52)] },
+  F: { advance: 56, strokes: [line(16, 8, 16, 100), line(16, 8, 54, 8), line(16, 52, 44, 52)] },
   G: {
     advance: 62,
     strokes: [
@@ -312,8 +305,8 @@ const GLYPHS: Record<string, Glyph> = {
       line(54, 58, 28, 58),
     ],
   },
-  H: { advance: 58, strokes: [line(10, 100, 10, 8), line(10, 52, 48, 52), line(48, 8, 48, 100)] },
-  N: { advance: 58, strokes: [line(10, 100, 10, 8), line(10, 8, 48, 100), line(48, 8, 48, 100)] },
+  H: { advance: 58, strokes: [line(10, 8, 10, 100), line(48, 8, 48, 100), line(10, 52, 48, 52)] },
+  N: { advance: 58, strokes: [line(10, 8, 10, 100), line(10, 8, 48, 100), line(48, 8, 48, 100)] },
   T: { advance: 56, strokes: [line(8, 8, 48, 8), line(28, 8, 28, 100)] },
   ' ': { advance: 40, strokes: [] },
   '.': { advance: 26, strokes: [dot(18, 94)] },
