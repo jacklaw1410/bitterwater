@@ -20,5 +20,6 @@ describe('resolveBasePath', () => {
     expect(resolveBasePath('', true)).toBe('/bitterwater');
     expect(resolveBasePath(undefined, false)).toBe('');
     expect(resolveBasePath(undefined, true, '')).toBe('');
+    expect(resolveBasePath('', true, '')).toBe('');
   });
 });
