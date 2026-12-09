@@ -1,15 +1,35 @@
 <script lang="ts">
+  type LoadState = "module" | "image";
+
   interface Props {
-    message?: string;
-    loading?: boolean;
+    loadState?: LoadState;
   }
 
-  let { message = "Processing image...", loading = false }: Props = $props();
+  let { loadState }: Props = $props();
+
+  const cells = Array.from({ length: 18 }, (_, index) => ({
+    column: index % 6,
+    row: Math.floor(index / 6),
+  }));
 </script>
 
-<div class={['loading-overlay', loading ? 'loading' : '']} role="status" aria-live="polite">
-  <div class="spinner"></div>
-  <p>{message}</p>
+<div
+  class="loading-overlay"
+  class:loading={!!loadState}
+  role="status"
+  aria-live="polite"
+  aria-atomic="true"
+  data-testid="pixelation-loading"
+  data-state={loadState ?? "idle"}
+>
+  {#if loadState}
+    <div class="pixel-grid" aria-hidden="true">
+      {#each cells as cell}
+        <span style={`--column: ${cell.column}; --row: ${cell.row}`}></span>
+      {/each}
+    </div>
+    <p>{loadState === "module" ? "Preparing pixel engine..." : "Pixelating image..."}</p>
+  {/if}
 </div>
 
 <style>
@@ -28,24 +48,76 @@
     display: flex;
   }
 
-  .loading-overlay > .spinner {
-    width: 2.5rem;
-    height: 2.5rem;
-    border: 3px solid var(--border-default);
-    border-top-color: var(--border-focus);
-    border-radius: var(--radius-full);
-    animation: spin 0.8s linear infinite;
+  .pixel-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 0.55rem);
+    gap: 0.25rem;
     margin-top: var(--space-16);
   }
 
-  .loading-overlay >  p {
+  .pixel-grid span {
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 2px;
+  }
+
+  /* Module load: outlined cells switch on in a diagonal wave. */
+  .loading-overlay[data-state="module"] .pixel-grid span {
+    background: transparent;
+    box-shadow: inset 0 0 0 var(--border-width-thin) var(--brand-400);
+    animation: pixel-boot 1.35s var(--ease-in-out) infinite;
+    animation-delay: calc((var(--column) + var(--row)) * 60ms);
+  }
+
+  /* Image processing: filled cells ripple left to right. */
+  .loading-overlay[data-state="image"] .pixel-grid span {
+    background: var(--brand-400);
+    animation: pixel-scan 1.1s linear infinite;
+    animation-delay: calc(var(--column) * 80ms);
+  }
+
+  .loading-overlay > p {
     font-family: var(--font-mono);
     font-size: var(--text-sm);
     color: var(--text-secondary);
     margin-bottom: var(--space-16);
   }
 
-  @keyframes spin {
-    to { transform: rotate(360deg); }
+  @keyframes pixel-boot {
+    0%,
+    100% {
+      opacity: 0.25;
+      transform: scale(0.82);
+    }
+    40% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes pixel-scan {
+    0%,
+    100% {
+      opacity: 0.3;
+      transform: scaleY(0.55);
+    }
+    35% {
+      opacity: 1;
+      transform: scaleY(1);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pixel-grid span {
+      animation: none;
+    }
+
+    .loading-overlay[data-state="module"] .pixel-grid span {
+      opacity: 0.5;
+    }
+
+    .loading-overlay[data-state="image"] .pixel-grid span {
+      opacity: 1;
+    }
   }
 </style>

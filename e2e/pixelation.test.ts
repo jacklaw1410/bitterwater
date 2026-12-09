@@ -1,10 +1,14 @@
 import path from 'path';
 
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 const TIMEOUT = 30_000;
 
 test.setTimeout(90_000);
+
+const loadingOverlay = (page: Page) => page.getByTestId('pixelation-loading');
+const waitForPixelationIdle = (page: Page) =>
+  expect(loadingOverlay(page)).toHaveAttribute('data-state', 'idle', { timeout: TIMEOUT });
 
 test('Pixelation page', async ({ page }) => {
   await page.goto('gallery/pixelation');
@@ -18,7 +22,7 @@ test('Pixelation page', async ({ page }) => {
     page.getByText('Transform any image into pixel art, no matter the resolution.'),
   ).toBeVisible();
 
-  await page.getByText('Processing image...').waitFor({ state: 'hidden', timeout: TIMEOUT });
+  await waitForPixelationIdle(page);
 
   await expect(page.getByText('Sample image - try uploading')).toBeVisible();
 
@@ -56,7 +60,7 @@ test('Pixelation page', async ({ page }) => {
   const fileChooser = await fileChooserPromise;
   await fileChooser.setFiles(path.join(process.cwd(), 'static/pixelation/slime.png'));
 
-  await page.getByText('Processing image...').waitFor({ state: 'hidden', timeout: TIMEOUT });
+  await waitForPixelationIdle(page);
 
   await expect(page.getByText('Uploaded: slime.png')).toBeVisible({ timeout: TIMEOUT });
 
@@ -69,9 +73,8 @@ test('Pixelation page', async ({ page }) => {
   await expect(resetButton).toBeEnabled();
   await resetButton.click();
 
-  await page.getByText('Processing image...').waitFor({ state: 'hidden', timeout: TIMEOUT });
-
   await expect(page.getByText('Sample image - try uploading')).toBeVisible({ timeout: TIMEOUT });
+  await waitForPixelationIdle(page);
 
   await expect(page).toHaveScreenshot('pixelation-page-reset.png', {
     fullPage: true,
@@ -80,11 +83,48 @@ test('Pixelation page', async ({ page }) => {
   });
 });
 
+test('Pixelation separates engine preparation from image processing', async ({ page }) => {
+  // Delay the huge engine chunk so the module state stays observable. The chunk
+  // name is hashed in production builds, so identify it by size instead of path.
+  await page.route('**/*', async (route) => {
+    const request = route.request();
+    const isScript =
+      request.resourceType() === 'script' || /\.(js|ts|svelte)(\?|$)/.test(request.url());
+    if (!isScript) {
+      await route.continue();
+      return;
+    }
+    const response = await route.fetch();
+    const body = await response.body();
+    if (body.length > 1_000_000) {
+      await new Promise((resolve) => setTimeout(resolve, 1_500));
+    }
+    await route.fulfill({ response });
+  });
+
+  // Hold each frame so the short image-processing state stays observable.
+  await page.addInitScript(() => {
+    const raf = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (callback) => window.setTimeout(() => raf(callback), 400);
+  });
+
+  await page.goto('gallery/pixelation');
+
+  const overlay = loadingOverlay(page);
+  await expect(overlay).toHaveAttribute('data-state', 'module');
+  await expect(overlay).toHaveText('Preparing pixel engine...');
+
+  await expect(overlay).toHaveAttribute('data-state', 'image', { timeout: TIMEOUT });
+  await expect(overlay).toHaveText('Pixelating image...');
+
+  await waitForPixelationIdle(page);
+});
+
 test('Pixelation mobile layout', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('gallery/pixelation');
   await page.evaluate(() => document.fonts.ready);
-  await page.getByText('Processing image...').waitFor({ state: 'hidden', timeout: TIMEOUT });
+  await waitForPixelationIdle(page);
 
   const pageMetrics = await page.evaluate(() => ({
     height: document.documentElement.scrollHeight,

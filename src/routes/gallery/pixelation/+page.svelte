@@ -37,7 +37,10 @@
 
   const initialFileName = "pikachu.png";
   let files = $state<FileList | undefined>(undefined);
-  let loading = $state(true);
+  let engineReady = $state(false);
+  // Starts busy so the initial sample never flashes idle while the engine loads.
+  let imageBusy = $state(true);
+  const loadState = $derived(engineReady ? (imageBusy ? "image" : undefined) : "module");
   let error = $state<string | undefined>(undefined);
   const file = $derived(files?.[0]);
   const displayFileName = $derived(
@@ -49,18 +52,32 @@
   );
   let imageSrc = $state<string | undefined>(undefined);
   let resizedInfo = $state<string | undefined>(undefined);
+  let imageLoad = 0;
+
+  // Start the OpenCV chunk immediately so it loads alongside the sample image.
+  $effect(() => {
+    loadUtils()
+      .then(({ getOpenCv }) => getOpenCv())
+      .then(() => {
+        engineReady = true;
+      });
+  });
 
   $effect(() => {
+    const loadId = ++imageLoad;
     if (!file || !file.type.startsWith("image/")) {
       imageSrc = undefined;
+      imageBusy = false;
       error = undefined;
       resizedInfo = undefined;
       return;
     }
+    imageBusy = true;
     error = undefined;
     loadUtils()
       .then(({ loadFileAsDataURL }) => loadFileAsDataURL(file))
       .then((result) => {
+        if (loadId !== imageLoad) return;
         if (result) {
           imageSrc = result.src;
           error = undefined;
@@ -68,6 +85,7 @@
             ? `Auto-resized from ${result.originalWidth}×${result.originalHeight}`
             : undefined;
         } else {
+          imageBusy = false;
           error = `Could not load ${file.name}. Try a different file.`;
           resizedInfo = undefined;
         }
@@ -122,14 +140,17 @@
   };
 
   $effect(() => {
-    if (imageSrc) {
-      loading = true;
+    if (imageSrc && engineReady) {
+      let cancelled = false;
       requestAnimationFrame(() => {
         requestAnimationFrame(async () => {
           await updateCanvases();
-          loading = false;
+          if (!cancelled) imageBusy = false;
         });
       });
+      return () => {
+        cancelled = true;
+      };
     }
   });
 </script>
@@ -144,9 +165,9 @@
   Transform any image into pixel art, no matter the resolution. Inspired by <a href="https://github.com/KennethJAllen/proper-pixel-art" target="_blank">proper-pixel-art</a>.
 </p>
 
-<LoadingOverlay message="Processing image..." loading={loading}/>
+<LoadingOverlay loadState={loadState}/>
 
-<div class={['pipeline', 'experiment-sheet', loading ? 'loading' : '']}>
+<div class={['pipeline', 'experiment-sheet', loadState ? 'loading' : '']}>
   <Tape side="left" />
   <Tape side="right" rotate={2.5} />
   <Stage badge={0} heading="Input Stage" description="Original image to be pixelated">
