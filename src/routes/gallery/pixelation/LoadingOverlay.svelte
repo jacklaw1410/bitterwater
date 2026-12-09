@@ -32,7 +32,7 @@
       <div class="progress-fill" style={`width: ${clampedProgress}%`}></div>
     </div>
     <p>
-      Preparing pixel engine...
+      Preparing engine...
       <span class="progress-value" aria-hidden="true">{Math.round(clampedProgress)}%</span>
     </p>
   {:else if loadState === "image"}

@@ -78,20 +78,30 @@
 
   // Start the OpenCV chunk immediately so it loads alongside the sample image.
   $effect(() => {
+    let cancelled = false;
     loadUtils()
       .then(({ getOpenCv }) => {
+        if (cancelled) return;
         utilsLoaded = true;
         return getOpenCv();
       })
-      .then(() => {
+      .then(async () => {
+        if (cancelled) return;
+        // Fast-track cached loads to 100% and hold it briefly, so the module
+        // state never jumps straight to image processing.
         moduleProgress = 100;
-        engineReady = true;
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        if (!cancelled) engineReady = true;
       })
       .catch(() => {
+        if (cancelled) return;
         engineFailed = true;
         imageBusy = false;
-        error = "Could not load the pixel engine. Reload the page and try again.";
+        error = "Could not load the engine. Reload the page and try again.";
       });
+    return () => {
+      cancelled = true;
+    };
   });
 
   $effect(() => {

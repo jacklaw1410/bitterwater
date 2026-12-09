@@ -107,18 +107,36 @@ test('Pixelation separates engine preparation from image processing', async ({ p
   await page.addInitScript(() => {
     const raf = window.requestAnimationFrame.bind(window);
     window.requestAnimationFrame = (callback) => window.setTimeout(() => raf(callback), 400);
+
+    const recordHundred = () => {
+      const status = document.querySelector('[aria-label="Pixelation status"]');
+      if (status?.getAttribute('data-state') === 'module' && status.textContent?.includes('100%')) {
+        (window as Window & { __pixelation100?: boolean }).__pixelation100 = true;
+      }
+    };
+    new MutationObserver(recordHundred).observe(document, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ['data-state'],
+    });
   });
 
   await page.goto('gallery/pixelation', { waitUntil: 'commit' });
 
   const overlay = loadingOverlay(page);
   await expect(overlay).toHaveAttribute('data-state', 'module');
-  await expect(overlay).toHaveText(/Preparing pixel engine\.\.\.\s*\d+%/);
+  await expect(overlay).toHaveText(/Preparing engine\.\.\.\s*\d+%/);
 
   await expect(overlay).toHaveAttribute('data-state', 'image', { timeout: TIMEOUT });
   await expect(overlay).toHaveText('Pixelating image...');
 
   await waitForPixelationIdle(page);
+
+  expect(
+    await page.evaluate(() => (window as Window & { __pixelation100?: boolean }).__pixelation100),
+  ).toBe(true);
 });
 
 test('Pixelation mobile layout', async ({ page }) => {
