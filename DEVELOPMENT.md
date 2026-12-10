@@ -27,7 +27,12 @@ bun run test:e2e               # E2E tests (Playwright)
 bun run verify                 # The CI-equivalent gate: format + lint + check + unit tests + build + storybook
 bun run storybook              # Storybook on port 6006
 bun run build-storybook        # Build Storybook static site
+bun run generate:sitemap       # Regenerate checked-in static/sitemap.xml + static/robots.txt
 ```
+
+### Sitemap and robots.txt
+
+`static/sitemap.xml` and `static/robots.txt` (indexable form, with the `Sitemap:` line) are generated files checked into the repo — they are the source of truth and are copied into every build. Generation is deterministic (sorted URLs, no timestamps), derived from the prerendered routes. After adding, removing, or renaming a gallery route, run `bun run generate:sitemap` and commit the updated files. CI regenerates into a temp directory and fails if the checked-in files drift from fresh output. The post-build step in `bun run build` keeps target artifacts honest: indexable builds regenerate and declare the sitemap; Pages/local (non-indexable) builds strip the `Sitemap:` line and delete `sitemap.xml` so the custom domain is never advertised from the Pages target.
 
 ### Verification (the standard gate)
 

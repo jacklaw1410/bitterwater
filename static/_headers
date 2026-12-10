@@ -1,5 +1,15 @@
-# Cloudflare Workers Static Assets headers. More specific paths override /*.
+# Cloudflare Workers Static Assets headers.
+# Matching semantics: every rule whose path matches the REQUEST path
+# contributes its headers, in file order. Duplicate headers are JOINED with
+# commas, not overridden — live proof: an asset here previously returned
+# "no-cache, public, max-age=31536000, immutable". A "! <Header>" line
+# detaches (removes) values set by earlier rules, so it must precede any
+# replacement value in a more specific rule.
 #
+# Rules match on request path, never on response status, so a
+# status-specific "no-store" for 404 responses is not expressible here:
+# unknown paths and direct /404.html requests uniformly receive the
+# /* "no-cache" below, which forces revalidation. Accepted by decision.
 # CSP notes:
 # - script-src 'unsafe-inline': SvelteKit prerendered pages emit an inline
 #   bootstrap <script> with no nonce or hash hook in the static build output.
@@ -26,8 +36,5 @@
   Cache-Control: no-cache
 
 /_app/immutable/*
+  ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
-  X-Content-Type-Options: nosniff
-
-/404.html
-  Cache-Control: no-store

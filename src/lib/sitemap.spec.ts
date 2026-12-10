@@ -5,6 +5,7 @@ import {
   buildSitemapXml,
   collectSitemapPaths,
   isRedirectPage,
+  stripSitemapLines,
   type SitemapCandidate,
 } from './sitemap';
 
@@ -81,5 +82,11 @@ describe('appendSitemapLine', () => {
     const once = appendSitemapLine(robots, 'https://www.example.dev/sitemap.xml');
     expect(once).toBe(`${robots}\n${line}\n`);
     expect(appendSitemapLine(once, 'https://www.example.dev/sitemap.xml')).toBe(once);
+  });
+
+  it('strips the declaration back to the original content', () => {
+    const withLine = appendSitemapLine(robots, 'https://www.example.dev/sitemap.xml');
+    expect(stripSitemapLines(withLine)).toBe(robots);
+    expect(stripSitemapLines(robots)).toBe(robots);
   });
 });

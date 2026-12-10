@@ -97,6 +97,21 @@ jobs:
         run: bun run build
       - name: Check home bundle
         run: bun run check:home-bundle
+      - name: Check checked-in sitemap and robots
+        env:
+          SITE_INDEXABLE: 'true'
+          SITE_ORIGIN: https://www.bitterwater.dev
+        run: |
+          tmp="$(mktemp -d)"
+          bun scripts/generate-sitemap.ts "$tmp"
+          drift=0
+          diff -u static/sitemap.xml "$tmp/sitemap.xml" || drift=1
+          diff -u static/robots.txt "$tmp/robots.txt" || drift=1
+          if [ "$drift" = "1" ]; then
+            echo "::error::Checked-in static/sitemap.xml or static/robots.txt differs from freshly generated output. Run 'bun run generate:sitemap' and commit the updated files."
+            exit 1
+          fi
+          echo "sitemap: checked-in files match freshly generated output"
       - name: Upload artifact
         if: github.event_name == 'push'
         uses: actions/upload-artifact@v7
@@ -192,7 +207,8 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     env:
-      PAGES_ENABLED: ${{ vars.PAGES_DEPLOY_ENABLED }}
+      # Pages deploys unconditionally until contract (#183) deletes the
+      # Pages job outright; only Workers is flag-gated during the parallel run.
       WORKERS_ENABLED: ${{ vars.WORKERS_DEPLOY_ENABLED }}
     steps:
       - name: Check Workers credentials
@@ -250,7 +266,7 @@ jobs:
 
       - name: Deploy to GitHub Pages
         id: deployment
-        if: ${{ always() && !cancelled() && vars.PAGES_DEPLOY_ENABLED == 'true' && needs.build.result == 'success' && needs.test-unit.result == 'success' && needs.test-e2e.result == 'success' }}
+        if: ${{ always() && !cancelled() && needs.build.result == 'success' && needs.test-unit.result == 'success' && needs.test-e2e.result == 'success' }}
         uses: actions/deploy-pages@v5
 
       - name: Write deploy summary
@@ -265,9 +281,7 @@ jobs:
           TEST_E2E_RESULT: ${{ needs.test-e2e.result }}
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
         run: |
-          if [ "$PAGES_ENABLED" != "true" ]; then
-            pages_result="skipped (vars.PAGES_DEPLOY_ENABLED is not true)"
-          elif [ "$PAGES_OUTCOME" = "success" ]; then
+          if [ "$PAGES_OUTCOME" = "success" ]; then
             pages_result="success"
           elif [ "$PAGES_OUTCOME" = "failure" ]; then
             pages_result="failed"
