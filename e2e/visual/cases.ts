@@ -68,4 +68,16 @@ export const cases: readonly VisualCase[] = [
       ).toHaveAttribute('data-state', 'idle', { timeout: 30_000 });
     },
   },
+  {
+    // Static Workers 404 page. Local harnesses cannot reproduce Workers
+    // not_found_handling rewriting, so this navigates to the file directly;
+    // it asserts rendering only, never a 404 status.
+    name: '404-page',
+    route: '404.html',
+    ready: async (page) => {
+      await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Back home' })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Browse the gallery' })).toBeVisible();
+    },
+  },
 ];
