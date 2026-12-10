@@ -1,3 +1,5 @@
+import { untrack } from 'svelte';
+
 /** Overlay phase shown while the pixelation page loads. */
 export type LoadState = 'module' | 'image';
 
@@ -10,10 +12,37 @@ const PROGRESS_INTERVAL_MS = 80;
 const RAMP_INTERVAL_MS = 16;
 const DECAY_RATE = 0.04;
 
-export interface LoadStateSnapshot {
-  engineReady: boolean;
-  engineFailed: boolean;
-  imageBusy: boolean;
+/**
+ * Explicit phases of the pixelation loading state machine.
+ *
+ * - `preparing`: engine loading, progress decays toward 100%.
+ * - `completing`: engine ready, progress ramps to 100%.
+ * - `holding`: progress at 100%, brief pause before image work.
+ * - `processing`: engine ready and the image is busy.
+ * - `idle`: engine ready and no image work is running.
+ * - `failed`: engine load rejected.
+ */
+export type LoadingPhase =
+  | 'preparing'
+  | 'completing'
+  | 'holding'
+  | 'processing'
+  | 'idle'
+  | 'failed';
+
+/** Map a machine phase to the overlay phase it displays, if any. */
+export function loadStateForPhase(phase: LoadingPhase): LoadState | undefined {
+  switch (phase) {
+    case 'preparing':
+    case 'completing':
+    case 'holding':
+      return 'module';
+    case 'processing':
+      return 'image';
+    case 'idle':
+    case 'failed':
+      return undefined;
+  }
 }
 
 export interface PixelationLoadingOptions {
@@ -21,12 +50,6 @@ export interface PixelationLoadingOptions {
   completionHoldMs?: number;
   progressIntervalMs?: number;
   rampIntervalMs?: number;
-}
-
-/** Derive which overlay phase to show from the underlying loading flags. */
-export function deriveLoadState({ engineReady, engineFailed, imageBusy }: LoadStateSnapshot) {
-  if (engineReady) return imageBusy ? 'image' : undefined;
-  return engineFailed ? undefined : 'module';
 }
 
 /** One decaying progress step: moves toward 100% without ever reaching it from below. */
@@ -46,25 +69,26 @@ export function rampedProgress(from: number, elapsedMs: number, durationMs: numb
 /**
  * Loading state machine for the pixelation page.
  *
- * Owns the module-preparation progress (decaying approach to 100%, then a completion ramp and hold
- * once the engine resolves) and the derived overlay phase. The page passes the engine loader in and
- * flips `imageBusy` as image work starts and finishes.
+ * A single `phase` field replaces the previous boolean flags, so invalid combinations (ready and
+ * failed, preparing and processing) cannot occur. `imageBusy` and `moduleProgress` are machine
+ * context: busy is remembered while earlier phases run, and decides whether `holding` ends in
+ * `processing` or `idle`. The page passes the engine loader in and flips image busy state via
+ * `setImageBusy` as image work starts and finishes.
  */
 export class PixelationLoading {
-  engineReady = $state(false);
-  engineFailed = $state(false);
+  phase = $state<LoadingPhase>('preparing');
   moduleProgress = $state(0);
   // Starts busy so the initial sample never flashes idle while the engine loads.
   imageBusy = $state(true);
-  moduleCompleting = $state(false);
 
-  readonly loadState = $derived<LoadState | undefined>(
-    deriveLoadState({
-      engineReady: this.engineReady,
-      engineFailed: this.engineFailed,
-      imageBusy: this.imageBusy,
-    }),
-  );
+  readonly loadState = $derived<LoadState | undefined>(loadStateForPhase(this.phase));
+
+  readonly #engineReady = $derived(this.phase === 'processing' || this.phase === 'idle');
+
+  /** True once the completion hold has elapsed and the engine can process images. */
+  get engineReady() {
+    return this.#engineReady;
+  }
 
   readonly #completionRampMs: number;
   readonly #completionHoldMs: number;
@@ -79,17 +103,25 @@ export class PixelationLoading {
     this.#rampIntervalMs = options.rampIntervalMs ?? RAMP_INTERVAL_MS;
   }
 
+  /** Record image work state. Only toggles between `processing` and `idle` phases. */
   setImageBusy(busy: boolean) {
-    this.imageBusy = busy;
+    // Untracked: callers invoke this from effects, and reading `phase` here
+    // would subscribe their effect to phase changes, looping back into them.
+    untrack(() => {
+      this.imageBusy = busy;
+      if (this.phase === 'processing' && !busy) this.phase = 'idle';
+      else if (this.phase === 'idle' && busy) this.phase = 'processing';
+    });
   }
 
   /** Run the engine load, driving decaying progress until it resolves. Returns cleanup. */
   startEngine(load: () => Promise<unknown>, onFailure?: () => void) {
     const generation = ++this.#generation;
     const isCurrent = () => generation === this.#generation;
+    this.phase = 'preparing';
 
     const progressTimer = setInterval(() => {
-      if (!isCurrent() || this.engineFailed || this.moduleCompleting) return;
+      if (!isCurrent() || this.phase !== 'preparing') return;
       this.moduleProgress = decayingProgress(this.moduleProgress);
     }, this.#progressIntervalMs);
 
@@ -99,18 +131,20 @@ export class PixelationLoading {
       } catch {
         if (!isCurrent()) return;
         clearInterval(progressTimer);
-        this.engineFailed = true;
+        this.phase = 'failed';
         this.imageBusy = false;
         onFailure?.();
         return;
       }
       if (!isCurrent()) return;
       // Fast-track cached loads to 100%, hold, then start image processing.
-      this.moduleCompleting = true;
+      this.phase = 'completing';
       await this.#rampToComplete(isCurrent);
       if (!isCurrent()) return;
+      this.phase = 'holding';
       await new Promise((resolve) => setTimeout(resolve, this.#completionHoldMs));
-      if (isCurrent()) this.engineReady = true;
+      if (!isCurrent()) return;
+      this.phase = this.imageBusy ? 'processing' : 'idle';
     };
     void run();
 
