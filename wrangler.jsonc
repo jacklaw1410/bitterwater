@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bitterwater",
+  "compatibility_date": "2026-12-10",
+  "assets": {
+    "directory": "./build",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash",
+  },
+  "routes": [
+    {
+      "pattern": "www.bitterwater.dev",
+      "custom_domain": true,
+    },
+  ],
+  "workers_dev": false,
+}

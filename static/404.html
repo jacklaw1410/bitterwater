@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Page not found · Bitter Water</title>
+    <!-- Static Workers 404 (not_found_handling: "404-page"). Root-relative paths so it
+         works from any unknown path at the custom-domain root. No JavaScript. -->
+    <link rel="stylesheet" href="/app.css" />
+    <style>
+      /* Page-local layout only; colours, type, and spacing come from app.css tokens. */
+      .not-found {
+        margin-top: var(--space-16);
+        text-align: center;
+      }
+
+      .not-found .code {
+        font-family: var(--font-mono);
+        font-size: var(--text-xl);
+        color: var(--text-secondary);
+        margin: 0;
+      }
+
+      .not-found h1::after {
+        margin-inline: auto;
+      }
+
+      .not-found p {
+        color: var(--text-secondary);
+        max-width: 42ch;
+        margin-inline: auto;
+      }
+
+      .not-found nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-3);
+        justify-content: center;
+        margin-top: var(--space-8);
+      }
+
+      .not-found nav a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: var(--space-2) var(--space-4);
+        border-radius: var(--sketch-radius);
+        border: var(--stroke) solid var(--border-strong);
+        background: var(--surface-default);
+        color: var(--text-primary);
+        text-decoration: none;
+        box-shadow: var(--shadow-sm);
+        transition:
+          transform var(--duration-fast) var(--ease-out-bounce),
+          background-color var(--duration-fast) var(--ease-in-out);
+      }
+
+      .not-found nav a:hover,
+      .not-found nav a:focus-visible {
+        background: var(--action-secondary-hover);
+        transform: rotate(-0.8deg);
+      }
+
+      .not-found nav a:active {
+        transform: scale(0.98);
+      }
+
+      .not-found nav a.primary {
+        background: var(--action-primary-bg);
+        color: var(--text-inverse);
+      }
+
+      .not-found nav a.primary:hover,
+      .not-found nav a.primary:focus-visible {
+        background: var(--action-primary-hover);
+      }
+
+      /* app.css dark tokens are gated on [data-theme='dark'] (set by JS), which this
+         static page cannot run. Mirror the tokens it uses under the OS preference. */
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --surface-page: #0b1725;
+          --surface-default: #13253a;
+          --text-primary: #edf3fb;
+          --text-secondary: #a9bad2;
+          --border-strong: #9dc0ff;
+          --action-primary-bg: #2f6fe4;
+          --action-primary-hover: #4d86ff;
+          --action-secondary-hover: #1e3a5f;
+          --marker: #f5c04a;
+          --wash: #1e3a5f;
+          --rule-color: rgb(237 243 251 / 0.075);
+          --shadow-sm: 0 2px 6px -1px rgb(0 0 0 / 0.5);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="not-found">
+      <p class="code">404</p>
+      <h1>Page not found</h1>
+      <p>That page drifted downstream. Head back home, or browse the gallery experiments.</p>
+      <nav aria-label="Not found">
+        <a class="primary" href="/">Back home</a>
+        <a href="/#stations">Browse the gallery</a>
+      </nav>
+    </main>
+  </body>
+</html>
