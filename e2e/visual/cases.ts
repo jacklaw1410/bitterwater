@@ -77,7 +77,6 @@ export const cases: readonly VisualCase[] = [
     ready: async (page) => {
       await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
       await expect(page.getByRole('link', { name: 'Back home' })).toBeVisible();
-      await expect(page.getByRole('link', { name: 'Browse the gallery' })).toBeVisible();
     },
   },
 ];

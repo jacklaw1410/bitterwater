@@ -24,6 +24,9 @@
         --link-color: #1d4ed8;
         --action-primary-bg: #2563eb;
         --action-primary-hover: #1d4ed8;
+        --action-primary-active: #1e40af;
+        --border-focus: #2563eb;
+        --marker-soft: #ffd98a;
         --action-secondary-hover: #f3ecdd;
         --marker: #f5c04a;
         --wash: #bfdbfe;
@@ -31,6 +34,7 @@
         --font-sans: 'Itim', 'Itim Fallback', 'Itim Fallback Android', 'Segoe Print', cursive;
         --font-mono: 'Roboto Mono', ui-monospace, monospace;
         --text-base: 1.0625rem;
+        --text-lg: 1.1875rem;
         --text-xl: 1.375rem;
         --font-normal: 400;
         --line-height-tight: 1.12;
@@ -46,6 +50,7 @@
         --sketch-radius: var(--radius-md);
         --stroke: 2px;
         --shadow-sm: 0 2px 5px -1px rgb(16 35 61 / 0.14), 0 1px 2px rgb(16 35 61 / 0.08);
+        --shadow-md: 0 9px 18px -6px rgb(16 35 61 / 0.26), 0 8px 16px -8px rgb(16 35 61 / 0.16);
         --duration-fast: 150ms;
         --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
         --ease-out-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -115,17 +120,37 @@
         opacity: 0.9;
       }
 
-      /* Page-local layout; colours, type, and spacing come from the tokens above. */
+      ::selection {
+        background: var(--marker-soft);
+        color: var(--ink-900, #0b1a2c);
+      }
+
+      /* Page-local layout; colours, type, and spacing come from the tokens above.
+         The recovery message sits centred in the viewport at every size: code,
+         heading, and sentence group tightly, the single action separates below. */
       .not-found {
-        margin-top: var(--space-16);
+        min-height: 100vh;
+        margin: 0;
+        padding-block: var(--space-16);
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
         text-align: center;
       }
 
       .not-found .code {
         font-family: var(--font-mono);
         font-size: var(--text-xl);
+        letter-spacing: 0.3em;
+        text-align: center;
         color: var(--text-secondary);
         margin: 0;
+      }
+
+      .not-found h1 {
+        margin-top: var(--space-3);
       }
 
       .not-found h1::after {
@@ -135,51 +160,62 @@
       .not-found p {
         color: var(--text-secondary);
         max-width: 42ch;
-        margin-inline: auto;
       }
 
       .not-found nav {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-3);
-        justify-content: center;
         margin-top: var(--space-8);
       }
 
+      /* Mirrors the site primary button (ui-button--primary, large): sketch edge,
+         soft shadow, slight resting tilt, lift-and-tilt on hover, press on active. */
       .not-found nav a {
         display: inline-flex;
         align-items: center;
-        min-height: 44px;
-        padding: var(--space-2) var(--space-4);
+        justify-content: center;
+        min-height: 3rem;
+        padding: 0.35rem var(--space-6);
+        font-size: var(--text-lg);
         border-radius: var(--sketch-radius);
         border: var(--stroke) solid var(--border-strong);
-        background: var(--surface-default);
-        color: var(--text-primary);
+        background: var(--action-primary-bg);
+        color: var(--text-inverse);
         text-decoration: none;
         box-shadow: var(--shadow-sm);
+        transform: rotate(-0.25deg);
         transition:
-          transform var(--duration-fast) var(--ease-out-bounce),
-          background-color var(--duration-fast) var(--ease-in-out);
+          background-color var(--duration-fast) var(--ease-in-out),
+          border-color var(--duration-fast) var(--ease-in-out),
+          box-shadow var(--duration-fast) var(--ease-in-out),
+          transform var(--duration-fast) var(--ease-out-bounce);
       }
 
-      .not-found nav a:hover,
-      .not-found nav a:focus-visible {
-        background: var(--action-secondary-hover);
-        transform: rotate(-0.8deg);
+      .not-found nav a:hover {
+        background: var(--action-primary-hover);
+        transform: translateY(-1px) rotate(-0.9deg);
+        box-shadow: var(--shadow-md);
       }
 
       .not-found nav a:active {
-        transform: scale(0.98);
+        background: var(--action-primary-active);
+        transform: translateY(1px) rotate(0deg);
+        box-shadow: var(--shadow-sm);
       }
 
-      .not-found nav a.primary {
-        background: var(--action-primary-bg);
-        color: var(--text-inverse);
+      .not-found nav a:focus-visible {
+        outline: 3px solid var(--border-focus);
+        outline-offset: 3px;
       }
 
-      .not-found nav a.primary:hover,
-      .not-found nav a.primary:focus-visible {
-        background: var(--action-primary-hover);
+      @media (prefers-reduced-motion: reduce) {
+        .not-found nav a {
+          transform: none;
+          transition: none;
+        }
+
+        .not-found nav a:hover,
+        .not-found nav a:active {
+          transform: none;
+        }
       }
 
       /* app.css dark tokens are gated on [data-theme='dark'] (set by JS), which this
@@ -193,11 +229,15 @@
           --border-strong: #9dc0ff;
           --action-primary-bg: #2f6fe4;
           --action-primary-hover: #4d86ff;
+          --action-primary-active: #255bc0;
+          --border-focus: #9dc0ff;
+          --marker-soft: #7a5a18;
           --action-secondary-hover: #1e3a5f;
           --marker: #f5c04a;
           --wash: #1e3a5f;
           --rule-color: rgb(237 243 251 / 0.075);
           --shadow-sm: 0 2px 6px -1px rgb(0 0 0 / 0.5);
+          --shadow-md: 0 10px 22px -8px rgb(0 0 0 / 0.6);
         }
       }
     </style>
@@ -206,10 +246,9 @@
     <main class="not-found">
       <p class="code">404</p>
       <h1>Page not found</h1>
-      <p>That page drifted downstream. Head back home, or browse the gallery experiments.</p>
+      <p>That page drifted downstream. Head back home to browse the gallery experiments.</p>
       <nav aria-label="Not found">
-        <a class="primary" href="/">Back home</a>
-        <a href="/#stations">Browse the gallery</a>
+        <a href="/">Back home</a>
       </nav>
     </main>
   </body>
