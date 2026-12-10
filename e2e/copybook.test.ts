@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
-const seekToEnd = async (page: import('@playwright/test').Page) => {
+const seekToEnd = async (page: Page) => {
   const scrubber = page.getByLabel('Seek through the writing');
   await scrubber.evaluate((element) => {
     const input = element as HTMLInputElement;

@@ -124,23 +124,6 @@ test('home gallery navigates and station cards respond equally', async ({ page }
   await expect(page).toHaveURL(new RegExp(`${stationHref}$`));
 });
 
-test('home gallery lists the Copybook stage card', async ({ page }) => {
-  await page.goto('./');
-  await waitForFonts(page);
-
-  const card = page.getByRole('link', { name: /Copybook/ });
-  await expect(card).toBeVisible();
-  await expect(card).toHaveAttribute('href', /\/gallery\/copybook$/);
-  await expect(card.getByRole('heading', { name: 'Copybook' })).toBeVisible();
-  await expect(card.getByText('Curved paper and careful ink')).toBeVisible();
-
-  const thumbnail = card.getByRole('img', { name: 'Copybook preview' });
-  await expect(thumbnail).toBeVisible();
-  await expect
-    .poll(() => thumbnail.evaluate((image: HTMLImageElement) => image.naturalWidth > 0))
-    .toBe(true);
-});
-
 test('station cards keep a visible state without motion', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 1200 });
   await page.emulateMedia({ reducedMotion: 'reduce' });

@@ -59,6 +59,8 @@ export const cases: readonly VisualCase[] = [
   {
     name: 'copybook',
     route: 'gallery/copybook',
+    // The fake clock drives requestAnimationFrame, which advances playback time; the ink itself
+    // is a stroke-dashoffset style set from that time, not an SVG/CSS animation timeline.
     preset: 'deterministic',
     ready: async (page, runFor) => {
       await page.getByRole('button', { name: 'Play the writing' }).click();
