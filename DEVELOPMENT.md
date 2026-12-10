@@ -34,6 +34,14 @@ bun run generate:sitemap       # Regenerate checked-in static/sitemap.xml + stat
 
 `static/sitemap.xml` and `static/robots.txt` (indexable form, with the `Sitemap:` line) are generated files checked into the repo — they are the source of truth. The generator writes `static/` directly, and SvelteKit's static copy pulls both files into `build/` on every build; there is no generation step in the normal build chain. Generation is deterministic (sorted URLs, no timestamps), derived from the prerendered routes. After adding, removing, or renaming a gallery route, run `bun run generate:sitemap` (it builds the root artifact for route discovery, then writes `static/` in place) and commit the updated files. CI regenerates into a temp directory and fails if the checked-in files drift from fresh output. One post-build cleanup keeps target artifacts honest: `scripts/strip-sitemap.ts` (chained in `bun run build`) is a no-op for indexable builds, while Pages/local (non-indexable) builds strip the `Sitemap:` line from `build/robots.txt` and delete `build/sitemap.xml` so the custom domain is never advertised from the Pages target.
 
+### Post-deploy health check
+
+After a Workers deploy, the deploy workflow's `health-check` job runs `scripts/health-check.sh` against the live site: `/` and `/gallery/pixelation` plus every `/_app/immutable/...` asset they reference must return 200, and an unknown path must return 404, with bounded retries for transient propagation failures. Run the same check manually against the live site with one command:
+
+```bash
+sh scripts/health-check.sh   # defaults to https://www.bitterwater.dev; pass a base URL to override
+```
+
 ### Verification (the standard gate)
 
 Before opening a PR — and before every dependency change — run the CI-equivalent gate:

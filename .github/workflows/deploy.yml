@@ -202,6 +202,8 @@ jobs:
     # never suppresses the other target's deploy.
     needs: [build, build-workers, test-unit, test-e2e]
     if: ${{ always() && github.event_name == 'push' }}
+    outputs:
+      workers-deployed: ${{ steps.workers-deployed.outputs.workers-deployed }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -269,6 +271,18 @@ jobs:
         if: ${{ always() && !cancelled() && needs.build.result == 'success' && needs.test-unit.result == 'success' && needs.test-e2e.result == 'success' }}
         uses: actions/deploy-pages@v5
 
+      - name: Record Workers deploy result
+        id: workers-deployed
+        if: ${{ always() }}
+        env:
+          WORKERS_DEPLOYMENT_OUTCOME: ${{ steps.workers-deployment.outcome }}
+        run: |
+          if [ "$WORKERS_DEPLOYMENT_OUTCOME" = "success" ]; then
+            echo "workers-deployed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "workers-deployed=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Write deploy summary
         if: ${{ always() }}
         env:
@@ -313,3 +327,40 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           echo "GitHub Pages: $pages_result"
           echo "Cloudflare Workers: $workers_result"
+
+  health-check:
+    # Separate job so its result is independent of the deploy job: a health
+    # check failure never changes the Pages (or Workers) deploy result, and
+    # the two summaries stay distinguishable. Runs only when the Workers
+    # step in this run actually deployed; skipped cleanly otherwise (PRs,
+    # Workers flag off, or a failed/skipped Workers deploy).
+    name: Health check (Workers)
+    needs: [deploy]
+    if: ${{ needs.deploy.outputs.workers-deployed == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Check live Workers site
+        id: health-check
+        run: sh scripts/health-check.sh https://www.bitterwater.dev
+      - name: Write health-check summary
+        if: ${{ always() }}
+        env:
+          HEALTH_CHECK_OUTCOME: ${{ steps.health-check.outcome }}
+        run: |
+          if [ "$HEALTH_CHECK_OUTCOME" = "success" ]; then
+            health_result="success"
+          elif [ "$HEALTH_CHECK_OUTCOME" = "failure" ]; then
+            health_result="failed"
+          else
+            health_result="failed (not run: outcome=$HEALTH_CHECK_OUTCOME)"
+          fi
+          {
+            echo "## Health check summary"
+            echo ""
+            echo "| Check | Result |"
+            echo "| --- | --- |"
+            echo "| Workers site health check (https://www.bitterwater.dev) | $health_result |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Workers site health check: $health_result"
