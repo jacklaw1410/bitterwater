@@ -13,6 +13,7 @@ describe('LoadingOverlay.svelte', () => {
 
     expect(status()).toHaveAttribute('data-state', 'module');
     expect(status()).toHaveTextContent('Preparing engine... 42%');
+    expect(status().querySelector('.progress-track')).toHaveAttribute('data-complete', 'false');
   });
 
   it('clamps progress above 100%', () => {
@@ -20,6 +21,7 @@ describe('LoadingOverlay.svelte', () => {
 
     expect(status()).toHaveAttribute('data-state', 'module');
     expect(status()).toHaveTextContent('Preparing engine... 100%');
+    expect(status().querySelector('.progress-track')).toHaveAttribute('data-complete', 'true');
   });
 
   it('shows the image processing state', () => {
