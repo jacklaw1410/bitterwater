@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "vite dev",
-    "build": "vite build",
+    "build": "vite build && bun scripts/strip-sitemap.ts",
     "preview": "vite preview",
     "prepare": "(svelte-kit sync || echo '') && git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks || true",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
@@ -29,6 +29,7 @@
     "docker:run": "sh scripts/run-e2e-docker.sh",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
+    "generate:sitemap": "BASE_PATH=/ SITE_ORIGIN=https://www.bitterwater.dev SITE_INDEXABLE=true bun run build && SITE_INDEXABLE=true SITE_ORIGIN=https://www.bitterwater.dev bun scripts/generate-sitemap.ts",
     "generate:thumbnails": "bun scripts/generate-thumbnails.ts"
   },
   "dependencies": {
@@ -61,7 +62,8 @@
     "typescript": "~6.0.3",
     "vite": "8.4.1",
     "vite-plugin-devtools-json": "^1.1.0",
-    "vitest": "5.1.1"
+    "vitest": "5.1.1",
+    "wrangler": "4.172.1"
   },
   "engines": {
     "node": "^26.0.0"

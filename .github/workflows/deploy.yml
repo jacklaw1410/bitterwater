@@ -1,4 +1,4 @@
-name: Deploy to GitHub Pages
+name: Deploy to GitHub Pages and Workers
 
 on:
   push:
@@ -10,6 +10,12 @@ permissions:
   contents: read
   pages: write
   id-token: write
+
+# One group for the whole workflow: a later run queues instead of cancelling
+# an in-flight build or either target's deploy.
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -37,6 +43,10 @@ jobs:
       - name: Check types
         run: bun run check
       - name: Build
+        env:
+          # Pages target: repository-name base, explicitly non-indexable.
+          BASE_PATH: /bitterwater
+          SITE_INDEXABLE: 'false'
         run: bun run build
       - name: Check home bundle
         run: bun run check:home-bundle
@@ -50,6 +60,66 @@ jobs:
         uses: actions/upload-pages-artifact@v5
         with:
           path: 'build/'
+
+  build-workers:
+    # Root-base, indexable artifact for Cloudflare Workers (www.bitterwater.dev).
+    # Unit and e2e gates run once in test-unit/test-e2e below and the deploy job
+    # needs both, so this artifact only deploys when they pass. Storybook is
+    # covered by the Pages build job and is not part of either artifact.
+    runs-on: ubuntu-latest
+    env:
+      BASE_PATH: /
+      SITE_ORIGIN: https://www.bitterwater.dev
+      SITE_INDEXABLE: 'true'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: canary
+      - name: Cache Bun dependencies
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+      - name: Install dependencies
+        run: bun install
+      - name: Check formatting
+        run: bun run format:check
+      - name: Lint
+        run: bun run lint
+      - name: Check types
+        run: bun run check
+      - name: Build
+        run: bun run build
+      - name: Check home bundle
+        run: bun run check:home-bundle
+      - name: Check checked-in sitemap and robots
+        env:
+          SITE_INDEXABLE: 'true'
+          SITE_ORIGIN: https://www.bitterwater.dev
+        run: |
+          tmp="$(mktemp -d)"
+          bun scripts/generate-sitemap.ts "$tmp"
+          drift=0
+          diff -u static/sitemap.xml "$tmp/sitemap.xml" || drift=1
+          diff -u static/robots.txt "$tmp/robots.txt" || drift=1
+          if [ "$drift" = "1" ]; then
+            echo "::error::Checked-in static/sitemap.xml or static/robots.txt differs from freshly generated output. Run 'bun run generate:sitemap' and commit the updated files."
+            exit 1
+          fi
+          echo "sitemap: checked-in files match freshly generated output"
+      - name: Upload artifact
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v7
+        with:
+          name: workers-build
+          path: 'build/'
+          retention-days: 7
+          if-no-files-found: error
 
   test-unit:
     runs-on: ubuntu-latest
@@ -126,13 +196,120 @@ jobs:
           retention-days: 7
 
   deploy:
-    needs: [build, test-unit, test-e2e]
-    if: github.event_name == 'push'
+    # always(): a failed sibling job must not hide the per-target results.
+    # Each deploy step re-checks its own build result plus the shared test
+    # gates, and uses always() && !cancelled() so one target's failed step
+    # never suppresses the other target's deploy.
+    needs: [build, build-workers, test-unit, test-e2e]
+    if: ${{ always() && github.event_name == 'push' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      # Pages deploys unconditionally until contract (#183) deletes the
+      # Pages job outright; only Workers is flag-gated during the parallel run.
+      WORKERS_ENABLED: ${{ vars.WORKERS_DEPLOY_ENABLED }}
     steps:
+      - name: Check Workers credentials
+        id: workers-creds
+        if: ${{ always() && !cancelled() && vars.WORKERS_DEPLOY_ENABLED == 'true' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          missing=0
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::WORKERS_DEPLOY_ENABLED is true but secrets.CLOUDFLARE_API_TOKEN is not set"
+            missing=1
+          fi
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::WORKERS_DEPLOY_ENABLED is true but vars.CLOUDFLARE_ACCOUNT_ID is not set"
+            missing=1
+          fi
+          exit "$missing"
+
+      - name: Checkout
+        if: ${{ always() && !cancelled() && vars.WORKERS_DEPLOY_ENABLED == 'true' && steps.workers-creds.outcome == 'success' && needs.build-workers.result == 'success' && needs.test-unit.result == 'success' && needs.test-e2e.result == 'success' }}
+        uses: actions/checkout@v7
+      - name: Setup Bun
+        if: ${{ always() && !cancelled() && vars.WORKERS_DEPLOY_ENABLED == 'true' && steps.workers-creds.outcome == 'success' && needs.build-workers.result == 'success' && needs.test-unit.result == 'success' && needs.test-e2e.result == 'success' }}
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: canary
+      - name: Cache Bun dependencies
+        if: ${{ always() && !cancelled() && vars.WORKERS_DEPLOY_ENABLED == 'true' && steps.workers-creds.outcome == 'success' && needs.build-workers.result == 'success' && needs.test-unit.result == 'success' && needs.test-e2e.result == 'success' }}
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+      - name: Install dependencies
+        if: ${{ always() && !cancelled() && vars.WORKERS_DEPLOY_ENABLED == 'true' && steps.workers-creds.outcome == 'success' && needs.build-workers.result == 'success' && needs.test-unit.result == 'success' && needs.test-e2e.result == 'success' }}
+        run: bun install
+      - name: Download Workers artifact
+        if: ${{ always() && !cancelled() && vars.WORKERS_DEPLOY_ENABLED == 'true' && steps.workers-creds.outcome == 'success' && needs.build-workers.result == 'success' && needs.test-unit.result == 'success' && needs.test-e2e.result == 'success' }}
+        uses: actions/download-artifact@v7
+        with:
+          name: workers-build
+          path: build
+      - name: Deploy to Cloudflare Workers
+        id: workers-deployment
+        if: ${{ always() && !cancelled() && vars.WORKERS_DEPLOY_ENABLED == 'true' && steps.workers-creds.outcome == 'success' && needs.build-workers.result == 'success' && needs.test-unit.result == 'success' && needs.test-e2e.result == 'success' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        # Pinned wrangler from the lockfile; wrangler.jsonc at the repo root
+        # configures the root-base Worker on www.bitterwater.dev.
+        run: bunx wrangler deploy
+
       - name: Deploy to GitHub Pages
         id: deployment
+        if: ${{ always() && !cancelled() && needs.build.result == 'success' && needs.test-unit.result == 'success' && needs.test-e2e.result == 'success' }}
         uses: actions/deploy-pages@v5
+
+      - name: Write deploy summary
+        if: ${{ always() }}
+        env:
+          PAGES_OUTCOME: ${{ steps.deployment.outcome }}
+          WORKERS_OUTCOME: ${{ steps.workers-deployment.outcome }}
+          WORKERS_CREDS_OUTCOME: ${{ steps.workers-creds.outcome }}
+          BUILD_RESULT: ${{ needs.build.result }}
+          BUILD_WORKERS_RESULT: ${{ needs.build-workers.result }}
+          TEST_UNIT_RESULT: ${{ needs.test-unit.result }}
+          TEST_E2E_RESULT: ${{ needs.test-e2e.result }}
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          if [ "$PAGES_OUTCOME" = "success" ]; then
+            pages_result="success"
+          elif [ "$PAGES_OUTCOME" = "failure" ]; then
+            pages_result="failed"
+          else
+            pages_result="failed (not deployed: build=$BUILD_RESULT, test-unit=$TEST_UNIT_RESULT, test-e2e=$TEST_E2E_RESULT)"
+          fi
+          if [ "$WORKERS_ENABLED" != "true" ]; then
+            workers_result="skipped (vars.WORKERS_DEPLOY_ENABLED is not true)"
+          elif [ "$WORKERS_OUTCOME" = "success" ]; then
+            workers_result="success"
+          elif [ "$WORKERS_OUTCOME" = "failure" ]; then
+            workers_result="failed"
+          elif [ "$WORKERS_CREDS_OUTCOME" = "failure" ]; then
+            workers_result="failed (missing Cloudflare credentials)"
+          else
+            workers_result="failed (not deployed: build-workers=$BUILD_WORKERS_RESULT, test-unit=$TEST_UNIT_RESULT, test-e2e=$TEST_E2E_RESULT)"
+          fi
+          {
+            echo "## Deploy summary"
+            echo ""
+            echo "| Target | Result |"
+            echo "| --- | --- |"
+            echo "| GitHub Pages | $pages_result |"
+            echo "| Cloudflare Workers | $workers_result |"
+            if [ -n "$PAGE_URL" ]; then
+              echo ""
+              echo "Pages URL: $PAGE_URL"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "GitHub Pages: $pages_result"
+          echo "Cloudflare Workers: $workers_result"

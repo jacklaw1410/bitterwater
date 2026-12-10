@@ -1,0 +1,40 @@
+# Cloudflare Workers Static Assets headers.
+# Matching semantics: every rule whose path matches the REQUEST path
+# contributes its headers, in file order. Duplicate headers are JOINED with
+# commas, not overridden — live proof: an asset here previously returned
+# "no-cache, public, max-age=31536000, immutable". A "! <Header>" line
+# detaches (removes) values set by earlier rules, so it must precede any
+# replacement value in a more specific rule.
+#
+# Rules match on request path, never on response status, so a
+# status-specific "no-store" for 404 responses is not expressible here:
+# unknown paths and direct /404.html requests uniformly receive the
+# /* "no-cache" below, which forces revalidation. Accepted by decision.
+# CSP notes:
+# - script-src 'unsafe-inline': SvelteKit prerendered pages emit an inline
+#   bootstrap <script> with no nonce or hash hook in the static build output.
+#   Hashes would have to be regenerated per target (Pages base vs root base)
+#   and kept in sync here; 'unsafe-inline' still blocks external scripts.
+# - 'wasm-unsafe-eval' + 'unsafe-eval': /gallery/pixelation runs OpenCV
+#   WebAssembly, and its Emscripten glue calls eval() (verified in Chromium:
+#   a script-src violation on eval blocks engine load without it).
+# - worker-src blob: the pixelation pipeline uses a blob: Worker.
+# - script-src data:: Chromium governs CSS Paint worklets by script-src, and
+#   the /gallery/css-paint worklet module is inlined as a data: URL by the
+#   build, so paint worklets need data: in script-src (verified in Chromium).
+# - img-src / connect-src blob:: pixelation previews uploaded images via
+#   URL.createObjectURL(blob:).
+# - style-src 'unsafe-inline': Svelte emits inline style attributes and
+#   <style> elements in the prerendered HTML.
+
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' data:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: data:; worker-src 'self' blob: data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()
+  Strict-Transport-Security: max-age=63072000; includeSubDomains
+  Cache-Control: no-cache
+
+/_app/immutable/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
