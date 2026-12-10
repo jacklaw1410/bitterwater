@@ -59,6 +59,16 @@ export const cases: readonly VisualCase[] = [
     },
   },
   {
+    name: 'copybook',
+    route: 'gallery/copybook',
+    preset: 'deterministic',
+    ready: async (page, runFor) => {
+      await page.getByRole('button', { name: 'Play the writing' }).click();
+      await runFor(7_000);
+      await page.getByRole('button', { name: 'Pause the writing' }).click();
+    },
+  },
+  {
     name: 'pixelation',
     route: 'gallery/pixelation',
     preset: 'expensive',
