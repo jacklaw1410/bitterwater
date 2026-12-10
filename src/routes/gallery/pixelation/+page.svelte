@@ -6,6 +6,7 @@
   import type { Mat } from "@techstark/opencv-js";
   import FlowArrow from "./FlowArrow.svelte";
   import LoadingOverlay from "./LoadingOverlay.svelte";
+  import { PixelationLoading } from "./load-state.svelte";
   import Phase from "./Phase.svelte";
   import PhaseGroup from "./PhaseGroup.svelte";
   import Stage from "./Stage.svelte";
@@ -37,7 +38,7 @@
 
   const initialFileName = "pikachu.png";
   let files = $state<FileList | undefined>(undefined);
-  let loading = $state(true);
+  const loading = new PixelationLoading();
   let error = $state<string | undefined>(undefined);
   const file = $derived(files?.[0]);
   const displayFileName = $derived(
@@ -49,18 +50,40 @@
   );
   let imageSrc = $state<string | undefined>(undefined);
   let resizedInfo = $state<string | undefined>(undefined);
+  let imageLoad = 0;
+
+  // Start the OpenCV chunk immediately so it loads alongside the sample image.
+  $effect(() => {
+    return loading.startEngine(
+      async () => {
+        const { getOpenCv } = await loadUtils();
+        await getOpenCv();
+      },
+      () => {
+        error = "Could not load the engine. Reload the page and try again.";
+      },
+    );
+  });
 
   $effect(() => {
-    if (!file || !file.type.startsWith("image/")) {
+    const loadId = ++imageLoad;
+    if (!file) {
+      // Keep the initial busy flag while the sample file is still on its way.
+      return;
+    }
+    if (!file.type.startsWith("image/")) {
       imageSrc = undefined;
+      loading.setImageBusy(false);
       error = undefined;
       resizedInfo = undefined;
       return;
     }
+    loading.setImageBusy(true);
     error = undefined;
     loadUtils()
       .then(({ loadFileAsDataURL }) => loadFileAsDataURL(file))
       .then((result) => {
+        if (loadId !== imageLoad) return;
         if (result) {
           imageSrc = result.src;
           error = undefined;
@@ -68,6 +91,7 @@
             ? `Auto-resized from ${result.originalWidth}×${result.originalHeight}`
             : undefined;
         } else {
+          loading.setImageBusy(false);
           error = `Could not load ${file.name}. Try a different file.`;
           resizedInfo = undefined;
         }
@@ -122,14 +146,17 @@
   };
 
   $effect(() => {
-    if (imageSrc) {
-      loading = true;
+    if (imageSrc && loading.engineReady) {
+      let cancelled = false;
       requestAnimationFrame(() => {
         requestAnimationFrame(async () => {
           await updateCanvases();
-          loading = false;
+          if (!cancelled) loading.setImageBusy(false);
         });
       });
+      return () => {
+        cancelled = true;
+      };
     }
   });
 </script>
@@ -144,9 +171,9 @@
   Transform any image into pixel art, no matter the resolution. Inspired by <a href="https://github.com/KennethJAllen/proper-pixel-art" target="_blank">proper-pixel-art</a>.
 </p>
 
-<LoadingOverlay message="Processing image..." loading={loading}/>
+<LoadingOverlay loadState={loading.loadState} progress={loading.moduleProgress}/>
 
-<div class={['pipeline', 'experiment-sheet', loading ? 'loading' : '']}>
+<div class={['pipeline', 'experiment-sheet', loading.loadState ? 'loading' : '']}>
   <Tape side="left" />
   <Tape side="right" rotate={2.5} />
   <Stage badge={0} heading="Input Stage" description="Original image to be pixelated">

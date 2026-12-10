@@ -1,3 +1,5 @@
+import { expect } from '@playwright/test';
+
 import { freezeSVGAt, waitForElementAnimations } from '../utils';
 import type { VisualCase } from './runner';
 
@@ -61,7 +63,9 @@ export const cases: readonly VisualCase[] = [
     route: 'gallery/pixelation',
     preset: 'expensive',
     ready: async (page) => {
-      await page.getByText('Processing image...').waitFor({ state: 'hidden', timeout: 30_000 });
+      await expect(
+        page.getByRole('status', { name: 'Pixelation status', includeHidden: true }),
+      ).toHaveAttribute('data-state', 'idle', { timeout: 30_000 });
     },
   },
 ];
