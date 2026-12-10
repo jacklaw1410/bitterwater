@@ -1,8 +1,6 @@
-<script module lang="ts">
-  export type LoadState = "module" | "image";
-</script>
-
 <script lang="ts">
+  import type { LoadState } from "./load-state.svelte";
+
   interface Props {
     /** Active loading phase. Omit or set undefined when the page is idle. */
     loadState?: LoadState;

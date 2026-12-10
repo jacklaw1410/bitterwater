@@ -5,7 +5,8 @@
   import Typography from "#lib/components/ui/typography/Typography.svelte";
   import type { Mat } from "@techstark/opencv-js";
   import FlowArrow from "./FlowArrow.svelte";
-  import LoadingOverlay, { type LoadState } from "./LoadingOverlay.svelte";
+  import LoadingOverlay from "./LoadingOverlay.svelte";
+  import { PixelationLoading } from "./load-state.svelte";
   import Phase from "./Phase.svelte";
   import PhaseGroup from "./PhaseGroup.svelte";
   import Stage from "./Stage.svelte";
@@ -37,17 +38,7 @@
 
   const initialFileName = "pikachu.png";
   let files = $state<FileList | undefined>(undefined);
-  let engineReady = $state(false);
-  let engineFailed = $state(false);
-  let moduleProgress = $state(0);
-  // Starts busy so the initial sample never flashes idle while the engine loads.
-  let imageBusy = $state(true);
-  const loadState: LoadState | undefined = $derived(
-    engineReady ? (imageBusy ? "image" : undefined) : engineFailed ? undefined : "module",
-  );
-  let moduleCompleting = $state(false);
-  const COMPLETION_RAMP_MS = 300;
-  const COMPLETION_HOLD_MS = 300;
+  const loading = new PixelationLoading();
   let error = $state<string | undefined>(undefined);
   const file = $derived(files?.[0]);
   const displayFileName = $derived(
@@ -61,58 +52,17 @@
   let resizedInfo = $state<string | undefined>(undefined);
   let imageLoad = 0;
 
-  const rampProgressToComplete = (isCancelled: () => boolean) =>
-    new Promise<void>((resolve) => {
-      const from = moduleProgress;
-      const startedAt = performance.now();
-      const timer = setInterval(() => {
-        if (isCancelled()) {
-          clearInterval(timer);
-          resolve();
-          return;
-        }
-        const t = Math.min(1, (performance.now() - startedAt) / COMPLETION_RAMP_MS);
-        moduleProgress = Math.min(100, from + (100 - from) * (1 - (1 - t) ** 3));
-        if (t >= 1) {
-          clearInterval(timer);
-          moduleProgress = 100;
-          resolve();
-        }
-      }, 16);
-    });
-
-  // Keep moving toward 100% with a decaying step, never reaching it until ready.
-  $effect(() => {
-    if (engineFailed || moduleCompleting) return;
-    const timer = setInterval(() => {
-      moduleProgress = Math.min(100, moduleProgress + (100 - moduleProgress) * 0.04);
-    }, 80);
-    return () => clearInterval(timer);
-  });
-
   // Start the OpenCV chunk immediately so it loads alongside the sample image.
   $effect(() => {
-    let cancelled = false;
-    loadUtils()
-      .then(({ getOpenCv }) => getOpenCv())
-      .then(async () => {
-        if (cancelled) return;
-        // Fast-track cached loads to 100%, hold, then start image processing.
-        moduleCompleting = true;
-        await rampProgressToComplete(() => cancelled);
-        if (cancelled) return;
-        await new Promise((resolve) => setTimeout(resolve, COMPLETION_HOLD_MS));
-        if (!cancelled) engineReady = true;
-      })
-      .catch(() => {
-        if (cancelled) return;
-        engineFailed = true;
-        imageBusy = false;
+    return loading.startEngine(
+      async () => {
+        const { getOpenCv } = await loadUtils();
+        await getOpenCv();
+      },
+      () => {
         error = "Could not load the engine. Reload the page and try again.";
-      });
-    return () => {
-      cancelled = true;
-    };
+      },
+    );
   });
 
   $effect(() => {
@@ -123,12 +73,12 @@
     }
     if (!file.type.startsWith("image/")) {
       imageSrc = undefined;
-      imageBusy = false;
+      loading.setImageBusy(false);
       error = undefined;
       resizedInfo = undefined;
       return;
     }
-    imageBusy = true;
+    loading.setImageBusy(true);
     error = undefined;
     loadUtils()
       .then(({ loadFileAsDataURL }) => loadFileAsDataURL(file))
@@ -141,7 +91,7 @@
             ? `Auto-resized from ${result.originalWidth}×${result.originalHeight}`
             : undefined;
         } else {
-          imageBusy = false;
+          loading.setImageBusy(false);
           error = `Could not load ${file.name}. Try a different file.`;
           resizedInfo = undefined;
         }
@@ -196,12 +146,12 @@
   };
 
   $effect(() => {
-    if (imageSrc && engineReady) {
+    if (imageSrc && loading.engineReady) {
       let cancelled = false;
       requestAnimationFrame(() => {
         requestAnimationFrame(async () => {
           await updateCanvases();
-          if (!cancelled) imageBusy = false;
+          if (!cancelled) loading.setImageBusy(false);
         });
       });
       return () => {
@@ -221,9 +171,9 @@
   Transform any image into pixel art, no matter the resolution. Inspired by <a href="https://github.com/KennethJAllen/proper-pixel-art" target="_blank">proper-pixel-art</a>.
 </p>
 
-<LoadingOverlay loadState={loadState} progress={moduleProgress}/>
+<LoadingOverlay loadState={loading.loadState} progress={loading.moduleProgress}/>
 
-<div class={['pipeline', 'experiment-sheet', loadState ? 'loading' : '']}>
+<div class={['pipeline', 'experiment-sheet', loading.loadState ? 'loading' : '']}>
   <Tape side="left" />
   <Tape side="right" rotate={2.5} />
   <Stage badge={0} heading="Input Stage" description="Original image to be pixelated">
