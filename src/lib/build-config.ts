@@ -4,6 +4,16 @@ interface BuildEnv {
   BASE_PATH?: string;
   SITE_ORIGIN?: string;
   SITE_INDEXABLE?: string;
+  BUILD_SHA?: string;
+  GITHUB_SHA?: string;
+}
+
+/** Git state of the build tree, gathered on the Node side (see `vite.config.ts`). */
+export interface GitBuildInfo {
+  /** Full commit SHA of the local repository HEAD, when git is available. */
+  sha?: string;
+  /** Whether the build tree has uncommitted changes. */
+  dirty?: boolean;
 }
 
 /** Resolved per-target build inputs. */
@@ -37,6 +47,20 @@ export const resolveBuildMode = (env: { NODE_ENV?: string; CI?: string }): Build
   env.NODE_ENV === 'production' || (env.NODE_ENV === undefined && Boolean(env.CI))
     ? BuildMode.Production
     : BuildMode.Local;
+
+/**
+ * Resolve the build version marker embedded in served pages: the commit SHA being deployed.
+ * Resolution order: explicit `BUILD_SHA` override, then `GITHUB_SHA` (set in CI), then the local
+ * git HEAD from `git`. Appends `-dirty` when the build tree has uncommitted changes. Falls back to
+ * `unknown` when no SHA source is available.
+ */
+export const resolveBuildVersion = (
+  env: Pick<BuildEnv, 'BUILD_SHA' | 'GITHUB_SHA'>,
+  git?: GitBuildInfo,
+): string => {
+  const base = env.BUILD_SHA?.trim() || env.GITHUB_SHA?.trim() || git?.sha?.trim() || 'unknown';
+  return git?.dirty ? `${base}-dirty` : base;
+};
 
 /** Resolve the per-target inputs: base path, canonical origin, and indexability. */
 export const resolveBuildConfig = (env: BuildEnv, mode: BuildMode): BuildConfig => ({

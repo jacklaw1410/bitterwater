@@ -343,7 +343,7 @@ jobs:
         uses: actions/checkout@v7
       - name: Check live Workers site
         id: health-check
-        run: sh scripts/health-check.sh https://www.bitterwater.dev
+        run: sh scripts/health-check.sh https://www.bitterwater.dev "${{ github.sha }}"
       - name: Write health-check summary
         if: ${{ always() }}
         env:

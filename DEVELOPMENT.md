@@ -36,10 +36,16 @@ bun run generate:sitemap       # Regenerate checked-in static/sitemap.xml + stat
 
 ### Post-deploy health check
 
-After a Workers deploy, the deploy workflow's `health-check` job runs `scripts/health-check.sh` against the live site: `/` and `/gallery/pixelation` plus every `/_app/immutable/...` asset they reference must return 200, and an unknown path must return 404, with bounded retries for transient propagation failures. Run the same check manually against the live site with one command:
+After a Workers deploy, the deploy workflow's `health-check` job runs `scripts/health-check.sh` against the live site: `/` and `/gallery/pixelation` plus every `/_app/immutable/...` asset they reference must return 200, and an unknown path must return 404, with bounded retries for transient propagation failures. Every served page also carries a `<meta name="version" content="...">` tag holding the build's commit SHA (with a `-dirty` suffix when the build tree was uncommitted; resolution order `BUILD_SHA` > `GITHUB_SHA` > local git HEAD — see `resolveBuildVersion` in `src/lib/build-config.ts`), so the health check can prove the new version serves, not just a healthy one. The workflow passes the run's `github.sha` as the expected version. Run the same check manually against the live site with one command:
 
 ```bash
 sh scripts/health-check.sh   # defaults to https://www.bitterwater.dev; pass a base URL to override
+```
+
+Without an expected version the script only reports the served version (`version=none` before the marker shipped). To assert freshness, pass the expected commit SHA as the second argument (or set `HEALTH_CHECK_EXPECTED_VERSION`); a mismatch — including a missing meta tag — is retried within the bounded attempts, then fails naming served vs expected:
+
+```bash
+sh scripts/health-check.sh https://www.bitterwater.dev <expected-commit-sha>
 ```
 
 ### Verification (the standard gate)
