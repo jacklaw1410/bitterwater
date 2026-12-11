@@ -118,15 +118,6 @@
     transform: scale(0.98);
   }
 
-  @media (max-width: 768px) {
-    .post-card:hover,
-    .post-card:focus-visible,
-    .post-card:active {
-      margin-inline: calc(var(--space-2) * -1);
-      padding-inline: var(--space-2);
-    }
-  }
-
   .post h2 {
     font-size: var(--text-2xl);
     margin: var(--space-0);
