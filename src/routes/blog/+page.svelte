@@ -86,11 +86,22 @@
     border-radius: var(--radius-lg);
     color: var(--text-primary);
     display: block;
+    margin-inline: var(--space-0);
     padding: var(--space-4) var(--space-0);
     text-decoration: none;
     transition:
       background-color var(--duration-fast) var(--ease-in-out),
+      margin var(--duration-fast) var(--ease-in-out),
+      padding var(--duration-fast) var(--ease-in-out),
       transform var(--duration-fast) var(--ease-out-bounce);
+  }
+
+  /* Gutter appears inside the hover background; the negative margin keeps text aligned. */
+  .post-card:hover,
+  .post-card:focus-visible,
+  .post-card:active {
+    margin-inline: calc(var(--space-4) * -1);
+    padding-inline: var(--space-4);
   }
 
   .post-card:hover {
@@ -105,6 +116,15 @@
 
   .post-card:active {
     transform: scale(0.98);
+  }
+
+  @media (max-width: 768px) {
+    .post-card:hover,
+    .post-card:focus-visible,
+    .post-card:active {
+      margin-inline: calc(var(--space-2) * -1);
+      padding-inline: var(--space-2);
+    }
   }
 
   .post h2 {
