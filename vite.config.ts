@@ -63,7 +63,14 @@ export default defineConfig(async () => {
         extensions: ['.svelte', '.svx'],
         adapter: adapter(),
         // The RSS endpoint is not linked by any crawled anchor; list it so it prerenders.
-        prerender: { entries: ['*', '/rss.xml'] },
+        // With no published posts the [slug] route legitimately generates no entries.
+        prerender: {
+          entries: ['*', '/rss.xml'],
+          handleUnseenRoutes: ({ routes, message }) => {
+            if (routes.every((route) => route === '/blog/[slug]')) return;
+            throw new Error(message);
+          },
+        },
         version: { name: buildConfig.version },
         paths: {
           base: buildConfig.base,

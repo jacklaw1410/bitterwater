@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 
 import { freezeSVGAt, waitForElementAnimations } from '../utils';
+import { test } from './runner';
 import type { VisualCase } from './runner';
 
 /** Every visual page state, captured once per project mode. */
@@ -9,6 +10,19 @@ export const cases: readonly VisualCase[] = [
     name: 'home-page',
     route: './',
     preset: 'animated',
+  },
+  {
+    // Skipped while no post is published: /blog redirects home and the section picker is hidden.
+    name: 'blog-page',
+    route: 'blog',
+    preset: 'animated',
+    ready: async (page) => {
+      if ((await page.getByRole('button', { name: 'Switch section' }).count()) === 0) {
+        test.skip(true, 'Blog disabled: no published posts');
+      }
+      await expect(page.getByRole('heading', { name: 'Blog', exact: true })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible();
+    },
   },
   {
     name: 'css-paint',
