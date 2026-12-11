@@ -4,6 +4,16 @@ interface BuildEnv {
   BASE_PATH?: string;
   SITE_ORIGIN?: string;
   SITE_INDEXABLE?: string;
+  BUILD_SHA?: string;
+  GITHUB_SHA?: string;
+}
+
+/** Git state of the build tree, collected on the Node side and passed to `resolveBuildConfig`. */
+export interface GitBuildInfo {
+  /** Full commit SHA of the local repository HEAD, when git is available. */
+  sha?: string;
+  /** Whether the build tree has uncommitted changes. */
+  dirty?: boolean;
 }
 
 /** Resolved per-target build inputs. */
@@ -14,6 +24,11 @@ export interface BuildConfig {
   origin: string | undefined;
   /** Whether crawlers may index this target. */
   indexable: boolean;
+  /**
+   * Build version marker embedded in served pages: the deployed commit SHA, `-dirty` when
+   * uncommitted.
+   */
+  version: string;
 }
 
 /** Normalize a deployment origin to no trailing slash. Empty or unset means no origin. */
@@ -38,9 +53,28 @@ export const resolveBuildMode = (env: { NODE_ENV?: string; CI?: string }): Build
     ? BuildMode.Production
     : BuildMode.Local;
 
-/** Resolve the per-target inputs: base path, canonical origin, and indexability. */
-export const resolveBuildConfig = (env: BuildEnv, mode: BuildMode): BuildConfig => ({
+/**
+ * Resolve the build version marker embedded in served pages: the commit SHA being deployed.
+ * Resolution order: explicit `BUILD_SHA` override, then `GITHUB_SHA` (set in CI), then the local
+ * git HEAD passed in by the caller. Appends `-dirty` when the build tree has uncommitted changes.
+ * Falls back to `unknown` when no SHA source is available.
+ */
+const resolveVersion = (
+  env: Pick<BuildEnv, 'BUILD_SHA' | 'GITHUB_SHA'>,
+  git?: GitBuildInfo,
+): string => {
+  const base = env.BUILD_SHA?.trim() || env.GITHUB_SHA?.trim() || git?.sha?.trim() || 'unknown';
+  return git?.dirty ? `${base}-dirty` : base;
+};
+
+/** Resolve the per-target build inputs: base path, canonical origin, indexability, and version. */
+export const resolveBuildConfig = (
+  env: BuildEnv,
+  mode: BuildMode,
+  git?: GitBuildInfo,
+): BuildConfig => ({
   base: resolveBasePath(env.BASE_PATH, mode === BuildMode.Production),
   origin: resolveOrigin(env.SITE_ORIGIN),
   indexable: resolveIndexable(env.SITE_INDEXABLE),
+  version: resolveVersion(env, git),
 });

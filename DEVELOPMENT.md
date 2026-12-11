@@ -27,6 +27,29 @@ bun run test:e2e               # E2E tests (Playwright)
 bun run verify                 # The CI-equivalent gate: format + lint + check + unit tests + build + storybook
 bun run storybook              # Storybook on port 6006
 bun run build-storybook        # Build Storybook static site
+bun run generate:sitemap       # Regenerate checked-in static/sitemap.xml + static/robots.txt
+```
+
+### Sitemap and robots.txt
+
+`static/sitemap.xml` and `static/robots.txt` (indexable form, with the `Sitemap:` line) are generated files checked into the repo — they are the source of truth. The generator writes `static/` directly, and SvelteKit's static copy pulls both files into `build/` on every build; there is no generation step in the normal build chain. Generation is deterministic (sorted URLs, no timestamps), derived from the prerendered routes. After adding, removing, or renaming a gallery route, run `bun run generate:sitemap` (it builds the root artifact for route discovery, then writes `static/` in place) and commit the updated files. CI regenerates into a temp directory and fails if the checked-in files drift from fresh output. One post-build cleanup keeps non-indexable artifacts honest: `scripts/strip-sitemap.ts` (chained in `bun run build`) is a no-op for indexable builds, while non-indexable builds (the local default) strip the `Sitemap:` line from `build/robots.txt` and delete `build/sitemap.xml` so the custom domain is never advertised from a non-indexable build. CI always builds indexable, so the step is a no-op there; it still guards local default builds.
+
+### Deploy
+
+Pushing to `main` runs `.github/workflows/deploy.yml`: the `build` job builds the root-base, indexable artifact (`BASE_PATH=/`, `SITE_ORIGIN=https://www.bitterwater.dev`, `SITE_INDEXABLE=true`) after the format, lint, type-check, home-bundle, Storybook, and sitemap-drift gates; `test-unit` and `test-e2e` run in parallel. The `deploy` job then deploys that artifact unconditionally once the build and both test jobs succeed. It needs two Cloudflare credentials, and fails loudly if either is missing: the `CLOUDFLARE_API_TOKEN` secret and the `CLOUDFLARE_ACCOUNT_ID` variable. Pull requests run the build and test gates only; deploy and health check are skipped.
+
+### Post-deploy health check
+
+After a deploy, the deploy workflow's `health-check` job runs `scripts/health-check.sh` against the live site: `/` and `/gallery/pixelation` plus every `/_app/immutable/...` asset they reference must return 200, and an unknown path must return 404, with bounded retries for transient propagation failures. Every served page also carries a `<meta name="version" content="...">` tag holding the build's commit SHA (with a `-dirty` suffix when the build tree was uncommitted; resolution order `BUILD_SHA` > `GITHUB_SHA` > local git HEAD — see the `version` field from `resolveBuildConfig` in `src/lib/build-config.ts`), so the health check can prove the new version serves, not just a healthy one. The workflow passes the run's `github.sha` as the expected version. Run the same check manually against the live site with one command:
+
+```bash
+sh scripts/health-check.sh   # defaults to https://www.bitterwater.dev; pass a base URL to override
+```
+
+Without an expected version the script only reports the served version (`version=none` before the marker shipped). To assert freshness, pass the expected commit SHA as the second argument (or set `HEALTH_CHECK_EXPECTED_VERSION`); a mismatch — including a missing meta tag — is retried within the bounded attempts, then fails naming served vs expected:
+
+```bash
+sh scripts/health-check.sh https://www.bitterwater.dev <expected-commit-sha>
 ```
 
 ### Verification (the standard gate)

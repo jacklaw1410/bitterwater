@@ -5,7 +5,7 @@
 </script>
 
 <div class="controls">
-  <PlayPauseToggle bind:playing={state.playing} data-thumbnail-play />
+  <PlayPauseToggle bind:playing={state.playing} />
   <Button variant="secondary" size="sm" onclick={reset}>Reset</Button>
 </div>
 

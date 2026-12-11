@@ -1,98 +1,123 @@
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 
-import { storybookTest } from '@storybook/addon-vitest/vitest-plugin';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { playwright } from '@vitest/browser-playwright';
 import { mdsvex } from 'mdsvex';
+import type { Plugin, UserConfig } from 'vite';
 import devtoolsJson from 'vite-plugin-devtools-json';
 import { defineConfig } from 'vitest/config';
 
-import { resolveBuildConfig, resolveBuildMode } from './src/lib/build-config.ts';
+import { resolveBuildConfig, resolveBuildMode, type GitBuildInfo } from './src/lib/build-config.ts';
 
 const dirname = import.meta.dirname;
-const buildConfig = resolveBuildConfig(process.env, resolveBuildMode(process.env));
 
-export default defineConfig({
-  define: {
-    __INDEXABLE__: JSON.stringify(buildConfig.indexable),
-  },
-  plugins: [
-    sveltekit({
-      compilerOptions: { experimental: { async: true } },
-      preprocess: mdsvex(),
-      extensions: ['.svelte', '.svx'],
-      adapter: adapter(),
-      paths: {
-        base: buildConfig.base,
-        origin: buildConfig.origin,
-      },
-    }),
-    devtoolsJson(),
-  ],
-  test: {
-    expect: {
-      requireAssertions: true,
+/** Local git state passed into build config resolution; empty when git is unavailable. */
+const gitBuildInfo = (): GitBuildInfo => {
+  try {
+    const options = { cwd: dirname, encoding: 'utf8' } as const;
+    const sha = execFileSync('git', ['rev-parse', 'HEAD'], options).trim();
+    const dirty = execFileSync('git', ['status', '--porcelain'], options).trim().length > 0;
+    return { sha, dirty };
+  } catch {
+    return {};
+  }
+};
+
+const buildConfig = resolveBuildConfig(process.env, resolveBuildMode(process.env), gitBuildInfo());
+
+type StorybookTest = (options?: { configDir: string }) => Promise<Plugin[]>;
+
+export default defineConfig(async () => {
+  // The Storybook test plugin is only needed by the `storybook` Vitest project. Importing it costs
+  // about a second, so skip it for `vite dev` and `vite build`, which never run those tests.
+  const storybookTest: StorybookTest = process.env.VITEST
+    ? (await import('@storybook/addon-vitest/vitest-plugin')).storybookTest
+    : async () => [];
+
+  return {
+    define: {
+      __INDEXABLE__: JSON.stringify(buildConfig.indexable),
+      __VERSION__: JSON.stringify(buildConfig.version),
     },
-    projects: [
-      {
-        extends: './vite.config.ts',
-        test: {
-          name: 'client',
-          browser: {
-            enabled: true,
-            viewport: { width: 1280, height: 720 },
-            provider: playwright(),
-            instances: [
-              {
-                browser: 'chromium',
-                headless: true,
-              },
-            ],
-          },
-          include: [
-            'src/**/*.svelte.{test,spec}.{js,ts}',
-            'src/routes/gallery/pixelation/*.spec.ts',
-          ],
-          exclude: ['src/lib/server/**'],
+    plugins: [
+      sveltekit({
+        compilerOptions: { experimental: { async: true } },
+        preprocess: mdsvex(),
+        extensions: ['.svelte', '.svx'],
+        adapter: adapter(),
+        paths: {
+          base: buildConfig.base,
+          origin: buildConfig.origin,
         },
-      },
-      {
-        extends: './vite.config.ts',
-        test: {
-          name: 'server',
-          environment: 'node',
-          include: ['src/**/*.{test,spec}.{js,ts}'],
-          exclude: [
-            'src/**/*.svelte.{test,spec}.{js,ts}',
-            'src/routes/gallery/pixelation/*.spec.ts',
-          ],
-        },
-      },
-      {
-        extends: true,
-        plugins: [
-          // The plugin will run tests for the stories defined in your Storybook config
-          // See options at: https://storybook.js.org/docs/next/writing-tests/integrations/vitest-addon#storybooktest
-          storybookTest({
-            configDir: path.join(dirname, '.storybook'),
-          }),
-        ],
-        test: {
-          name: 'storybook',
-          browser: {
-            enabled: true,
-            viewport: { width: 1280, height: 720 },
-            headless: true,
-            provider: playwright({}),
-            instances: [
-              {
-                browser: 'chromium',
-              },
-            ],
-          },
-        },
-      },
+      }),
+      devtoolsJson(),
     ],
-  },
-} as Parameters<typeof defineConfig>[0]);
+    test: {
+      expect: {
+        requireAssertions: true,
+      },
+      projects: [
+        {
+          extends: './vite.config.ts',
+          test: {
+            name: 'client',
+            browser: {
+              enabled: true,
+              viewport: { width: 1280, height: 720 },
+              provider: playwright(),
+              instances: [
+                {
+                  browser: 'chromium',
+                  headless: true,
+                },
+              ],
+            },
+            include: [
+              'src/**/*.svelte.{test,spec}.{js,ts}',
+              'src/routes/gallery/pixelation/*.spec.ts',
+            ],
+            exclude: ['src/lib/server/**'],
+          },
+        },
+        {
+          extends: './vite.config.ts',
+          test: {
+            name: 'server',
+            environment: 'node',
+            include: ['src/**/*.{test,spec}.{js,ts}'],
+            exclude: [
+              'src/**/*.svelte.{test,spec}.{js,ts}',
+              'src/routes/gallery/pixelation/*.spec.ts',
+            ],
+          },
+        },
+        {
+          extends: true,
+          plugins: [
+            // The plugin will run tests for the stories defined in your Storybook config
+            // See options at: https://storybook.js.org/docs/next/writing-tests/integrations/vitest-addon#storybooktest
+            storybookTest({
+              configDir: path.join(dirname, '.storybook'),
+            }),
+          ],
+          test: {
+            name: 'storybook',
+            browser: {
+              enabled: true,
+              viewport: { width: 1280, height: 720 },
+              headless: true,
+              provider: playwright({}),
+              instances: [
+                {
+                  browser: 'chromium',
+                },
+              ],
+            },
+          },
+        },
+      ],
+    },
+  } as UserConfig;
+});

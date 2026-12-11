@@ -1,3 +1,5 @@
+import { expect } from '@playwright/test';
+
 import { freezeSVGAt, waitForElementAnimations } from '../utils';
 import type { VisualCase } from './runner';
 
@@ -57,11 +59,34 @@ export const cases: readonly VisualCase[] = [
     },
   },
   {
+    name: 'copybook',
+    route: 'gallery/copybook',
+    preset: 'deterministic',
+    ready: async (page, runFor) => {
+      await page.getByRole('button', { name: 'Play the writing' }).click();
+      await runFor(7_000);
+      await page.getByRole('button', { name: 'Pause the writing' }).click();
+    },
+  },
+  {
     name: 'pixelation',
     route: 'gallery/pixelation',
     preset: 'expensive',
     ready: async (page) => {
-      await page.getByText('Processing image...').waitFor({ state: 'hidden', timeout: 30_000 });
+      await expect(
+        page.getByRole('status', { name: 'Pixelation status', includeHidden: true }),
+      ).toHaveAttribute('data-state', 'idle', { timeout: 30_000 });
+    },
+  },
+  {
+    // Static Workers 404 page. Local harnesses cannot reproduce Workers
+    // not_found_handling rewriting, so this navigates to the file directly;
+    // it asserts rendering only, never a 404 status.
+    name: '404-page',
+    route: '404.html',
+    ready: async (page) => {
+      await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Back home' })).toBeVisible();
     },
   },
 ];
