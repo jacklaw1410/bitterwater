@@ -780,10 +780,10 @@ const buildAlice = (): HTMLCanvasElement => {
     if (closed) ctx.closePath();
   };
 
-  const paperFill = (points: Point[]): void => {
+  const paperFill = (points: Point[], color = '#fffdf6'): void => {
     ctx.save();
     trace(points, true);
-    ctx.fillStyle = '#fffdf6';
+    ctx.fillStyle = color;
     ctx.fill();
     ctx.restore();
     ctx.fillStyle = INK;
@@ -878,8 +878,8 @@ const buildAlice = (): HTMLCanvasElement => {
     { x: 124, y: 104 },
   ];
   paperFill(hairMass);
-  contour(hairMass, 6.2, 0.85, true, HAIR_INK);
-  shade(hairMass, 122, 32, 200, 140, 5, 4.4, 0.32, HAIR_INK);
+  contour(hairMass, 5.4, 0.7, true, HAIR_INK);
+  shade(hairMass, 122, 32, 200, 140, 4, 4.4, 0.4, HAIR_INK);
 
   const strandCount = Math.max(8, grainCount(12, 5));
   for (let strand = 0; strand < strandCount; strand += 1) {
@@ -949,56 +949,97 @@ const buildAlice = (): HTMLCanvasElement => {
   }
   contour(ellipsePoints(161, 40, 5, 6, 0, 18), 5.4, 0.95, true, DRESS_INK);
 
-  // Face, eyes, nose, smile. Features are glyphs, not filled shapes.
+  // Face and wonder expression. Features are glyphs, not filled shapes, and are sized to
+  // survive at shipped scale: anything under ~6px effective reads as noise, not detail.
+  // Pupils sit low and look down-round (Tenniel), never staring at the viewer.
   const face = [
-    ...cubicPoints(130, 92, 132, 66, 152, 54, 170, 58, 20),
-    ...cubicPoints(170, 58, 186, 61, 193, 76, 192, 74, 14),
+    ...cubicPoints(130, 92, 132, 66, 152, 48, 172, 52, 20),
+    ...cubicPoints(172, 52, 186, 61, 193, 76, 192, 74, 14),
     ...cubicPoints(192, 74, 198, 98, 190, 120, 174, 134, 18),
     ...cubicPoints(174, 134, 160, 142, 144, 136, 136, 124, 18),
     ...cubicPoints(136, 124, 128, 112, 126, 100, 130, 92, 14),
   ];
-  paperFill(face);
+  paperFill(face, '#f7e8d5');
   contour(face, 5.4, 0.95, true, FACE_INK);
 
-  for (const [eyeX, eyeY] of [
-    [148, 97],
-    [179, 95],
-  ] as const) {
-    ctx.fillStyle = FACE_INK;
-    if (renderGrain >= 3) {
-      // At coarse grain an eye-sized ring of words collapses; one heavy pupil reads better.
-      ctx.globalAlpha = 1;
-      ctx.font = grainFont(15, 1.5);
-      ctx.fillText(SOURCE_GLYPHS.mortar, eyeX, eyeY);
-    } else {
-      const eye = ellipsePoints(eyeX, eyeY, 7.4, 4.8, 0, 24);
-      contour(eye, 3.4, 0.9, true, FACE_INK);
-      ctx.globalAlpha = 1;
-      ctx.font = grainFont(9, Math.min(renderGrain, 1.7));
-      ctx.fillText(SOURCE_GLYPHS.mortar, eyeX, eyeY);
+  // Feature strokes are dotted paragraph glyphs, not words: at face scale a single word is
+  // wider than the whole brow or mouth arc, so word-contours collapse into floating words
+  // or break off entirely. Dots step along the path and draw the intended line at any grain.
+  const dottedStroke = (
+    points: Point[],
+    sizePx: number,
+    alpha: number,
+    color: string,
+    gapPx = 3.2,
+  ): void => {
+    const lengths = pathLengths(points);
+    const total = lengths[lengths.length - 1] ?? 0;
+    ctx.fillStyle = color;
+    ctx.globalAlpha = alpha;
+    ctx.font = grainFont(sizePx, 1.2);
+    for (let distance = gapPx / 2; distance < total; distance += gapPx) {
+      const at = pointOnPath(points, lengths, distance);
+      ctx.save();
+      ctx.translate(at.x, at.y);
+      ctx.rotate(at.angle);
+      ctx.fillText(SOURCE_GLYPHS.mortar, 0, 0);
+      ctx.restore();
     }
-    contour(
+    ctx.globalAlpha = 1;
+  };
+
+  for (const [eyeX, eyeY] of [
+    [149, 97],
+    [177, 97],
+  ] as const) {
+    // Calm eyelid arc anchoring the pupil; a dot alone reads as a hole.
+    dottedStroke(
       cubicPoints(
-        eyeX - 9,
+        eyeX - 7,
+        eyeY - 3,
+        eyeX - 2,
         eyeY - 7,
-        eyeX - 4,
-        eyeY - 11,
-        eyeX + 4,
-        eyeY - 11,
-        eyeX + 9,
-        eyeY - 7,
-        10,
+        eyeX + 5,
+        eyeY - 6,
+        eyeX + 8,
+        eyeY - 2,
+        20,
       ),
-      3.5,
-      0.8,
-      false,
+      7,
+      0.9,
+      FACE_INK,
+    );
+    // Pupil: fixed scale (grain-invariant), navy ink for maximum contrast on cream.
+    ctx.fillStyle = INK;
+    ctx.globalAlpha = 1;
+    ctx.font = grainFont(13, 1.35);
+    ctx.fillText(SOURCE_GLYPHS.mortar, eyeX, eyeY);
+    // Raised wondering brow, well clear of the lid arc.
+    dottedStroke(
+      cubicPoints(
+        eyeX - 10,
+        eyeY - 12,
+        eyeX - 3,
+        eyeY - 19,
+        eyeX + 4,
+        eyeY - 19,
+        eyeX + 10,
+        eyeY - 12,
+        24,
+      ),
+      8,
+      0.65,
       FACE_INK,
     );
   }
-  contour(cubicPoints(162, 104, 165, 109, 163, 114, 157, 115, 10), 3.8, 0.9, false, FACE_INK);
-  contour(cubicPoints(149, 116, 142, 113, 138, 116, 136, 120, 8), 3.2, 0.4, false, FACE_INK);
-  contour(cubicPoints(176, 114, 182, 112, 186, 114, 188, 118, 8), 3.2, 0.4, false, FACE_INK);
-  contour(cubicPoints(149, 121, 157, 128, 167, 128, 174, 120, 14), 3.9, 0.95, false, FACE_INK);
+  // Mouth: two mirrored halves meeting at a centre dip. No nose or cheek ticks: at this
+  // scale they collapse into stray marks beside the mouth.
+  for (const half of [
+    cubicPoints(147, 122, 153, 126, 158, 127, 162, 126.5, 28),
+    cubicPoints(162, 126.5, 166, 127, 171, 126, 177, 122, 28),
+  ]) {
+    dottedStroke(half, 9, 0.85, FACE_INK);
+  }
 
   // Neck and bodice.
   contour(linePoints(154, 136, 152, 154), 4.8, 0.65);
