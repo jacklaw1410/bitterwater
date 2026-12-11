@@ -5,7 +5,7 @@ import { chromium } from '@playwright/test';
 
 import { thumbnailCaseFor } from './thumbnail-cases';
 
-const THUMBNAIL_DIR = './static/thumbnails';
+const THUMBNAIL_DIR = './src/lib/assets/thumbnails';
 const BASE_URL = process.env.THUMBNAIL_BASE_URL ?? 'http://localhost:5173';
 const MAX_WIDTH = 320;
 const QUALITY = 72;

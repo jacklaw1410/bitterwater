@@ -1,6 +1,22 @@
 <script module lang="ts">
-  import { asset } from '$app/paths';
-  import type { AssetPath } from '$app/types';
+  import type { Picture } from '@sveltejs/enhanced-img';
+
+  const coverModules = import.meta.glob<{ default: Picture }>(
+    '../../../lib/assets/cover-flow/*.jpeg',
+    {
+      eager: true,
+      query: { enhanced: true, w: '120;150;250', format: 'webp;jpeg' },
+    },
+  );
+
+  /** Covers in numeric filename order; glob keys sort lexicographically (image_10 before image_2). */
+  const covers = Object.entries(coverModules)
+    .map(([path, module]) => ({
+      picture: module.default,
+      alt: `Image ${path.match(/image_(\d+)\.jpeg$/)?.[1] ?? ''}`,
+      position: Number(path.match(/image_(\d+)\.jpeg$/)?.[1] ?? 0),
+    }))
+    .sort((a, b) => a.position - b.position);
 </script>
 
 <script lang="ts">
@@ -12,11 +28,6 @@
     const max = carousell.scrollWidth - carousell.clientWidth;
     progress = max > 0 ? Math.min(1, Math.max(0, carousell.scrollLeft / max)) : 0;
   };
-
-  const srcs = Array.from(
-    { length: 16 },
-    (_, ix) => [asset(`cover-flow/image_${ix + 1}.jpeg` as AssetPath), `Image ${ix + 1}`] as const,
-  );
 
   $effect(() => {
     const child = carousell.children[Math.floor(carousell.children.length / 2) - 1] as
@@ -54,16 +65,24 @@
       data-thumbnail-target
     >
       <li class="placeholder"></li>
-      {#each srcs as [src, alt] (src)}
-        <li class="slide" aria-label={alt}>
-          <div class="card"><img {src} {alt} draggable="false" /></div>
+      {#each covers as cover (cover.alt)}
+        <li class="slide" aria-label={cover.alt}>
+          <div class="card">
+            <enhanced:img
+              src={cover.picture}
+              alt={cover.alt}
+              draggable="false"
+              sizes="(max-width: 480px) 120px, (max-width: 640px) 150px, 250px"
+              loading="lazy"
+            />
+          </div>
         </li>
       {/each}
       <li class="placeholder"></li>
     </ul>
 
     <div class="readout">
-      <span class="cover-count">{srcs.length} covers</span>
+      <span class="cover-count">{covers.length} covers</span>
       <div
         class="progress"
         role="progressbar"
@@ -288,7 +307,8 @@
       perspective-origin: calc(100% + 50cqw) var(--perspective-y);
     }
   }
-  .card > img {
+  /* <enhanced:img> emits <picture><img>, invisible to Svelte's CSS scoping. */
+  .card :global(img) {
     width: 100%;
     height: 100%;
     object-fit: cover;

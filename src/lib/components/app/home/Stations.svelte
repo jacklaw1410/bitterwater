@@ -95,12 +95,11 @@
       >
         <div class="station-surface">
           <InkFrame radius={index % 2 === 1 ? 16 : 14} seed={index + 3} />
-          <img
+          <enhanced:img
             class="station-thumb"
             src={feature.metadata.thumbnail}
             alt={`${feature.metadata.title} preview`}
-            width="104"
-            height="78"
+            sizes="(max-width: 560px) 80px, 104px"
             loading="lazy"
           />
           <h3 id={`station-title-${feature.slug}`}>{feature.metadata.title}</h3>
