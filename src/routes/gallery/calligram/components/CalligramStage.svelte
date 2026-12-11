@@ -95,7 +95,21 @@
         ctx.drawImage(layer.canvas, 0, offset, module.STAGE_WIDTH, tile * 2);
       }
 
+      // Warm glow behind Alice (the panels ring her with light from the well mouth):
+      // a screen-light wash, drawn before her, that lifts her off the wall text.
+      const glowX = module.STAGE_WIDTH / 2 + pose.leanX;
+      const glowY = pose.aliceY - module.ALICE_HEIGHT * 0.18;
+      const glow = ctx.createRadialGradient(glowX, glowY, 40, glowX, glowY, 340);
+      glow.addColorStop(0, 'rgba(255, 240, 205, 0.34)');
+      glow.addColorStop(0.6, 'rgba(255, 240, 205, 0.12)');
+      glow.addColorStop(1, 'rgba(255, 240, 205, 0)');
+      ctx.globalAlpha = pose.envelope;
+      ctx.fillStyle = glow;
+      ctx.fillRect(glowX - 340, glowY - 340, 680, 680);
+
       // Alice is drawn in thin horizontal slices so the text ripples like ink in water.
+      // Slightly oversized against her sprite: she must dominate the frame (panel 1).
+      const aliceScale = 1.07;
       const aliceBob = still ? 0 : Math.sin(at * 1.4) * 4;
       const aliceWobble = still ? pose.aliceRotation : pose.aliceRotation + Math.sin(at * 1.05) * 0.05;
       ctx.save();
@@ -115,15 +129,25 @@
           sourceY,
           shot.alice.width,
           sourceHeight + 1.5,
-          -module.ALICE_WIDTH / 2 + ripple,
-          -module.ALICE_HEIGHT / 2 + (sourceY / shot.alice.height) * module.ALICE_HEIGHT,
-          module.ALICE_WIDTH,
-          (sourceHeight / shot.alice.height) * module.ALICE_HEIGHT + 0.5,
+          (-module.ALICE_WIDTH / 2) * aliceScale + ripple,
+          (-module.ALICE_HEIGHT / 2) * aliceScale +
+            (sourceY / shot.alice.height) * module.ALICE_HEIGHT * aliceScale,
+          module.ALICE_WIDTH * aliceScale,
+          (sourceHeight / shot.alice.height) * module.ALICE_HEIGHT * aliceScale + 0.5,
         );
       }
       ctx.restore();
 
       ctx.restore();
+
+      // Warm light shaft from the well mouth above (storyboard panels), screen-space.
+      const shaft = ctx.createLinearGradient(0, 0, 0, module.STAGE_HEIGHT * 0.5);
+      shaft.addColorStop(0, 'rgba(255, 244, 214, 0.24)');
+      shaft.addColorStop(1, 'rgba(255, 244, 214, 0)');
+      ctx.globalAlpha = pose.envelope;
+      ctx.fillStyle = shaft;
+      ctx.fillRect(0, 0, module.STAGE_WIDTH, module.STAGE_HEIGHT * 0.5);
+      ctx.globalAlpha = 1;
 
       if (pose.darkDim > 0.001) {
         ctx.globalAlpha = pose.darkDim * pose.envelope;

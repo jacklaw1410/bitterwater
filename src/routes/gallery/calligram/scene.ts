@@ -332,7 +332,21 @@ const drawWordShelf = (
 ): void => {
   const width = right - left;
 
-  // Plank: lengths of grain, darkest along the front edge.
+  // Pale wood band under the lettering so the plank reads as an object, not loose words.
+  // Kept faint: the books above carry the shelf read, the plank is their ground.
+  fillPaper(
+    ctx,
+    [
+      { x: left, y: y - 15 },
+      { x: right, y: y - 17 },
+      { x: right, y: y + 1 },
+      { x: left, y: y + 2 },
+    ],
+    0.45,
+    '#ead9bd',
+  );
+
+  // Plank: lengths of grain, darkest along the front edge. Kept quieter than Alice.
   const plankLines = grainCount(5);
   for (let line = 0; line < plankLines; line += 1) {
     const inset = line * 2.2;
@@ -347,26 +361,48 @@ const drawWordShelf = (
         random() * 3,
       ),
       grainFont(5.2 - line * 0.3),
-      0.72 - line * 0.07,
+      0.6 - line * 0.07,
       line * 13 + left * 0.2,
       grainSpace(1.2),
     );
   }
 
   // Upright book spines standing on the plank, short words running up each spine.
+  // Taller and wider than before: at shipped size a 32px word column vanishes.
   const spineWords = SOURCE_WORDS.filter((word) => word.length <= 5);
-  const spineCount = grainCount(Math.floor(width / 17), 3);
+  const spineCount = grainCount(Math.floor(width / 21), 3);
+  // Muted cloth tints from the panels, as paper bands behind each spine word.
+  const clothTints = ['#b3a182', '#93a894', '#bd9a83', '#9fb2bd', '#cfbd93', '#a89a7d'];
   for (let spine = 0; spine < spineCount; spine += 1) {
-    const x = left + 8 + (spine * (width - 16)) / Math.max(1, spineCount - 1);
+    const x = left + 10 + (spine * (width - 20)) / Math.max(1, spineCount - 1);
     const word = spineWords[Math.floor(random() * spineWords.length)] ?? 'well';
-    const heightPx = 32 + random() * 10;
+    const heightPx = 42 + random() * 12;
+    fillPaper(
+      ctx,
+      [
+        { x: x - 5, y: y - 11 },
+        { x: x + 5, y: y - 11 },
+        { x: x + 5, y: y - 11 - heightPx },
+        { x: x - 5, y: y - 11 - heightPx },
+      ],
+      0.85,
+      clothTints[spine % clothTints.length] ?? '#b3a182',
+    );
     setText(
       ctx,
       `${word} `,
-      linePoints(x, y - 10, x, y - 10 - heightPx),
-      grainFont(5),
-      0.85,
+      linePoints(x, y - 11, x, y - 11 - heightPx),
+      grainFont(5.4),
+      0.75,
       spine * 3,
+    );
+    setText(
+      ctx,
+      `${word} `,
+      linePoints(x + grainSpace(4), y - 11, x + grainSpace(4), y - 11 - heightPx * 0.92),
+      grainFont(4.2),
+      0.4,
+      spine * 7 + 2,
     );
   }
 
@@ -376,7 +412,7 @@ const drawWordShelf = (
     SOURCE_PHRASES.shelf,
     cylinderPath(left + 4, width - 8, y + 3.5, 5, random() * 2),
     grainFont(4.6),
-    0.42,
+    0.3,
     left,
   );
 
@@ -387,13 +423,13 @@ const drawWordShelf = (
       ...cubicPoints(x, y + 4, x + 1, y + 12, x + 5, y + 20, x + 15, y + 24, 10),
       ...cubicPoints(x + 15, y + 24, x + 24, y + 18, x + 30, y + 9, x + 33, y + 4, 10),
     ];
-    setText(ctx, SOURCE_PHRASES.bookShelves, bracket, grainFont(5.6), 0.82, 7);
+    setText(ctx, SOURCE_PHRASES.bookShelves, bracket, grainFont(5.6), 0.65, 7);
     setText(
       ctx,
       SOURCE_PHRASES.well,
       linePoints(x + 2, y + 6, x + 12, y + 22),
       grainFont(3.8),
-      0.32,
+      0.26,
       3,
     );
   }
@@ -406,24 +442,35 @@ const drawPegRail = (
   y: number,
 ): void => {
   const width = right - left;
-  setText(ctx, SOURCE_PHRASES.pegRun, cylinderPath(left, width, y, 5, 0.7), grainFont(6), 0.82, 2);
+  fillPaper(
+    ctx,
+    [
+      { x: left, y: y - 6 },
+      { x: right, y: y - 8 },
+      { x: right, y: y + 4 },
+      { x: left, y: y + 5 },
+    ],
+    0.75,
+    '#ead9bd',
+  );
+  setText(ctx, SOURCE_PHRASES.pegRun, cylinderPath(left, width, y, 5, 0.7), grainFont(6), 0.68, 2);
   setText(
     ctx,
     SOURCE_PHRASES.pegs,
     cylinderPath(left + 3, width - 6, y + 3.5, 5, 1.9),
     grainFont(4.2),
-    0.36,
+    0.3,
     9,
   );
   for (const at of [0.28, 0.68]) {
     const x = left + width * at;
-    setText(ctx, SOURCE_PHRASES.pegs, linePoints(x, y + 2, x, y + 12), grainFont(5), 0.82, 1);
+    setText(ctx, SOURCE_PHRASES.pegs, linePoints(x, y + 2, x, y + 12), grainFont(5), 0.75, 1);
     setText(
       ctx,
       SOURCE_PHRASES.pegs,
       [...ellipsePoints(x + 2, y + 13, 3.6, 2.8, 0, 16), { x: x + 2, y: y + 13 }],
       grainFont(4.4),
-      0.9,
+      0.85,
       2,
     );
     setText(
@@ -431,7 +478,7 @@ const drawPegRail = (
       SOURCE_PHRASES.pegs,
       linePoints(x - 9, y + 12, x - 1, y + 12),
       grainFont(4.2),
-      0.7,
+      0.6,
       2,
     );
   }
@@ -450,12 +497,12 @@ const drawWordFrame = (
   ctx.rotate(rotation);
 
   const outer = roundRectPoints(-width / 2, -height / 2, width, height, 2);
-  fillPaper(ctx, outer, 0.55, '#f2e4cc');
-  setText(ctx, ENGRAVING_TEXT, [...outer, outer[0] ?? { x: 0, y: 0 }], grainFont(5.2), 1, 9);
+  fillPaper(ctx, outer, 0.42, '#f2e4cc');
+  setText(ctx, ENGRAVING_TEXT, [...outer, outer[0] ?? { x: 0, y: 0 }], grainFont(5.2), 0.72, 9);
 
   const inner = roundRectPoints(-width / 2 + 6, -height / 2 + 6, width - 12, height - 12, 1);
-  fillPaper(ctx, inner, 0.5, '#fbf3e4');
-  setText(ctx, ENGRAVING_TEXT, [...inner, inner[0] ?? { x: 0, y: 0 }], grainFont(4.4), 0.55, 23);
+  fillPaper(ctx, inner, 0.38, '#fbf3e4');
+  setText(ctx, ENGRAVING_TEXT, [...inner, inner[0] ?? { x: 0, y: 0 }], grainFont(4.4), 0.42, 23);
 
   setText(
     ctx,
@@ -468,11 +515,12 @@ const drawWordFrame = (
 
   // The picture itself: a rabbit portrait in words, ears up.
   const portrait = (points: Point[]): void => {
-    setText(ctx, ENGRAVING_TEXT, [...points, points[0] ?? { x: 0, y: 0 }], grainFont(4), 1, 5);
+    setText(ctx, ENGRAVING_TEXT, [...points, points[0] ?? { x: 0, y: 0 }], grainFont(4), 0.8, 5);
   };
   portrait(ellipsePoints(-width * 0.11, -height * 0.24, width * 0.07, height * 0.2, -0.18, 20));
   portrait(ellipsePoints(width * 0.11, -height * 0.24, width * 0.07, height * 0.2, 0.18, 20));
   portrait(ellipsePoints(0, height * 0.08, width * 0.19, height * 0.24, 0, 24));
+  // (portrait contours stay firmer than the frame: the picture reads, the frame recedes)
 
   // Hanging wire and peg.
   setText(
@@ -549,8 +597,8 @@ const drawWordMap = (
       10,
     ),
   ];
-  fillPaper(ctx, outline, 0.9, '#f3e7d2');
-  setText(ctx, ENGRAVING_TEXT, outline, grainFont(5), 0.92, 3);
+  fillPaper(ctx, outline, 0.7, '#f3e7d2');
+  setText(ctx, ENGRAVING_TEXT, outline, grainFont(5), 0.7, 3);
 
   // Grid, route, and a cross marker.
   for (let line = 1; line < 3; line += 1) {
@@ -559,7 +607,7 @@ const drawWordMap = (
       SOURCE_PHRASES.maps,
       linePoints(left + 8, top + (height / 3) * line, left + width - 8, top + (height / 3) * line),
       grainFont(4.2),
-      0.45,
+      0.32,
       line * 11,
     );
     setText(
@@ -567,7 +615,7 @@ const drawWordMap = (
       SOURCE_PHRASES.pictures,
       linePoints(left + (width / 3) * line, top + 7, left + (width / 3) * line, top + height - 7),
       grainFont(4.2),
-      0.4,
+      0.28,
       line * 13,
     );
   }
@@ -586,10 +634,10 @@ const drawWordMap = (
       14,
     ),
     grainFont(4.6),
-    0.8,
+    0.62,
     2,
   );
-  ctx.globalAlpha = 0.66;
+  ctx.globalAlpha = 0.5;
   ctx.font = grainFont(4.2);
   ctx.fillText(SOURCE_PHRASES.here, left + width * 0.62, top + height * 0.58);
   ctx.globalAlpha = 1;
@@ -616,6 +664,95 @@ const drawWordMap = (
 };
 
 /**
+ * The tall cupboard of panel 3: cornice, two panelled doors, knobs. Wood is a pale paper fill (as
+ * in the frames) and every edge is a run of paragraph words.
+ */
+const drawWordCupboard = (
+  ctx: CanvasRenderingContext2D,
+  left: number,
+  top: number,
+  width: number,
+  height: number,
+): void => {
+  const outer = roundRectPoints(left, top, width, height, 3);
+  fillPaper(ctx, outer, 0.92, '#e6d5b8');
+  setText(
+    ctx,
+    SOURCE_PHRASES.shelfRun,
+    [...outer, outer[0] ?? { x: left, y: top }],
+    grainFont(5.6),
+    0.8,
+    4,
+  );
+
+  const inset = roundRectPoints(left + 7, top + 7, width - 14, height - 14, 2);
+  setText(
+    ctx,
+    ENGRAVING_TEXT,
+    [...inset, inset[0] ?? { x: left, y: top }],
+    grainFont(4.6),
+    0.7,
+    17,
+  );
+
+  // Vertical wood grain inside the doors, so the pale fill is not a blank block.
+  for (let grainLine = 0; grainLine < 6; grainLine += 1) {
+    const gx = left + width * (0.12 + grainLine * 0.15);
+    setText(
+      ctx,
+      SOURCE_PHRASES.bookShelves,
+      linePoints(gx, top + 14, gx + (grainLine % 2 === 0 ? 3 : -3), top + height - 14),
+      grainFont(4),
+      0.3,
+      grainLine * 9,
+    );
+  }
+
+  // Cornice: a heavier band across the top.
+  for (let row = 0; row < grainCount(3, 2); row += 1) {
+    setText(
+      ctx,
+      SOURCE_PHRASES.bookShelves,
+      cylinderPath(left + 4, width - 8, top + 5 + row * grainSpace(5), 2, row * 0.7),
+      grainFont(5.2),
+      0.8 - row * 0.15,
+      row * 11,
+    );
+  }
+
+  const doorSplitX = left + width / 2;
+  setText(
+    ctx,
+    SOURCE_PHRASES.well,
+    linePoints(doorSplitX, top + 8, doorSplitX, top + height - 8),
+    grainFont(5.4),
+    0.85,
+    3,
+  );
+  // Raised door panels: two per door, as in the painted cupboard.
+  for (const doorLeft of [left + 12, doorSplitX + 6]) {
+    const doorW = width / 2 - 18;
+    for (const panelTop of [top + height * 0.16, top + height * 0.56]) {
+      const panel = roundRectPoints(doorLeft, panelTop, doorW, height * 0.34, 2);
+      setText(
+        ctx,
+        ENGRAVING_TEXT,
+        [...panel, panel[0] ?? { x: doorLeft, y: panelTop }],
+        grainFont(5),
+        0.78,
+        9,
+      );
+    }
+  }
+  // Knobs at the meeting stile.
+  ctx.globalAlpha = 1;
+  ctx.font = grainFont(16);
+  ctx.fillText(SOURCE_GLYPHS.mortar, doorSplitX - 7, top + height * 0.44);
+  ctx.fillText(SOURCE_GLYPHS.mortar, doorSplitX + 7, top + height * 0.44);
+  ctx.globalAlpha = 1;
+};
+
+/**
  * One course of bricks laid around the well. The mortar and joints are text too, so the wall stays
  * a calligram: brick faces hold tiny passages, seams hold punctuation.
  */
@@ -629,27 +766,30 @@ const drawBrickWall = (
   detail: number,
 ): void => {
   const width = right - left;
-  const rows = Math.ceil(TUNNEL_TILE_HEIGHT / 28);
+  // Bricks at panel scale: 36px courses. At 28px the faces collapsed into noise.
+  const ROW_H = 36;
+  const rows = Math.ceil(TUNNEL_TILE_HEIGHT / ROW_H);
   const depthAt = (x: number): number =>
-    0.24 + 0.76 * Math.min(1, Math.abs(x - STAGE_WIDTH / 2) / 255);
+    0.12 + 0.88 * Math.min(1, Math.abs(x - STAGE_WIDTH / 2) / 255);
 
   for (let row = 0; row < rows; row += 1) {
-    const y = row * 28;
+    const y = row * ROW_H;
 
     // Mortar is a run of short words stepped along the cylinder, so the line stays a text line.
+    // Quieter than Alice by a wide margin: the wall is ground, she is figure.
     ctx.font = grainFont(3.5);
-    ctx.globalAlpha = alpha * 0.5;
-    for (let mx = left; mx < right; mx += grainSpace(2.4)) {
+    ctx.globalAlpha = alpha * 0.34;
+    for (let mx = left; mx < right; mx += grainSpace(3)) {
       const t = (mx - left) / width;
       const my = y - bow * Math.sin(t * Math.PI);
       ctx.fillText(SOURCE_GLYPHS.mortar, mx, my);
-      ctx.globalAlpha = alpha * 0.2;
-      ctx.fillText(SOURCE_GLYPHS.mortar, mx, my + grainSpace(2.1));
-      ctx.globalAlpha = alpha * 0.5 * depthAt(mx);
+      ctx.globalAlpha = alpha * 0.12;
+      ctx.fillText(SOURCE_GLYPHS.mortar, mx, my + grainSpace(2.4));
+      ctx.globalAlpha = alpha * 0.34 * depthAt(mx);
     }
     ctx.globalAlpha = 1;
 
-    const brickWidth = 32 * renderGrain;
+    const brickWidth = 36 * renderGrain;
     const offset = (row % 2) * brickWidth * 0.5;
     for (let x = left - offset; x < right; x += brickWidth) {
       const x0 = Math.max(left + 3, x + 3);
@@ -658,20 +798,20 @@ const drawBrickWall = (
 
       if (x > left + 5 && x < right - 5) {
         ctx.font = grainFont(6);
-        ctx.globalAlpha = alpha * 0.8 * depthAt(x);
-        for (let jy = y + 1; jy < y + 28; jy += grainSpace(2.8)) {
+        ctx.globalAlpha = alpha * 0.55 * depthAt(x);
+        for (let jy = y + 1; jy < y + ROW_H; jy += grainSpace(3.2)) {
           ctx.fillText(SOURCE_GLYPHS.mortar, x, jy);
         }
-        ctx.globalAlpha = alpha * 0.35 * depthAt(x);
-        for (let jy = y + 2.4; jy < y + 28; jy += grainSpace(2.8)) {
+        ctx.globalAlpha = alpha * 0.22 * depthAt(x);
+        for (let jy = y + 2.4; jy < y + ROW_H; jy += grainSpace(3.2)) {
           ctx.fillText(SOURCE_GLYPHS.mortar, x + grainSpace(0.8), jy);
         }
         ctx.globalAlpha = 1;
       }
 
       const detailLines = Math.max(2, Math.round(detail / renderGrain ** 2));
-      const lineGap = grainSpace(7);
-      const blockTop = y + (28 - (detailLines - 1) * lineGap) / 2;
+      const lineGap = grainSpace(8);
+      const blockTop = y + (ROW_H - (detailLines - 1) * lineGap) / 2;
       for (let line = 0; line < detailLines; line += 1) {
         const inset = 4 + (line % 2) * 2;
         setText(
@@ -685,7 +825,7 @@ const drawBrickWall = (
             row * 0.9 + line,
           ),
           grainFont(3.2 + line * 0.25),
-          alpha * (0.5 + random() * 0.35),
+          alpha * (0.38 + random() * 0.28) * depthAt(x),
           row * 31 + line * 7 + x,
         );
       }
@@ -710,10 +850,11 @@ const buildCylinderTile = (): HTMLCanvasElement => {
   const random = mulberry32(97);
 
   // Brick courses on both curved walls. The shaft closes behind Alice with a dimmer far wall.
-  drawBrickWall(ctx, 0, 900, 24, 0.64, random, 3);
+  // Quiet ground: Alice and the jar carry the frame (panels 1, 3, 5).
+  drawBrickWall(ctx, 0, 900, 24, 0.55, random, 3);
 
   // A few shelves and a peg rail, close to the storybook well.
-  ctx.fillStyle = INK;
+  ctx.fillStyle = WALL_INK;
   drawWordShelf(ctx, 40, 226, 150, random);
   drawPegRail(ctx, 44, 200, 252);
   drawWordShelf(ctx, 44, 242, 372, random);
@@ -721,15 +862,15 @@ const buildCylinderTile = (): HTMLCanvasElement => {
   drawWordFrame(ctx, 66, 182, 54, 46, -0.03);
 
   drawWordShelf(ctx, 640, 860, 94, random);
-  drawWordShelf(ctx, 624, 856, 262, random);
-  drawWordMap(ctx, 730, 306, 96, 72);
+  // Panel 3 hero: the tall cupboard takes the right wall where a shelf sat before.
+  drawWordCupboard(ctx, 640, 124, 168, 206);
+  drawWordMap(ctx, 730, 348, 96, 72);
   drawWordShelf(ctx, 660, 862, 470, random);
 
   // Gallery wall for the final push-in: framed plates and maps flank Alice.
+  // Right flank is now the cupboard; the left keeps frame and map.
   drawWordFrame(ctx, 180, 170, 112, 82, 0.035);
-  drawWordFrame(ctx, 608, 192, 112, 86, -0.03);
   drawWordMap(ctx, 196, 262, 112, 84);
-  drawWordMap(ctx, 596, 288, 108, 82);
 
   ctx.fillStyle = WALL_INK;
   ctx.globalAlpha = 1;
@@ -761,8 +902,8 @@ const buildAlice = (): HTMLCanvasElement => {
 
   // Storybook colour zones, still drawn only in words: golden-brown hair,
   // blue dress, warm face ink, near-black shoes.
-  const HAIR_INK = '#6b3a12';
-  const DRESS_INK = '#2e4f9e';
+  const HAIR_INK = '#7c4a14';
+  const DRESS_INK = '#26448c';
   const FACE_INK = '#6e4630';
   const SHOE_INK = '#33241b';
 
@@ -809,7 +950,9 @@ const buildAlice = (): HTMLCanvasElement => {
       tracking: grainSpace(0.5, detailScale),
       inset: grainSpace(1.2, detailScale),
     });
-    if (alpha >= 0.8 && renderGrain <= 1.6) {
+    // Second struck pass on firm contours at the default grain too: a single 12px word
+    // line vanishes at shipped size; the double strike is what reads as a drawn edge.
+    if (alpha >= 0.85 && renderGrain <= 2.2) {
       start += 13;
       drawPathText(ctx, ENGRAVING_TEXT, grainFont(size, detailScale), path, {
         start: start + 5,
@@ -854,55 +997,71 @@ const buildAlice = (): HTMLCanvasElement => {
     ctx.globalAlpha = 1;
   };
 
-  // Hair: a swept mass behind the face, then loose strands that lift with the fall.
+  // Hair: a swept mass behind the face, a streaming tail to the left (panels 1, 3 show
+  // hair at twice head width), then loose strands that lift with the fall.
   const hairMass = [
-    { x: 128, y: 88 },
-    { x: 122, y: 64 },
-    { x: 130, y: 44 },
-    { x: 148, y: 32 },
-    { x: 168, y: 30 },
-    { x: 188, y: 42 },
-    { x: 199, y: 62 },
-    { x: 200, y: 88 },
-    { x: 196, y: 112 },
-    { x: 186, y: 130 },
-    { x: 176, y: 138 },
-    { x: 170, y: 126 },
-    { x: 178, y: 108 },
-    { x: 180, y: 90 },
-    { x: 168, y: 80 },
-    { x: 148, y: 80 },
-    { x: 134, y: 88 },
-    { x: 130, y: 104 },
-    { x: 126, y: 118 },
-    { x: 124, y: 104 },
+    { x: 118, y: 92 },
+    { x: 108, y: 64 },
+    { x: 116, y: 40 },
+    { x: 134, y: 26 },
+    { x: 162, y: 20 },
+    { x: 190, y: 30 },
+    { x: 206, y: 52 },
+    { x: 214, y: 80 },
+    { x: 208, y: 112 },
+    { x: 196, y: 132 },
+    { x: 182, y: 142 },
+    { x: 172, y: 128 },
+    { x: 178, y: 106 },
+    { x: 180, y: 88 },
+    { x: 168, y: 78 },
+    { x: 146, y: 80 },
+    { x: 130, y: 88 },
+    { x: 118, y: 106 },
+    { x: 112, y: 124 },
+    { x: 110, y: 106 },
   ];
   paperFill(hairMass);
-  contour(hairMass, 5.4, 0.7, true, HAIR_INK);
-  shade(hairMass, 122, 32, 200, 140, 4, 4.4, 0.4, HAIR_INK);
+  contour(hairMass, 5.8, 0.85, true, HAIR_INK);
+  shade(hairMass, 108, 22, 214, 142, 3.2, 5, 0.62, HAIR_INK);
 
-  const strandCount = Math.max(8, grainCount(12, 5));
+  const hairTail = [
+    { x: 122, y: 58 },
+    { x: 94, y: 42 },
+    { x: 66, y: 50 },
+    { x: 48, y: 76 },
+    { x: 58, y: 104 },
+    { x: 84, y: 120 },
+    { x: 112, y: 122 },
+    { x: 126, y: 100 },
+    { x: 128, y: 76 },
+  ];
+  paperFill(hairTail);
+  contour(hairTail, 5, 0.55, true, HAIR_INK);
+  shade(hairTail, 48, 44, 128, 122, 3.6, 4.8, 0.55, HAIR_INK);
+
+  const strandCount = Math.max(8, grainCount(16, 6));
   for (let strand = 0; strand < strandCount; strand += 1) {
     const t = strand / (strandCount - 1);
-    const rootX = 134 + t * 44;
-    const rootY = 38 + Math.sin(t * Math.PI) * 6;
+    const rootX = 132 + t * 52;
+    const rootY = 34 + Math.sin(t * Math.PI) * 6;
     const spread = (t - 0.5) * 2;
-    const tipX = 92 + t * 96 + spread * 10;
-    const tipY = 68 + Math.abs(spread) * 30 + (strand % 4) * 7;
+    const tipX = 68 + t * 124 + spread * 12;
+    const tipY = 56 + Math.abs(spread) * 36 + (strand % 4) * 9;
     contour(
       cubicPoints(
         rootX,
         rootY,
-        rootX - 34 + t * 22,
-        rootY + 24,
-        tipX + spread * 16,
-        tipY - 26,
+        rootX - 48 + t * 30,
+        rootY + 30,
+        tipX + spread * 18,
+        tipY - 30,
         tipX,
         tipY,
         24,
       ),
-      4.6 + (strand % 3) * 0.4,
-      0.6 + (strand % 3) * 0.06,
+      5.4 + (strand % 3) * 0.5,
+      0.75 + (strand % 3) * 0.07,
       false,
       HAIR_INK,
     );
@@ -910,44 +1069,44 @@ const buildAlice = (): HTMLCanvasElement => {
 
   // Locks over the shoulders.
   for (const [x, y, dx] of [
-    [126, 108, -24],
-    [124, 126, -18],
-    [190, 112, 22],
-    [194, 132, 16],
+    [122, 108, -28],
+    [120, 128, -20],
+    [196, 112, 26],
+    [200, 134, 18],
   ] as const) {
     contour(
-      cubicPoints(x, y, x + dx * 0.4, y + 26, x + dx * 0.7, y + 48, x + dx, y + 66, 18),
-      4.8,
-      0.42,
+      cubicPoints(x, y, x + dx * 0.4, y + 30, x + dx * 0.7, y + 54, x + dx, y + 74, 18),
+      5.4,
+      0.6,
       false,
       HAIR_INK,
     );
   }
 
-  // Ribbon bow at the crown.
+  // Ribbon bow at the crown: black in every panel, and the darkest note in her hair.
   for (const side of [-1, 1]) {
-    const loop = ellipsePoints(161 + side * 17, 37, 17, 12, side * 0.35, 30);
-    contour(loop, 5.2, 0.95, true, DRESS_INK);
-    contour(scalePoints(loop, 161 + side * 17, 37, 0.5), 4.2, 0.5, true, DRESS_INK);
+    const loop = ellipsePoints(161 + side * 19, 35, 20, 14, side * 0.35, 30);
+    contour(loop, 6, 1, true, SHOE_INK);
+    contour(scalePoints(loop, 161 + side * 19, 35, 0.5), 4.6, 0.6, true, SHOE_INK);
     contour(
       cubicPoints(
         157 + side * 4,
         44,
-        151 + side * 12,
-        54,
-        148 + side * 17,
-        64,
-        144 + side * 20,
-        70,
+        149 + side * 13,
+        56,
+        145 + side * 19,
+        68,
+        141 + side * 22,
+        76,
         12,
       ),
-      4.8,
-      0.82,
+      5.4,
+      0.9,
       false,
-      DRESS_INK,
+      SHOE_INK,
     );
   }
-  contour(ellipsePoints(161, 40, 5, 6, 0, 18), 5.4, 0.95, true, DRESS_INK);
+  contour(ellipsePoints(161, 38, 6, 7, 0, 18), 6, 1, true, SHOE_INK);
 
   // Face and wonder expression. Features are glyphs, not filled shapes, and are sized to
   // survive at shipped scale: anything under ~6px effective reads as noise, not detail.
@@ -960,7 +1119,7 @@ const buildAlice = (): HTMLCanvasElement => {
     ...cubicPoints(136, 124, 128, 112, 126, 100, 130, 92, 14),
   ];
   paperFill(face, '#f7e8d5');
-  contour(face, 5.4, 0.95, true, FACE_INK);
+  contour(face, 6.2, 1, true, FACE_INK);
 
   // Feature strokes are dotted paragraph glyphs, not words: at face scale a single word is
   // wider than the whole brow or mouth arc, so word-contours collapse into floating words
@@ -970,7 +1129,7 @@ const buildAlice = (): HTMLCanvasElement => {
     sizePx: number,
     alpha: number,
     color: string,
-    gapPx = 3.2,
+    gapPx = 2.6,
   ): void => {
     const lengths = pathLengths(points);
     const total = lengths[lengths.length - 1] ?? 0;
@@ -1005,14 +1164,14 @@ const buildAlice = (): HTMLCanvasElement => {
         eyeY - 2,
         20,
       ),
-      7,
-      0.9,
+      8.5,
+      1,
       FACE_INK,
     );
     // Pupil: fixed scale (grain-invariant), navy ink for maximum contrast on cream.
     ctx.fillStyle = INK;
     ctx.globalAlpha = 1;
-    ctx.font = grainFont(13, 1.35);
+    ctx.font = grainFont(15, 1.5);
     ctx.fillText(SOURCE_GLYPHS.mortar, eyeX, eyeY);
     // Raised wondering brow, well clear of the lid arc.
     dottedStroke(
@@ -1027,8 +1186,8 @@ const buildAlice = (): HTMLCanvasElement => {
         eyeY - 12,
         24,
       ),
-      8,
-      0.65,
+      9.5,
+      0.85,
       FACE_INK,
     );
   }
@@ -1038,7 +1197,7 @@ const buildAlice = (): HTMLCanvasElement => {
     cubicPoints(147, 122, 153, 126, 158, 127, 162, 126.5, 28),
     cubicPoints(162, 126.5, 166, 127, 171, 126, 177, 122, 28),
   ]) {
-    dottedStroke(half, 9, 0.85, FACE_INK);
+    dottedStroke(half, 12, 1, FACE_INK);
   }
 
   // Neck and bodice.
@@ -1057,14 +1216,15 @@ const buildAlice = (): HTMLCanvasElement => {
     { x: 132, y: 168 },
   ];
   paperFill(bodice);
-  contour(bodice, 6, 0.92, true, DRESS_INK);
+  contour(bodice, 6.8, 1, true, DRESS_INK);
+  shade(bodice, 140, 166, 182, 204, 5, 5, 0.38, DRESS_INK);
   const bodiceFolds = grainCount(4, 2);
   for (let fold = 0; fold < bodiceFolds; fold += 1) {
     const t = fold / (bodiceFolds - 1);
     contour(
       cubicPoints(146 + t * 9, 164, 146 + t * 9, 178, 146 + t * 8, 190, 146 + t * 7, 202, 10),
-      3.9,
-      0.3,
+      4.4,
+      0.42,
       false,
       DRESS_INK,
     );
@@ -1072,9 +1232,11 @@ const buildAlice = (): HTMLCanvasElement => {
 
   // Puffed sleeves.
   for (const side of [-1, 1]) {
-    const sleeve = ellipsePoints(156 + side * 44, 162, 18, 16, side * 0.2, 28);
-    contour(sleeve, 5.8, 0.9, true, DRESS_INK);
-    contour(scalePoints(sleeve, 156 + side * 44, 162, 0.48), 4.6, 0.45, true, DRESS_INK);
+    const sleeve = ellipsePoints(156 + side * 44, 162, 19, 17, side * 0.2, 28);
+    paperFill(sleeve);
+    contour(sleeve, 6.6, 1, true, DRESS_INK);
+    shade(sleeve, 156 + side * 44 - 19, 146, 156 + side * 44 + 19, 178, 4, 5, 0.42, DRESS_INK);
+    contour(scalePoints(sleeve, 156 + side * 44, 162, 0.48), 4.6, 0.6, true, DRESS_INK);
     contour(
       cubicPoints(
         156 + side * 34,
@@ -1120,39 +1282,43 @@ const buildAlice = (): HTMLCanvasElement => {
       arm[3].y,
       26,
     );
+    // Paper band inside the arm so the limb knocks the wall text out behind her.
+    paperFill([...offsetPoints(curve, 7.5), ...offsetPoints(curve, -7.5).reverse()]);
     contour(
-      [...offsetPoints(curve, 6.4), ...offsetPoints(curve, -6.4).reverse()],
-      5,
-      0.82,
+      [...offsetPoints(curve, 7.5), ...offsetPoints(curve, -7.5).reverse()],
+      6,
+      1,
       true,
       FACE_INK,
     );
-    contour(offsetPoints(curve, 2), 4.2, 0.35, false, FACE_INK);
+    contour(offsetPoints(curve, 2), 4.6, 0.45, false, FACE_INK);
 
     const handX = arm[3].x;
     const handY = arm[3].y;
-    const palm = ellipsePoints(handX, handY, 11, 9, 0.1, 24);
+    // Fingers point away from the body: left hand reaches left, right hand right.
+    const reachDir = handX < 160 ? -1 : 1;
+    const palm = ellipsePoints(handX, handY, 13, 10.5, 0.1 * reachDir, 24);
     paperFill(palm);
-    contour(palm, 5, 0.88, true, FACE_INK);
-    contour(ellipsePoints(handX, handY, 4, 3, 0.1, 12), 3.8, 0.42, true);
+    contour(palm, 5.5, 1, true, FACE_INK);
+    contour(ellipsePoints(handX, handY, 4, 3, 0.1, 12), 4.2, 0.5, true);
     for (let finger = 0; finger < 4; finger += 1) {
       const angle = -0.9 + finger * 0.55;
-      const fx = handX + Math.cos(angle) * 15;
-      const fy = handY + Math.sin(angle) * 13;
+      const fx = handX + reachDir * Math.cos(angle) * 18;
+      const fy = handY + Math.sin(angle) * 15;
       contour(
         cubicPoints(
           handX,
           handY,
-          handX + Math.cos(angle) * 8,
-          handY + Math.sin(angle) * 6,
+          handX + reachDir * Math.cos(angle) * 10,
+          handY + Math.sin(angle) * 7,
           fx,
           fy,
-          fx + 2,
+          fx + reachDir * 2,
           fy + 3,
           10,
         ),
-        4.2,
-        0.68,
+        5,
+        0.85,
       );
     }
   }
@@ -1174,7 +1340,7 @@ const buildAlice = (): HTMLCanvasElement => {
     { x: 140, y: 204 },
   ];
   paperFill(skirt);
-  contour(skirt, 6.4, 0.95, true, DRESS_INK);
+  contour(skirt, 7.2, 1, true, DRESS_INK);
 
   shade(
     [
@@ -1189,9 +1355,9 @@ const buildAlice = (): HTMLCanvasElement => {
     208,
     154,
     362,
-    4.5,
-    5.2,
-    0.5,
+    3,
+    6.2,
+    0.78,
     DRESS_INK,
   );
   shade(
@@ -1208,9 +1374,9 @@ const buildAlice = (): HTMLCanvasElement => {
     208,
     242,
     360,
-    4.5,
-    5.2,
-    0.5,
+    3,
+    6.2,
+    0.78,
     DRESS_INK,
   );
 
@@ -1219,8 +1385,8 @@ const buildAlice = (): HTMLCanvasElement => {
     const t = fold / (skirtFolds - 1);
     contour(
       cubicPoints(144 - t * 2, 208, 112 - t * 24, 258, 92 - t * 12, 318, 84 + t * 28, 348, 20),
-      4.1,
-      0.3,
+      4.8,
+      0.45,
       false,
       DRESS_INK,
     );
@@ -1230,8 +1396,8 @@ const buildAlice = (): HTMLCanvasElement => {
     const t = fold / (farSkirtFolds - 1);
     contour(
       cubicPoints(180 + t * 2, 208, 208 + t * 14, 258, 226 + t * 10, 314, 232 + t * 8, 350, 20),
-      4.1,
-      0.3,
+      4.8,
+      0.45,
       false,
       DRESS_INK,
     );
@@ -1254,7 +1420,7 @@ const buildAlice = (): HTMLCanvasElement => {
     });
   }
   paperFill(ruffle);
-  contour(ruffle, 5.6, 0.72, true, DRESS_INK);
+  contour(ruffle, 6.4, 0.9, true, DRESS_INK);
   contour(cubicPoints(100, 354, 140, 366, 190, 364, 232, 350, 24), 4.8, 0.46);
 
   // Apron: bib, straps, skirt and a faint scalloped hem.
@@ -1265,8 +1431,8 @@ const buildAlice = (): HTMLCanvasElement => {
     { x: 142, y: 202 },
   ];
   paperFill(bib);
-  contour(bib, 5.6, 0.85, true);
-  shade(bib, 144, 168, 178, 200, 13, 3.8, 0.1);
+  contour(bib, 6.4, 1, true);
+  shade(bib, 144, 168, 178, 200, 13, 3.8, 0.06);
 
   const apron = [
     { x: 144, y: 204 },
@@ -1282,8 +1448,9 @@ const buildAlice = (): HTMLCanvasElement => {
     { x: 176, y: 204 },
   ];
   paperFill(apron);
-  contour(apron, 6.4, 1, true);
-  shade(apron, 96, 206, 220, 344, 7, 3.8, 0.28);
+  contour(apron, 7, 1, true);
+  // Apron stays near-white paper against the now-solid blue skirt either side.
+  shade(apron, 96, 206, 220, 344, 9, 3.8, 0.16);
   for (const fold of [0.28, 0.52, 0.76]) {
     contour(
       cubicPoints(
@@ -1297,15 +1464,17 @@ const buildAlice = (): HTMLCanvasElement => {
         336,
         16,
       ),
-      4,
-      0.28,
+      4.4,
+      0.38,
     );
   }
-  contour(cubicPoints(142, 202, 128, 194, 118, 196, 110, 204, 10), 4.8, 0.72);
-  contour(cubicPoints(178, 202, 192, 194, 202, 196, 210, 204, 10), 4.8, 0.72);
-  contour(linePoints(146, 164, 140, 150), 4.6, 0.75);
-  contour(linePoints(176, 162, 182, 148), 4.6, 0.75);
-  contour(linePoints(142, 202, 180, 202), 4.8, 0.65);
+  contour(cubicPoints(142, 202, 128, 194, 118, 196, 110, 204, 10), 5.4, 0.85);
+  contour(cubicPoints(178, 202, 192, 194, 202, 196, 210, 204, 10), 5.4, 0.85);
+  contour(linePoints(146, 164, 140, 150), 5.2, 0.85);
+  contour(linePoints(176, 162, 182, 148), 5.2, 0.85);
+  contour(linePoints(142, 202, 180, 202), 6, 0.9);
+  // Waist knot: the pinafore tie focal point in panels 1 and 3.
+  contour(ellipsePoints(161, 202, 7, 5, 0, 16), 5.4, 1, true);
 
   // Stockings and black shoes.
   for (const [hipX, ankleX] of [
@@ -1315,7 +1484,7 @@ const buildAlice = (): HTMLCanvasElement => {
     const leg = cubicPoints(hipX, 372, hipX - 2, 394, ankleX, 408, ankleX, 424, 14);
     const stocking = [...offsetPoints(leg, 4.2), ...offsetPoints(leg, -4.2).reverse()];
     paperFill(stocking);
-    contour(stocking, 4.8, 0.7, true);
+    contour(stocking, 5.4, 0.85, true);
     contour(offsetPoints(leg, 1.2), 3.8, 0.34);
     contour(linePoints(ankleX - 5, 420, ankleX + 5, 421), 3.6, 0.45);
   }
@@ -1342,8 +1511,8 @@ const buildAlice = (): HTMLCanvasElement => {
   ];
 
   for (const shoe of shoes) {
-    contour(shoe, 5.8, 1, true, SHOE_INK);
-    shade(shoe, 118, 422, 198, 446, 2.2, 3.4, 0.85, SHOE_INK);
+    contour(shoe, 6.4, 1, true, SHOE_INK);
+    shade(shoe, 118, 422, 198, 446, 2, 4, 0.95, SHOE_INK);
     const strapStart = shoe[0];
     const strapEnd = shoe[5];
     if (strapStart && strapEnd) {
@@ -1395,7 +1564,7 @@ const buildMarmaladeJar = (): HTMLCanvasElement => {
     sizePx: number,
     alpha: number,
     startAt = 0,
-    tracking = 0.9,
+    tracking = 0.45,
   ): void => {
     const font = grainFont(sizePx);
     const spaced = tracking * renderGrain;
@@ -1431,7 +1600,42 @@ const buildMarmaladeJar = (): HTMLCanvasElement => {
   ctx.fillStyle = INK;
 
   // Dense outer contour, repeated a hair off-register like a pressed label.
-  label(SOURCE_PHRASES.jarLabel, [...body, firstBodyPoint], 8.4, 1, 0, 1.2);
+  label(SOURCE_PHRASES.jarLabel, [...body, firstBodyPoint], 9.2, 1, 0, 0.4);
+  // Inner pressed ring near the glass edge: gives the wall of the jar a second line
+  // while the middle stays completely blank, as the empty-jar beat requires.
+  label(
+    SOURCE_PHRASES.jarLabel,
+    (() => {
+      const inner = scalePoints(body, 95, 148, 0.84);
+      return [...inner, inner[0] ?? firstBodyPoint];
+    })(),
+    6,
+    0.5,
+    7,
+    1,
+  );
+
+  // Continuous dotted glass edge: word contours break into pillars at jar scale,
+  // so step paragraph dots along the outline itself. Centre stays untouched.
+  const edgeDots = (points: Point[], sizePx: number, alpha: number): void => {
+    const lengths = pathLengths(points);
+    const total = lengths[lengths.length - 1] ?? 0;
+    ctx.fillStyle = INK;
+    ctx.globalAlpha = alpha;
+    ctx.font = grainFont(sizePx, 1.3);
+    for (let distance = 3; distance < total; distance += grainSpace(2.2)) {
+      const at = pointOnPath(points, lengths, distance);
+      ctx.save();
+      ctx.translate(at.x, at.y);
+      ctx.rotate(at.angle);
+      // The 'l' joint glyph is a short stroke, not a dot: it survives at jar scale.
+      ctx.fillText(SOURCE_GLYPHS.joint, 0, 0);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  };
+  edgeDots([...body, firstBodyPoint], 9, 1);
+  edgeDots(roundRectPoints(50, 8, 90, 34, 6), 8, 1);
 
   // Shoulder, sides and base bands.
   label(
@@ -1440,23 +1644,24 @@ const buildMarmaladeJar = (): HTMLCanvasElement => {
       ...cubicPoints(48, 82, 68, 60, 92, 58, 112, 64, 18),
       ...cubicPoints(112, 64, 134, 72, 150, 90, 154, 114, 14),
     ],
-    6.8,
-    0.95,
+    7.4,
+    1,
     0,
   );
+  label(SOURCE_PHRASES.jarLabel, cubicPoints(44, 222, 72, 242, 120, 242, 146, 222, 18), 7.4, 1, 0);
   label(
     SOURCE_PHRASES.jarLabel,
-    cubicPoints(44, 222, 72, 242, 120, 242, 146, 222, 18),
-    6.8,
-    0.9,
-    0,
+    cubicPoints(46, 208, 72, 228, 120, 228, 144, 208, 18),
+    6.4,
+    0.85,
+    5,
   );
-  label(SOURCE_PHRASES.orange, cubicPoints(38, 102, 30, 132, 30, 178, 44, 216, 18), 6.6, 0.5, 1);
+  label(SOURCE_PHRASES.orange, cubicPoints(38, 102, 30, 132, 30, 178, 44, 216, 18), 7.2, 0.9, 1);
   label(
     SOURCE_PHRASES.marmalade,
     cubicPoints(152, 102, 160, 132, 160, 178, 146, 216, 18),
-    6.6,
-    0.5,
+    7.2,
+    0.9,
     1,
   );
 
@@ -1476,23 +1681,27 @@ const buildMarmaladeJar = (): HTMLCanvasElement => {
   // Neck and lid; the lid carries its own dense band of lettering.
   label(SOURCE_PHRASES.marmalade, cubicPoints(74, 40, 74, 52, 74, 54, 76, 58, 10), 5.4, 0.8, 0);
   label(SOURCE_PHRASES.marmalade, cubicPoints(116, 40, 116, 52, 116, 54, 114, 58, 10), 5.4, 0.8, 0);
-  const lid = roundRectPoints(54, 12, 82, 27, 6);
-  const lidRows = grainCount(4, 2);
+  const lid = roundRectPoints(50, 8, 90, 34, 6);
+  const lidRows = grainCount(5, 2);
   for (let row = 0; row < lidRows; row += 1) {
     label(
       SOURCE_PHRASES.jarLabel,
-      cylinderPath(58, 74, 17 + row * grainSpace(5.2), 1.5, row * 0.6),
-      5,
+      cylinderPath(54, 82, 14 + row * grainSpace(5.2), 1.5, row * 0.6),
+      5.4,
       0.95 - row * 0.08,
       row * 13,
     );
   }
-  label(SOURCE_PHRASES.marmalade, [...lid, lid[0] ?? { x: 54, y: 12 }], 6.2, 0.95, 1);
+  // Neck rings under the lid: two firm bands tying lid to shoulder (panel 5/6 rim).
+  for (const ringY of [44, 50]) {
+    label(SOURCE_PHRASES.marmalade, cylinderPath(72, 46, ringY, 1.5, ringY), 5.6, 1, ringY);
+  }
+  label(SOURCE_PHRASES.marmalade, [...lid, lid[0] ?? { x: 54, y: 12 }], 7, 1, 1);
   // Lid ribs: fewer, evenly spread marks.
-  ctx.font = grainFont(4.4);
+  ctx.font = grainFont(5.4);
   const ribCount = grainCount(10, 6);
   for (let rib = 0; rib < ribCount; rib += 1) {
-    ctx.globalAlpha = 0.75;
+    ctx.globalAlpha = 0.95;
     ctx.fillText(SOURCE_GLYPHS.joint, 62 + (rib / (ribCount - 1)) * 66, 25);
   }
   ctx.globalAlpha = 1;
@@ -1514,6 +1723,27 @@ const buildJarShelf = (): HTMLCanvasElement => {
   ctx.textBaseline = 'middle';
   ctx.translate(10, 74);
   drawWordShelf(ctx, 0, 240, 0, mulberry32(91));
+
+  // Neighbouring jars at the plank ends, so the taken jar sits among stock (panel 5).
+  for (const cx of [22, 228]) {
+    const body = roundRectPoints(cx - 11, -34, 22, 34, 5);
+    setText(
+      ctx,
+      SOURCE_PHRASES.marmalade,
+      [...body, body[0] ?? { x: cx, y: -34 }],
+      grainFont(4.2),
+      0.75,
+      5,
+    );
+    setText(
+      ctx,
+      SOURCE_PHRASES.marmalade,
+      linePoints(cx - 13, -37, cx + 13, -37),
+      grainFont(3.6),
+      0.8,
+      2,
+    );
+  }
 
   return canvas;
 };

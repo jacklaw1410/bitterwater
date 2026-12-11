@@ -108,6 +108,28 @@ describe('cinematic timeline', () => {
     expect(frameAt(CINEMATIC_DURATION - 0.2).jar.alpha).toBeLessThan(0.2);
   });
 
+  it('dips the camera down with her gaze in the dark beat', () => {
+    const dark = beatById('dark');
+    const midDark = frameAt((dark.startsAt + dark.endsAt) / 2).panY;
+    const earlyFall = frameAt(beatById('fall').startsAt + 1).panY;
+    expect(midDark).toBeGreaterThan(14);
+    expect(midDark).toBeGreaterThan(earlyFall + 10);
+  });
+
+  it('spins gently while falling, then settles upright', () => {
+    const fall = beatById('fall');
+    const rotations = [1, 2, 3, 4, 5, 6].map(
+      (offset) => frameAt(fall.startsAt + offset).aliceRotation,
+    );
+    expect(Math.max(...rotations) - Math.min(...rotations)).toBeGreaterThan(0.08);
+    // Spin term is gone once the dark beat passes: two samples a full period
+    // apart in the sides beat differ only by the stage-side wobble-free pose.
+    const sides = beatById('sides');
+    const a = frameAt(sides.startsAt + 1).aliceRotation;
+    const b = frameAt(sides.endsAt - 1).aliceRotation;
+    expect(Math.abs(b - a)).toBeLessThan(0.1);
+  });
+
   it('dims the frame while it is too dark to see', () => {
     const dark = beatById('dark');
     expect(frameAt((dark.startsAt + dark.endsAt) / 2).darkDim).toBeGreaterThan(0.2);

@@ -183,17 +183,23 @@ export const frameAt = (elapsed: number): FramePose => {
   ]);
   const panY = sampleKeys(at, [
     [0, 0],
+    [dark.startsAt + 0.8, 16],
+    [dark.endsAt - 0.5, 26],
+    [sides.startsAt + 1, 6],
     [jarBeat.endsAt, 2],
     [empty.startsAt + 0.8, -30],
     [CINEMATIC_DURATION - 0.4, -46],
     [CINEMATIC_DURATION, -42],
   ]);
+  const sidesMid = sides.startsAt + (sides.endsAt - sides.startsAt) * 0.55;
   const zoom = sampleKeys(at, [
     [0, 1.045],
     [dark.endsAt, 1.05],
+    // Gentler push-in: at 1.32 the wall letters loom larger than Alice (panel 3).
+    [sidesMid, 1.2],
     [sides.endsAt, 1.18],
-    [jarBeat.endsAt, 1.22],
-    [empty.startsAt + 1, 1.34],
+    [jarBeat.endsAt, 1.16],
+    [empty.startsAt + 1, 1.3],
     [CINEMATIC_DURATION - 0.3, 1.38],
     [CINEMATIC_DURATION, 1.35],
   ]);
@@ -217,8 +223,10 @@ export const frameAt = (elapsed: number): FramePose => {
     26 * segment(at, jarBeat.startsAt, jarBeat.startsAt + 2) -
     18 * segment(at, jarBeat.endsAt - 1, empty.startsAt + 0.5) +
     8 * segment(at, empty.startsAt, empty.endsAt);
+  const spin = 0.11 * Math.sin(at * 0.85) * (1 - segment(at, fall.endsAt - 1, dark.endsAt));
   const aliceRotation =
     -0.03 +
+    spin +
     0.1 * segment(at, sides.startsAt, sides.endsAt) -
     0.04 * segment(at, jarBeat.endsAt - 1, empty.startsAt + 0.5) +
     0.14 * segment(at, empty.startsAt, empty.startsAt + 1.4);
@@ -252,10 +260,12 @@ export const frameAt = (elapsed: number): FramePose => {
       alpha: envelope * jarIn * (1 - jarOut),
       shelfAlpha:
         envelope * jarIn * (1 - 0.85 * segment(at, jarBeat.startsAt + 2.6, empty.startsAt + 0.6)),
-      x: 660 - 40 * pull - 32 * tilt,
-      y: 250 - 28 * pull + 116 * tilt,
+      // Smaller and fully in frame beside her hand (panel 5): at 0.94 the blank
+      // centre became a white oval that swallowed the shelf and cropped at right.
+      x: 664 - 34 * pull - 18 * tilt,
+      y: 272 - 24 * pull + 88 * tilt,
       rotation: -0.12 * pull + 0.4 * tilt,
-      scale: 0.94 - 0.22 * tilt,
+      scale: 0.86 - 0.1 * tilt,
       reach,
     },
   };
