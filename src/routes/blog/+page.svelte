@@ -44,20 +44,20 @@
   <ul class="posts">
     {#each posts as post (post.slug)}
       <li class="post">
-        <h2>
-          <a href={resolve('/blog/[slug]', { slug: post.slug })}>{post.metadata.title}</a>
-        </h2>
-        <p class="meta">
-          <time datetime={post.metadata.date}>{formatPostDate(post.metadata.date)}</time>
-          {#if post.metadata.tags.length > 0}
-            <span class="tags" aria-label="Tags">
-              {#each post.metadata.tags as tag (tag)}
-                <span class="tag">{tag}</span>
-              {/each}
-            </span>
-          {/if}
-        </p>
-        <p class="description">{post.metadata.description}</p>
+        <a class="post-card" href={resolve('/blog/[slug]', { slug: post.slug })}>
+          <h2>{post.metadata.title}</h2>
+          <p class="meta">
+            <time datetime={post.metadata.date}>{formatPostDate(post.metadata.date)}</time>
+            {#if post.metadata.tags.length > 0}
+              <span class="tags" aria-label="Tags">
+                {#each post.metadata.tags as tag (tag)}
+                  <span class="tag">{tag}</span>
+                {/each}
+              </span>
+            {/if}
+          </p>
+          <p class="description">{post.metadata.description}</p>
+        </a>
       </li>
     {/each}
   </ul>
@@ -82,18 +82,38 @@
     padding: 0;
   }
 
+  .post-card {
+    border-radius: var(--radius-lg);
+    color: var(--text-primary);
+    display: block;
+    padding: var(--space-4);
+    text-decoration: none;
+    transition:
+      background-color var(--duration-fast) var(--ease-in-out),
+      transform var(--duration-fast) var(--ease-out-bounce);
+  }
+
+  .post-card:hover {
+    background: var(--surface-raised);
+  }
+
+  .post-card:focus-visible {
+    background: var(--surface-raised);
+    outline: var(--stroke-bold) solid var(--border-focus);
+    outline-offset: var(--space-1);
+  }
+
+  .post-card:active {
+    transform: scale(0.98);
+  }
+
   .post h2 {
     font-size: var(--text-2xl);
     margin: var(--space-0);
   }
 
-  .post h2 a {
-    color: var(--text-primary);
-    text-decoration: none;
-  }
-
-  .post h2 a:hover,
-  .post h2 a:focus-visible {
+  .post-card:hover h2,
+  .post-card:focus-visible h2 {
     color: var(--link-color);
     text-decoration: underline;
     text-decoration-thickness: var(--stroke-bold);
