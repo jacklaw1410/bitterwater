@@ -54,8 +54,6 @@ export default defineConfig(async () => {
       },
     },
     plugins: [
-      // mdsvex 1.x is a Vite plugin returning Plugin[], not a Svelte preprocessor.
-      // Root-relative Markdown links go through SvelteKit's resolve so they follow the target base.
       mdsvex({ links: { base: { import: 'resolve', from: '$app/paths' } } }),
       await enhancedImages(),
       sveltekit({
