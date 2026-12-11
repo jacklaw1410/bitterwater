@@ -2,8 +2,8 @@
  * Post-build cleanup for non-indexable targets, run as part of `bun run build`.
  *
  * The checked-in `static/sitemap.xml` and indexable `static/robots.txt` are copied into every build
- * by SvelteKit's static handling. Indexable builds ship them as-is. Non-indexable builds (GitHub
- * Pages, local) must never advertise the custom-domain sitemap, so this step — the only post-build
+ * by SvelteKit's static handling. Indexable builds ship them as-is. Non-indexable builds (the local
+ * default) must never advertise the custom-domain sitemap, so this step — the only post-build
  * sitemap step in the build chain — deletes `build/sitemap.xml` and strips `Sitemap:` lines from
  * `build/robots.txt`. Generation itself lives in `scripts/generate-sitemap.ts` and writes `static/`
  * directly.

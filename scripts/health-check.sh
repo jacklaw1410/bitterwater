@@ -1,5 +1,5 @@
 #!/bin/sh
-# Post-deploy health check for the live Cloudflare Workers site.
+# Post-deploy health check for the live site.
 #
 # Usage: sh scripts/health-check.sh [base-url] [expected-version]
 #   base-url defaults to $HEALTH_CHECK_BASE_URL or https://www.bitterwater.dev
@@ -91,7 +91,7 @@ fi
 
 check_url "$base_url/gallery/pixelation" 200 "$tmpdir/deep.html" || exit 1
 
-# Pages reference assets as ./_app/... (relative) or /_app/...; normalize both
+# HTML pages reference assets as ./_app/... (relative) or /_app/...; normalize both
 # to the absolute /_app/... paths used to fetch them.
 grep -h -E -o '(\./|/)_app/immutable/[^"[:space:]]+' \
   "$tmpdir/home.html" "$tmpdir/deep.html" \
