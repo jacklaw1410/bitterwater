@@ -40,6 +40,7 @@ export default defineConfig(async () => {
   return {
     define: {
       __INDEXABLE__: JSON.stringify(buildConfig.indexable),
+      __ORIGIN__: JSON.stringify(buildConfig.origin ?? ''),
     },
     build: {
       rolldownOptions: {
@@ -53,12 +54,21 @@ export default defineConfig(async () => {
       },
     },
     plugins: [
+      mdsvex({ links: { base: { import: 'resolve', from: '$app/paths' } } }),
       await enhancedImages(),
       sveltekit({
         compilerOptions: { experimental: { async: true } },
-        preprocess: mdsvex(),
         extensions: ['.svelte', '.svx'],
         adapter: adapter(),
+        // The RSS endpoint is not linked by any crawled anchor; list it so it prerenders.
+        // With no published posts the [slug] route legitimately generates no entries.
+        prerender: {
+          entries: ['*', '/rss.xml'],
+          handleUnseenRoutes: ({ routes, message }) => {
+            if (routes.every((route) => route === '/blog/[slug]')) return;
+            throw new Error(message);
+          },
+        },
         version: { name: buildConfig.version },
         paths: {
           base: buildConfig.base,

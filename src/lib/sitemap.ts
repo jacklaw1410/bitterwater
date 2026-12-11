@@ -45,7 +45,8 @@ export const resolveSitemapOrigin = (origin: string): string => {
   return url.origin;
 };
 
-const escapeXml = (value: string): string =>
+/** Escape text for inclusion in XML element content. */
+export const escapeXml = (value: string): string =>
   value
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
