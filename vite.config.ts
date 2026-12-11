@@ -39,7 +39,17 @@ export default defineConfig(async () => {
   return {
     define: {
       __INDEXABLE__: JSON.stringify(buildConfig.indexable),
-      __VERSION__: JSON.stringify(buildConfig.version),
+    },
+    build: {
+      rolldownOptions: {
+        output: {
+          // Keep OpenCV in its own chunk so pixelation wrapper edits do not rename the
+          // ~3.9 MB (wire) library chunk and invalidate its immutable cache entry.
+          codeSplitting: {
+            groups: [{ name: 'opencv', test: /@techstark\/opencv-js/ }],
+          },
+        },
+      },
     },
     plugins: [
       sveltekit({
@@ -47,6 +57,9 @@ export default defineConfig(async () => {
         preprocess: mdsvex(),
         extensions: ['.svelte', '.svx'],
         adapter: adapter(),
+        // Served version is the commit SHA: same-commit rebuilds stay byte-identical and
+        // identical redeploys do not signal long-lived tabs as outdated.
+        version: { name: buildConfig.version },
         paths: {
           base: buildConfig.base,
           origin: buildConfig.origin,
