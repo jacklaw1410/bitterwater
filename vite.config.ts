@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 
 import adapter from '@sveltejs/adapter-static';
+import { enhancedImages } from '@sveltejs/enhanced-img';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { playwright } from '@vitest/browser-playwright';
 import { mdsvex } from 'mdsvex';
@@ -39,14 +40,26 @@ export default defineConfig(async () => {
   return {
     define: {
       __INDEXABLE__: JSON.stringify(buildConfig.indexable),
-      __VERSION__: JSON.stringify(buildConfig.version),
+    },
+    build: {
+      rolldownOptions: {
+        output: {
+          // Keep OpenCV in its own chunk so pixelation wrapper edits do not rename the
+          // ~3.9 MB (wire) library chunk and invalidate its immutable cache entry.
+          codeSplitting: {
+            groups: [{ name: 'opencv', test: /@techstark\/opencv-js/ }],
+          },
+        },
+      },
     },
     plugins: [
+      await enhancedImages(),
       sveltekit({
         compilerOptions: { experimental: { async: true } },
         preprocess: mdsvex(),
         extensions: ['.svelte', '.svx'],
         adapter: adapter(),
+        version: { name: buildConfig.version },
         paths: {
           base: buildConfig.base,
           origin: buildConfig.origin,
