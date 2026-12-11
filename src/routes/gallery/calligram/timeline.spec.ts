@@ -5,6 +5,7 @@ import {
   BEATS,
   BEAT_LABELS,
   CINEMATIC_DURATION,
+  HERO_PANELS,
   READING_WORDS_PER_SECOND,
   beatById,
   frameAt,
@@ -27,6 +28,13 @@ describe('cinematic timeline', () => {
     expect(BEATS[0]?.startsAt).toBe(0);
     expect(BEATS[BEATS.length - 1]?.endsAt).toBeCloseTo(CINEMATIC_DURATION, 6);
     expect(CINEMATIC_DURATION).toBeGreaterThan(16);
+  });
+
+  it('keys every beat to its storyboard panel, heroes included', () => {
+    expect(BEATS.map((beat) => beat.panel)).toEqual([1, 2, 3, 5, 6]);
+    for (const panel of HERO_PANELS) {
+      expect(BEATS.some((beat) => beat.panel === panel)).toBe(true);
+    }
   });
 
   it('keeps beats contiguous', () => {

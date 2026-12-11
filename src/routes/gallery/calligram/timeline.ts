@@ -21,6 +21,8 @@ export const BEAT_LABELS: Record<BeatId, string> = {
 
 export interface Beat {
   readonly id: BeatId;
+  /** Primary storyboard panel (storyboard/README.md) framing this beat. */
+  readonly panel: number;
   /** The exact words this beat covers. Concatenated beats rebuild the paragraph. */
   readonly clause: string;
   readonly startsAt: number;
@@ -30,25 +32,29 @@ export interface Beat {
 export const BEAT_CLAUSES = [
   {
     id: 'fall',
+    panel: 1,
     clause:
       'Either the well was very deep, or she fell very slowly, for she had plenty of time as she went down to look about her and to wonder what was going to happen next. ',
   },
   {
     id: 'dark',
+    panel: 2,
     clause:
       'First, she tried to look down and make out what she was coming to, but it was too dark to see anything; ',
   },
   {
     id: 'sides',
+    panel: 3,
     clause:
       'then she looked at the sides of the well, and noticed that they were filled with cupboards and book-shelves; here and there she saw maps and pictures hung upon pegs. ',
   },
   {
     id: 'jar',
+    panel: 5,
     clause:
       'She took down a jar from one of the shelves as she passed; it was labelled “ORANGE MARMALADE”, ',
   },
-  { id: 'empty', clause: 'but to her great disappointment it was empty.' },
+  { id: 'empty', panel: 6, clause: 'but to her great disappointment it was empty.' },
 ] as const;
 
 export const wordCount = (text: string): number =>
@@ -74,11 +80,14 @@ const buildBeats = (): Beat[] => {
     const length = (raw[index] ?? MIN_BEAT_SECONDS) * scale;
     const startsAt = cursor;
     cursor += length;
-    return { id: beat.id, clause: beat.clause, startsAt, endsAt: cursor };
+    return { id: beat.id, panel: beat.panel, clause: beat.clause, startsAt, endsAt: cursor };
   });
 };
 
 export const BEATS: readonly Beat[] = buildBeats();
+
+/** Storyboard panels chosen as hero frames for the calligram's key compositions. */
+export const HERO_PANELS: readonly number[] = [1, 3, 5, 6];
 
 export const beatById = (id: BeatId): Beat => {
   const beat = BEATS.find((candidate) => candidate.id === id);
