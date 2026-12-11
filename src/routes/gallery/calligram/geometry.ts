@@ -1,9 +1,3 @@
-export interface Slot {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-}
-
 export const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 
 /** Fade a shot in and out so the loop restarts without a cut. */

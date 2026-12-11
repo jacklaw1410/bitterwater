@@ -1,271 +1,16 @@
-import {
-  layoutNextLine,
-  prepareWithSegments,
-  type LayoutCursor,
-  type PreparedTextWithSegments,
-} from '@chenglou/pretext';
+import { prepareWithSegments, type PreparedTextWithSegments } from '@chenglou/pretext';
 
-import type { Slot } from './geometry.js';
 import {
-  CINEMATIC_TEXT,
-  READABLE_TEXT,
-  SHORT_TEXT,
   SOURCE_PARAGRAPH,
+  SHORT_TEXT,
   SOURCE_GLYPHS,
   SOURCE_PHRASES,
   SOURCE_WORDS,
 } from './source.js';
 
-export { shotEnvelope } from './geometry.js';
-export { CINEMATIC_TEXT, READABLE_TEXT };
-
 /** Logical stage the silhouette and type are designed against. */
 export const STAGE_WIDTH = 900;
 export const STAGE_HEIGHT = 560;
-
-export type VariantId = 'readable' | 'cinematic';
-
-export interface VariantConfig {
-  readonly id: VariantId;
-  readonly label: string;
-  readonly fontPx: number;
-  readonly lineHeight: number;
-  readonly letterSpacing: number;
-  /** Slot narrower than this is held back so short rows cannot eat the passage. */
-  readonly minSlotWidth: number;
-  readonly inkAlpha: number;
-  readonly rotateDeg: number;
-  readonly zoom: number;
-}
-
-export const VARIANTS: Record<VariantId, VariantConfig> = {
-  readable: {
-    id: 'readable',
-    label: 'Readable',
-    fontPx: 19,
-    lineHeight: 27,
-    letterSpacing: 0,
-    minSlotWidth: 40,
-    inkAlpha: 0.9,
-    rotateDeg: 0,
-    zoom: 1.012,
-  },
-  cinematic: {
-    id: 'cinematic',
-    label: 'Cinematic',
-    fontPx: 10,
-    lineHeight: 12.5,
-    letterSpacing: 0.25,
-    minSlotWidth: 24,
-    inkAlpha: 0.95,
-    rotateDeg: 1.1,
-    zoom: 1.04,
-  },
-};
-
-export interface PlacedLine {
-  readonly text: string;
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly order: number;
-}
-
-/**
- * Paint the keyhole Alice falls through. Circle and shaft are filled separately so their overlap
- * stays solid instead of cancelling under a shared path's winding rule.
- */
-export const paintSilhouette = (ctx: CanvasRenderingContext2D): void => {
-  ctx.beginPath();
-  ctx.arc(450, 196, 112, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.beginPath();
-  ctx.moveTo(410, 286);
-  ctx.bezierCurveTo(360, 340, 300, 470, 286, 548);
-  ctx.lineTo(614, 548);
-  ctx.bezierCurveTo(600, 470, 540, 340, 490, 286);
-  ctx.closePath();
-  ctx.fill();
-};
-
-/**
- * Carve horizontal text slots out of the silhouette.
- *
- * Each band is one slot spanning the silhouette's leftmost and rightmost ink. A single span per row
- * keeps words intact where raised arms create gaps beside the dress; the silhouette clip still
- * trims glyphs back to the drawn shape.
- */
-export const carveSlots = (
-  ctx: CanvasRenderingContext2D,
-  lineHeight: number,
-  minSlotWidth: number,
-  width = STAGE_WIDTH,
-  height = STAGE_HEIGHT,
-): Slot[] => {
-  const { data } = ctx.getImageData(0, 0, width, height);
-  const slots: Slot[] = [];
-  let topmost = height;
-
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      if (data[(y * width + x) * 4 + 3] > 110) {
-        topmost = Math.min(topmost, y);
-        x = width;
-      }
-    }
-    if (topmost < height) break;
-  }
-
-  for (let band = 0; band * lineHeight < height; band += 1) {
-    const y = Math.round(band * lineHeight + lineHeight * 0.62);
-    if (y >= height) break;
-    if (y < topmost + lineHeight * 0.9 || y > height - lineHeight * 0.6) continue;
-
-    let first = -1;
-    let last = -1;
-
-    for (let x = 0; x < width; x += 1) {
-      if (data[(y * width + x) * 4 + 3] > 110) {
-        if (first < 0) first = x;
-        last = x;
-      }
-    }
-
-    if (first >= 0 && last - first >= minSlotWidth) {
-      slots.push({ x: first, y, width: last - first });
-    }
-  }
-
-  return slots;
-};
-
-/** Lay a passage through the silhouette with Pretext. */
-export const layoutIntoSlots = (
-  prepared: PreparedTextWithSegments,
-  slots: Slot[],
-  align: 'center' | 'left',
-  inset: number,
-): PlacedLine[] => {
-  const lines: PlacedLine[] = [];
-  let cursor: LayoutCursor | undefined;
-
-  for (const slot of slots) {
-    const usable = slot.width - inset * 2;
-    if (usable <= 0) continue;
-
-    const line = layoutNextLine(prepared, usable, cursor);
-    if (!line) break;
-
-    const x = align === 'center' ? slot.x + inset + (usable - line.width) / 2 : slot.x + inset;
-
-    lines.push({
-      text: line.text,
-      x,
-      y: slot.y,
-      width: line.width,
-      order: lines.length,
-    });
-    cursor = line.end;
-  }
-
-  return lines;
-};
-
-export interface Scene {
-  readonly lines: PlacedLine[];
-  readonly font: string;
-  readonly config: VariantConfig;
-  /** Stage-sized alpha mask: text is composited into it after drawing. */
-  readonly mask: HTMLCanvasElement;
-}
-
-/**
- * Prepare one variant of the shot. Client-only: Pretext measures through a canvas.
- *
- * At phone widths the 900-unit stage is scaled down to ~a third, so the compact settings enlarge
- * the type in stage units until it lands at a readable CSS size on screen.
- */
-export const buildScene = (variant: VariantId, compact = false): Scene => {
-  const base = VARIANTS[variant];
-  const config: VariantConfig = compact
-    ? {
-        ...base,
-        fontPx: variant === 'readable' ? 40 : 17,
-        lineHeight: variant === 'readable' ? 56 : 21,
-        minSlotWidth: variant === 'readable' ? 120 : 48,
-      }
-    : base;
-  const text = variant === 'readable' ? (compact ? SHORT_TEXT : READABLE_TEXT) : CINEMATIC_TEXT;
-
-  const mask = document.createElement('canvas');
-  mask.width = STAGE_WIDTH;
-  mask.height = STAGE_HEIGHT;
-  const maskCtx = mask.getContext('2d');
-
-  if (!maskCtx) throw new Error('2D canvas unavailable');
-
-  maskCtx.fillStyle = '#000';
-  paintSilhouette(maskCtx);
-
-  const slots = carveSlots(maskCtx, config.lineHeight, config.minSlotWidth);
-
-  const font = `${config.fontPx}px Itim, cursive`;
-  const prepared = prepareWithSegments(text, font, {
-    letterSpacing: config.letterSpacing,
-  });
-
-  return {
-    lines: layoutIntoSlots(prepared, slots, 'center', variant === 'readable' ? 8 : 5),
-    font,
-    config,
-    mask,
-  };
-};
-
-/** The object the passage names: a jar on the shelf, labelled in the text itself. */
-export const JAR_WIDTH = 160;
-export const JAR_HEIGHT = 190;
-
-export interface PropScene {
-  readonly lines: PlacedLine[];
-  readonly font: string;
-  readonly mask: HTMLCanvasElement;
-}
-
-export const buildJarScene = (): PropScene => {
-  const mask = document.createElement('canvas');
-  mask.width = JAR_WIDTH;
-  mask.height = JAR_HEIGHT;
-  const ctx = mask.getContext('2d');
-  if (!ctx) throw new Error('2D canvas unavailable');
-
-  ctx.fillStyle = '#000';
-  ctx.beginPath();
-  ctx.roundRect(12, 68, 136, 114, 22);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.roundRect(56, 46, 48, 26, 6);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.roundRect(38, 18, 84, 24, 7);
-  ctx.fill();
-
-  const font = '9px Itim, cursive';
-  const slots = carveSlots(ctx, 11, 26, JAR_WIDTH, JAR_HEIGHT);
-  const prepared = prepareWithSegments(SOURCE_PHRASES.jarLabel.repeat(10), font);
-
-  return { lines: layoutIntoSlots(prepared, slots, 'center', 3), font, mask };
-};
-
-export interface Fragment {
-  readonly text: string;
-  readonly x: number;
-  readonly y: number;
-  readonly speed: number;
-  readonly size: number;
-  readonly rotation: number;
-}
 
 const mulberry32 = (seed: number): (() => number) => {
   let a = seed;
@@ -276,25 +21,6 @@ const mulberry32 = (seed: number): (() => number) => {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-};
-
-/** Loose words from the passage, drifting up the sides of the well like passing shelves. */
-export const buildFragments = (): Fragment[] => {
-  const random = mulberry32(19);
-  const count = 22;
-  const span = STAGE_HEIGHT + 100;
-
-  return Array.from({ length: count }, (_, index) => {
-    const right = index % 2 === 1;
-    return {
-      text: SOURCE_WORDS[Math.floor(random() * SOURCE_WORDS.length)] ?? SOURCE_WORDS[0],
-      x: right ? 650 + random() * 210 : 20 + random() * 220,
-      y: (index / count) * span + random() * 26,
-      speed: 55 + random() * 95,
-      size: 13 + Math.round(random() * 13),
-      rotation: (random() - 0.5) * 0.35,
-    };
-  });
 };
 
 export const TUNNEL_TILE_HEIGHT = 560;
@@ -313,7 +39,7 @@ const ENGRAVING_TEXT = `${SOURCE_PARAGRAPH} ${SOURCE_PARAGRAPH} ${SHORT_TEXT}`;
  * fewer samples, hatching opens up, brick faces carry fewer lines, and detail passes fall away.
  * Smaller values do the reverse.
  */
-export const CONTOUR_GRAIN = 3;
+export const CONTOUR_GRAIN = 2;
 
 /** Grain for the build in progress; set by buildCinematic so the UI can rebuild at any value. */
 let renderGrain = CONTOUR_GRAIN;
@@ -616,13 +342,31 @@ const drawWordShelf = (
       cylinderPath(
         left + inset,
         width - inset * 2,
-        y - 11 + line * grainSpace(3.6),
+        y - 11 + line * grainSpace(6),
         5 - line,
         random() * 3,
       ),
-      grainFont(6.2 - line * 0.35),
-      0.9 - line * 0.09,
+      grainFont(5.2 - line * 0.3),
+      0.72 - line * 0.07,
       line * 13 + left * 0.2,
+      grainSpace(1.2),
+    );
+  }
+
+  // Upright book spines standing on the plank, short words running up each spine.
+  const spineWords = SOURCE_WORDS.filter((word) => word.length <= 5);
+  const spineCount = grainCount(Math.floor(width / 17), 3);
+  for (let spine = 0; spine < spineCount; spine += 1) {
+    const x = left + 8 + (spine * (width - 16)) / Math.max(1, spineCount - 1);
+    const word = spineWords[Math.floor(random() * spineWords.length)] ?? 'well';
+    const heightPx = 32 + random() * 10;
+    setText(
+      ctx,
+      `${word} `,
+      linePoints(x, y - 10, x, y - 10 - heightPx),
+      grainFont(5),
+      0.85,
+      spine * 3,
     );
   }
 
@@ -706,12 +450,12 @@ const drawWordFrame = (
   ctx.rotate(rotation);
 
   const outer = roundRectPoints(-width / 2, -height / 2, width, height, 2);
-  fillPaper(ctx, outer, 0.94, '#f2e4cc');
+  fillPaper(ctx, outer, 0.55, '#f2e4cc');
   setText(ctx, ENGRAVING_TEXT, [...outer, outer[0] ?? { x: 0, y: 0 }], grainFont(5.2), 1, 9);
 
   const inner = roundRectPoints(-width / 2 + 6, -height / 2 + 6, width - 12, height - 12, 1);
-  fillPaper(ctx, inner, 0.88, '#fbf3e4');
-  setText(ctx, ENGRAVING_TEXT, [...inner, inner[0] ?? { x: 0, y: 0 }], grainFont(4.4), 0.42, 23);
+  fillPaper(ctx, inner, 0.5, '#fbf3e4');
+  setText(ctx, ENGRAVING_TEXT, [...inner, inner[0] ?? { x: 0, y: 0 }], grainFont(4.4), 0.55, 23);
 
   setText(
     ctx,
@@ -721,6 +465,14 @@ const drawWordFrame = (
     0.52,
     4,
   );
+
+  // The picture itself: a rabbit portrait in words, ears up.
+  const portrait = (points: Point[]): void => {
+    setText(ctx, ENGRAVING_TEXT, [...points, points[0] ?? { x: 0, y: 0 }], grainFont(4), 1, 5);
+  };
+  portrait(ellipsePoints(-width * 0.11, -height * 0.24, width * 0.07, height * 0.2, -0.18, 20));
+  portrait(ellipsePoints(width * 0.11, -height * 0.24, width * 0.07, height * 0.2, 0.18, 20));
+  portrait(ellipsePoints(0, height * 0.08, width * 0.19, height * 0.24, 0, 24));
 
   // Hanging wire and peg.
   setText(
@@ -807,7 +559,7 @@ const drawWordMap = (
       SOURCE_PHRASES.maps,
       linePoints(left + 8, top + (height / 3) * line, left + width - 8, top + (height / 3) * line),
       grainFont(4.2),
-      0.34,
+      0.45,
       line * 11,
     );
     setText(
@@ -815,7 +567,7 @@ const drawWordMap = (
       SOURCE_PHRASES.pictures,
       linePoints(left + (width / 3) * line, top + 7, left + (width / 3) * line, top + height - 7),
       grainFont(4.2),
-      0.3,
+      0.4,
       line * 13,
     );
   }
@@ -834,7 +586,7 @@ const drawWordMap = (
       14,
     ),
     grainFont(4.6),
-    0.56,
+    0.8,
     2,
   );
   ctx.globalAlpha = 0.66;
@@ -885,19 +637,19 @@ const drawBrickWall = (
     const y = row * 28;
 
     // Mortar is a run of short words stepped along the cylinder, so the line stays a text line.
-    ctx.font = grainFont(5.6);
-    ctx.globalAlpha = alpha * 1.3;
+    ctx.font = grainFont(3.5);
+    ctx.globalAlpha = alpha * 0.5;
     for (let mx = left; mx < right; mx += grainSpace(2.4)) {
       const t = (mx - left) / width;
       const my = y - bow * Math.sin(t * Math.PI);
       ctx.fillText(SOURCE_GLYPHS.mortar, mx, my);
-      ctx.globalAlpha = alpha * 0.45;
+      ctx.globalAlpha = alpha * 0.2;
       ctx.fillText(SOURCE_GLYPHS.mortar, mx, my + grainSpace(2.1));
-      ctx.globalAlpha = alpha * 1.3 * depthAt(mx);
+      ctx.globalAlpha = alpha * 0.5 * depthAt(mx);
     }
     ctx.globalAlpha = 1;
 
-    const brickWidth = 64 * renderGrain;
+    const brickWidth = 32 * renderGrain;
     const offset = (row % 2) * brickWidth * 0.5;
     for (let x = left - offset; x < right; x += brickWidth) {
       const x0 = Math.max(left + 3, x + 3);
@@ -906,18 +658,18 @@ const drawBrickWall = (
 
       if (x > left + 5 && x < right - 5) {
         ctx.font = grainFont(6);
-        ctx.globalAlpha = alpha * 1.25 * depthAt(x);
+        ctx.globalAlpha = alpha * 0.8 * depthAt(x);
         for (let jy = y + 1; jy < y + 28; jy += grainSpace(2.8)) {
-          ctx.fillText(SOURCE_GLYPHS.joint, x, jy);
+          ctx.fillText(SOURCE_GLYPHS.mortar, x, jy);
         }
-        ctx.globalAlpha = alpha * 0.55 * depthAt(x);
+        ctx.globalAlpha = alpha * 0.35 * depthAt(x);
         for (let jy = y + 2.4; jy < y + 28; jy += grainSpace(2.8)) {
-          ctx.fillText(SOURCE_GLYPHS.joint, x + grainSpace(0.8), jy);
+          ctx.fillText(SOURCE_GLYPHS.mortar, x + grainSpace(0.8), jy);
         }
         ctx.globalAlpha = 1;
       }
 
-      const detailLines = Math.max(1, Math.round(detail / renderGrain ** 2));
+      const detailLines = Math.max(2, Math.round(detail / renderGrain ** 2));
       const lineGap = grainSpace(7);
       const blockTop = y + (28 - (detailLines - 1) * lineGap) / 2;
       for (let line = 0; line < detailLines; line += 1) {
@@ -932,8 +684,8 @@ const drawBrickWall = (
             1.2,
             row * 0.9 + line,
           ),
-          grainFont(4 + line * 0.25),
-          alpha * (0.72 + random() * 0.5),
+          grainFont(3.2 + line * 0.25),
+          alpha * (0.5 + random() * 0.35),
           row * 31 + line * 7 + x,
         );
       }
@@ -962,22 +714,22 @@ const buildCylinderTile = (): HTMLCanvasElement => {
 
   // A few shelves and a peg rail, close to the storybook well.
   ctx.fillStyle = INK;
-  drawWordShelf(ctx, 10, 226, 150, random);
-  drawPegRail(ctx, 26, 174, 252);
-  drawWordShelf(ctx, 18, 242, 372, random);
-  drawWordShelf(ctx, 8, 204, 500, random);
+  drawWordShelf(ctx, 40, 226, 150, random);
+  drawPegRail(ctx, 44, 200, 252);
+  drawWordShelf(ctx, 44, 242, 372, random);
+  drawWordShelf(ctx, 40, 204, 500, random);
   drawWordFrame(ctx, 66, 182, 54, 46, -0.03);
 
-  drawWordShelf(ctx, 664, 894, 94, random);
-  drawWordShelf(ctx, 646, 884, 262, random);
-  drawWordMap(ctx, 764, 306, 82, 68);
-  drawWordShelf(ctx, 690, 900, 470, random);
+  drawWordShelf(ctx, 640, 860, 94, random);
+  drawWordShelf(ctx, 624, 856, 262, random);
+  drawWordMap(ctx, 730, 306, 96, 72);
+  drawWordShelf(ctx, 660, 862, 470, random);
 
   // Gallery wall for the final push-in: framed plates and maps flank Alice.
-  drawWordFrame(ctx, 238, 170, 60, 50, 0.035);
-  drawWordFrame(ctx, 584, 196, 64, 54, -0.03);
-  drawWordMap(ctx, 274, 236, 92, 74);
-  drawWordMap(ctx, 540, 246, 88, 72);
+  drawWordFrame(ctx, 180, 170, 112, 82, 0.035);
+  drawWordFrame(ctx, 608, 192, 112, 86, -0.03);
+  drawWordMap(ctx, 196, 262, 112, 84);
+  drawWordMap(ctx, 596, 288, 108, 82);
 
   ctx.fillStyle = WALL_INK;
   ctx.globalAlpha = 1;
@@ -1007,6 +759,13 @@ const buildAlice = (): HTMLCanvasElement => {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
+  // Storybook colour zones, still drawn only in words: golden-brown hair,
+  // blue dress, warm face ink, near-black shoes.
+  const HAIR_INK = '#6b3a12';
+  const DRESS_INK = '#2e4f9e';
+  const FACE_INK = '#6e4630';
+  const SHOE_INK = '#33241b';
+
   let start = 0;
 
   const trace = (points: Point[], closed: boolean): void => {
@@ -1030,21 +789,27 @@ const buildAlice = (): HTMLCanvasElement => {
     ctx.fillStyle = INK;
   };
 
-  const contour = (points: Point[], size: number, alpha: number, closed = false): void => {
+  const contour = (
+    points: Point[],
+    size: number,
+    alpha: number,
+    closed = false,
+    color = INK,
+  ): void => {
     const path = closed ? [...points, points[0] ?? { x: 0, y: 0 }] : points;
-    const total = pathLengths(points)[points.length - 1] ?? 0;
     const xs = points.map((point) => point.x);
     const ys = points.map((point) => point.y);
     const span = Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
-    const detailScale = Math.min(renderGrain, 1.5 + Math.abs(span) / 55);
+    const detailScale = Math.min(renderGrain, 1.7, 0.9 + Math.abs(span) / 80);
     start += 37;
+    ctx.fillStyle = color;
     ctx.globalAlpha = alpha;
     drawPathText(ctx, ENGRAVING_TEXT, grainFont(size, detailScale), path, {
       start,
-      tracking: grainSpace(0.16, detailScale),
-      inset: grainSpace(1, detailScale),
+      tracking: grainSpace(0.5, detailScale),
+      inset: grainSpace(1.2, detailScale),
     });
-    if (alpha >= 0.8 && (renderGrain <= 1.25 || total > 120)) {
+    if (alpha >= 0.8 && renderGrain <= 1.6) {
       start += 13;
       drawPathText(ctx, ENGRAVING_TEXT, grainFont(size, detailScale), path, {
         start: start + 5,
@@ -1064,18 +829,26 @@ const buildAlice = (): HTMLCanvasElement => {
     gap: number,
     size: number,
     alpha: number,
+    color = INK,
   ): void => {
     ctx.save();
     trace(points, true);
     ctx.clip();
+    ctx.fillStyle = color;
     for (let y = top; y <= bottom; y += grainSpace(gap)) {
       start += 23;
       ctx.globalAlpha = alpha;
-      drawPathText(ctx, ENGRAVING_TEXT, grainFont(size), linePoints(left, y, right, y), {
-        start,
-        tracking: grainSpace(0.08),
-        inset: 0,
-      });
+      drawPathText(
+        ctx,
+        ENGRAVING_TEXT,
+        grainFont(size, Math.min(renderGrain, 1.7)),
+        linePoints(left, y, right, y),
+        {
+          start,
+          tracking: grainSpace(0.08),
+          inset: 0,
+        },
+      );
     }
     ctx.restore();
     ctx.globalAlpha = 1;
@@ -1104,17 +877,18 @@ const buildAlice = (): HTMLCanvasElement => {
     { x: 126, y: 118 },
     { x: 124, y: 104 },
   ];
-  contour(hairMass, 6.2, 0.85, true);
-  shade(hairMass, 122, 32, 200, 140, 7.5, 4.4, 0.3);
+  paperFill(hairMass);
+  contour(hairMass, 6.2, 0.85, true, HAIR_INK);
+  shade(hairMass, 122, 32, 200, 140, 5, 4.4, 0.32, HAIR_INK);
 
-  const strandCount = grainCount(20, 9);
+  const strandCount = Math.max(8, grainCount(12, 5));
   for (let strand = 0; strand < strandCount; strand += 1) {
     const t = strand / (strandCount - 1);
     const rootX = 134 + t * 44;
     const rootY = 38 + Math.sin(t * Math.PI) * 6;
     const spread = (t - 0.5) * 2;
-    const tipX = 76 + t * 116 + spread * 10;
-    const tipY = 92 + Math.abs(spread) * 44 + (strand % 4) * 9;
+    const tipX = 92 + t * 96 + spread * 10;
+    const tipY = 68 + Math.abs(spread) * 30 + (strand % 4) * 7;
     contour(
       cubicPoints(
         rootX,
@@ -1127,8 +901,10 @@ const buildAlice = (): HTMLCanvasElement => {
         tipY,
         24,
       ),
-      5 + (strand % 3) * 0.45,
-      0.52 + (strand % 4) * 0.08,
+      4.6 + (strand % 3) * 0.4,
+      0.6 + (strand % 3) * 0.06,
+      false,
+      HAIR_INK,
     );
   }
 
@@ -1142,15 +918,17 @@ const buildAlice = (): HTMLCanvasElement => {
     contour(
       cubicPoints(x, y, x + dx * 0.4, y + 26, x + dx * 0.7, y + 48, x + dx, y + 66, 18),
       4.8,
-      0.55,
+      0.42,
+      false,
+      HAIR_INK,
     );
   }
 
   // Ribbon bow at the crown.
   for (const side of [-1, 1]) {
-    const loop = ellipsePoints(161 + side * 13, 37, 12, 8, side * 0.35, 30);
-    contour(loop, 5.2, 0.95, true);
-    contour(scalePoints(loop, 161 + side * 13, 37, 0.5), 4.2, 0.5, true);
+    const loop = ellipsePoints(161 + side * 17, 37, 17, 12, side * 0.35, 30);
+    contour(loop, 5.2, 0.95, true, DRESS_INK);
+    contour(scalePoints(loop, 161 + side * 17, 37, 0.5), 4.2, 0.5, true, DRESS_INK);
     contour(
       cubicPoints(
         157 + side * 4,
@@ -1165,9 +943,11 @@ const buildAlice = (): HTMLCanvasElement => {
       ),
       4.8,
       0.82,
+      false,
+      DRESS_INK,
     );
   }
-  contour(ellipsePoints(161, 40, 5, 6, 0, 18), 5.4, 0.95, true);
+  contour(ellipsePoints(161, 40, 5, 6, 0, 18), 5.4, 0.95, true, DRESS_INK);
 
   // Face, eyes, nose, smile. Features are glyphs, not filled shapes.
   const face = [
@@ -1178,23 +958,24 @@ const buildAlice = (): HTMLCanvasElement => {
     ...cubicPoints(136, 124, 128, 112, 126, 100, 130, 92, 14),
   ];
   paperFill(face);
-  contour(face, 5.4, 0.95, true);
+  contour(face, 5.4, 0.95, true, FACE_INK);
 
   for (const [eyeX, eyeY] of [
     [148, 97],
     [179, 95],
   ] as const) {
-    if (renderGrain >= 2.5) {
+    ctx.fillStyle = FACE_INK;
+    if (renderGrain >= 3) {
       // At coarse grain an eye-sized ring of words collapses; one heavy pupil reads better.
       ctx.globalAlpha = 1;
-      ctx.font = grainFont(3.6, 1.5);
-      ctx.fillText(SOURCE_PHRASES.dark, eyeX, eyeY);
+      ctx.font = grainFont(15, 1.5);
+      ctx.fillText(SOURCE_GLYPHS.mortar, eyeX, eyeY);
     } else {
       const eye = ellipsePoints(eyeX, eyeY, 7.4, 4.8, 0, 24);
-      contour(eye, 3.4, 0.9, true);
+      contour(eye, 3.4, 0.9, true, FACE_INK);
       ctx.globalAlpha = 1;
-      ctx.font = grainFont(3.4, Math.min(renderGrain, 1.7));
-      ctx.fillText(SOURCE_PHRASES.dark, eyeX, eyeY);
+      ctx.font = grainFont(9, Math.min(renderGrain, 1.7));
+      ctx.fillText(SOURCE_GLYPHS.mortar, eyeX, eyeY);
     }
     contour(
       cubicPoints(
@@ -1209,14 +990,15 @@ const buildAlice = (): HTMLCanvasElement => {
         10,
       ),
       3.5,
-      0.85,
+      0.8,
+      false,
+      FACE_INK,
     );
   }
-  contour(cubicPoints(162, 104, 165, 109, 163, 114, 157, 115, 10), 3.8, 0.9);
-  contour(cubicPoints(149, 116, 142, 113, 138, 116, 136, 120, 8), 3.2, 0.45);
-  contour(cubicPoints(176, 114, 182, 112, 186, 114, 188, 118, 8), 3.2, 0.45);
-  contour(cubicPoints(149, 121, 157, 128, 167, 128, 174, 120, 14), 3.9, 1);
-  contour(cubicPoints(155, 128, 160, 131, 166, 130, 170, 127, 8), 3.2, 0.6);
+  contour(cubicPoints(162, 104, 165, 109, 163, 114, 157, 115, 10), 3.8, 0.9, false, FACE_INK);
+  contour(cubicPoints(149, 116, 142, 113, 138, 116, 136, 120, 8), 3.2, 0.4, false, FACE_INK);
+  contour(cubicPoints(176, 114, 182, 112, 186, 114, 188, 118, 8), 3.2, 0.4, false, FACE_INK);
+  contour(cubicPoints(149, 121, 157, 128, 167, 128, 174, 120, 14), 3.9, 0.95, false, FACE_INK);
 
   // Neck and bodice.
   contour(linePoints(154, 136, 152, 154), 4.8, 0.65);
@@ -1233,22 +1015,25 @@ const buildAlice = (): HTMLCanvasElement => {
     { x: 138, y: 198 },
     { x: 132, y: 168 },
   ];
-  contour(bodice, 6, 0.92, true);
+  paperFill(bodice);
+  contour(bodice, 6, 0.92, true, DRESS_INK);
   const bodiceFolds = grainCount(4, 2);
   for (let fold = 0; fold < bodiceFolds; fold += 1) {
     const t = fold / (bodiceFolds - 1);
     contour(
       cubicPoints(146 + t * 9, 164, 146 + t * 9, 178, 146 + t * 8, 190, 146 + t * 7, 202, 10),
       3.9,
-      0.4,
+      0.3,
+      false,
+      DRESS_INK,
     );
   }
 
   // Puffed sleeves.
   for (const side of [-1, 1]) {
     const sleeve = ellipsePoints(156 + side * 44, 162, 18, 16, side * 0.2, 28);
-    contour(sleeve, 5.8, 0.9, true);
-    contour(scalePoints(sleeve, 156 + side * 44, 162, 0.48), 4.6, 0.45, true);
+    contour(sleeve, 5.8, 0.9, true, DRESS_INK);
+    contour(scalePoints(sleeve, 156 + side * 44, 162, 0.48), 4.6, 0.45, true, DRESS_INK);
     contour(
       cubicPoints(
         156 + side * 34,
@@ -1294,14 +1079,20 @@ const buildAlice = (): HTMLCanvasElement => {
       arm[3].y,
       26,
     );
-    contour([...offsetPoints(curve, 6.4), ...offsetPoints(curve, -6.4).reverse()], 5, 0.82, true);
-    contour(offsetPoints(curve, 2), 4.2, 0.42);
+    contour(
+      [...offsetPoints(curve, 6.4), ...offsetPoints(curve, -6.4).reverse()],
+      5,
+      0.82,
+      true,
+      FACE_INK,
+    );
+    contour(offsetPoints(curve, 2), 4.2, 0.35, false, FACE_INK);
 
     const handX = arm[3].x;
     const handY = arm[3].y;
     const palm = ellipsePoints(handX, handY, 11, 9, 0.1, 24);
     paperFill(palm);
-    contour(palm, 5, 0.88, true);
+    contour(palm, 5, 0.88, true, FACE_INK);
     contour(ellipsePoints(handX, handY, 4, 3, 0.1, 12), 3.8, 0.42, true);
     for (let finger = 0; finger < 4; finger += 1) {
       const angle = -0.9 + finger * 0.55;
@@ -1341,7 +1132,8 @@ const buildAlice = (): HTMLCanvasElement => {
     { x: 94, y: 252 },
     { x: 140, y: 204 },
   ];
-  contour(skirt, 6.4, 0.95, true);
+  paperFill(skirt);
+  contour(skirt, 6.4, 0.95, true, DRESS_INK);
 
   shade(
     [
@@ -1356,9 +1148,10 @@ const buildAlice = (): HTMLCanvasElement => {
     208,
     154,
     362,
-    8,
-    4.4,
-    0.26,
+    4.5,
+    5.2,
+    0.5,
+    DRESS_INK,
   );
   shade(
     [
@@ -1374,9 +1167,10 @@ const buildAlice = (): HTMLCanvasElement => {
     208,
     242,
     360,
-    8,
-    4.4,
-    0.26,
+    4.5,
+    5.2,
+    0.5,
+    DRESS_INK,
   );
 
   const skirtFolds = grainCount(5, 2);
@@ -1385,7 +1179,9 @@ const buildAlice = (): HTMLCanvasElement => {
     contour(
       cubicPoints(144 - t * 2, 208, 112 - t * 24, 258, 92 - t * 12, 318, 84 + t * 28, 348, 20),
       4.1,
-      0.4,
+      0.3,
+      false,
+      DRESS_INK,
     );
   }
   const farSkirtFolds = grainCount(4, 2);
@@ -1394,7 +1190,9 @@ const buildAlice = (): HTMLCanvasElement => {
     contour(
       cubicPoints(180 + t * 2, 208, 208 + t * 14, 258, 226 + t * 10, 314, 232 + t * 8, 350, 20),
       4.1,
-      0.4,
+      0.3,
+      false,
+      DRESS_INK,
     );
   }
 
@@ -1415,7 +1213,7 @@ const buildAlice = (): HTMLCanvasElement => {
     });
   }
   paperFill(ruffle);
-  contour(ruffle, 5.6, 0.72, true);
+  contour(ruffle, 5.6, 0.72, true, DRESS_INK);
   contour(cubicPoints(100, 354, 140, 366, 190, 364, 232, 350, 24), 4.8, 0.46);
 
   // Apron: bib, straps, skirt and a faint scalloped hem.
@@ -1443,7 +1241,8 @@ const buildAlice = (): HTMLCanvasElement => {
     { x: 176, y: 204 },
   ];
   paperFill(apron);
-  contour(apron, 5.8, 0.88, true);
+  contour(apron, 6.4, 1, true);
+  shade(apron, 96, 206, 220, 344, 7, 3.8, 0.28);
   for (const fold of [0.28, 0.52, 0.76]) {
     contour(
       cubicPoints(
@@ -1502,8 +1301,8 @@ const buildAlice = (): HTMLCanvasElement => {
   ];
 
   for (const shoe of shoes) {
-    contour(shoe, 5.8, 1, true);
-    shade(shoe, 118, 422, 198, 446, 2.2, 3.4, 0.85);
+    contour(shoe, 5.8, 1, true, SHOE_INK);
+    shade(shoe, 118, 422, 198, 446, 2.2, 3.4, 0.85, SHOE_INK);
     const strapStart = shoe[0];
     const strapEnd = shoe[5];
     if (strapStart && strapEnd) {
@@ -1527,10 +1326,8 @@ const buildAlice = (): HTMLCanvasElement => {
   return canvas;
 };
 
-export const CINEMATIC_DURATION = 16;
 export const JAR_SPRITE_WIDTH = 190;
 export const JAR_SPRITE_HEIGHT = 250;
-export const HAND_SIZE = 124;
 export const JAR_SHELF_WIDTH = 260;
 export const JAR_SHELF_HEIGHT = 110;
 
@@ -1557,15 +1354,11 @@ const buildMarmaladeJar = (): HTMLCanvasElement => {
     sizePx: number,
     alpha: number,
     startAt = 0,
-    tracking = 0.45,
+    tracking = 0.9,
   ): void => {
     const font = grainFont(sizePx);
     const spaced = tracking * renderGrain;
     setText(ctx, text, path, font, alpha, startAt, spaced);
-    ctx.save();
-    ctx.translate(grainSpace(0.45), grainSpace(0.4));
-    setText(ctx, text, path, font, alpha * 0.8, startAt + 2, spaced);
-    ctx.restore();
   };
 
   const body = [
@@ -1597,7 +1390,7 @@ const buildMarmaladeJar = (): HTMLCanvasElement => {
   ctx.fillStyle = INK;
 
   // Dense outer contour, repeated a hair off-register like a pressed label.
-  label(SOURCE_PHRASES.jarLabel, [...body, firstBodyPoint], 8.4, 1, 0, 0.5);
+  label(SOURCE_PHRASES.jarLabel, [...body, firstBodyPoint], 8.4, 1, 0, 1.2);
 
   // Shoulder, sides and base bands.
   label(
@@ -1617,12 +1410,12 @@ const buildMarmaladeJar = (): HTMLCanvasElement => {
     0.9,
     0,
   );
-  label(SOURCE_PHRASES.orange, cubicPoints(38, 102, 30, 132, 30, 178, 44, 216, 18), 6.6, 0.9, 1);
+  label(SOURCE_PHRASES.orange, cubicPoints(38, 102, 30, 132, 30, 178, 44, 216, 18), 6.6, 0.5, 1);
   label(
     SOURCE_PHRASES.marmalade,
     cubicPoints(152, 102, 160, 132, 160, 178, 146, 216, 18),
     6.6,
-    0.9,
+    0.5,
     1,
   );
 
@@ -1663,14 +1456,6 @@ const buildMarmaladeJar = (): HTMLCanvasElement => {
   }
   ctx.globalAlpha = 1;
 
-  // Glass glints, kept near the rim so the middle stays blank.
-  for (const [x0, x1, text] of [
-    [58, 56, SOURCE_PHRASES.jar],
-    [130, 132, SOURCE_PHRASES.empty],
-  ] as const) {
-    label(text, cubicPoints(x0, 92, x1, 132, x1, 176, x0 + 6, 210, 18), 4.6, 0.28, 0);
-  }
-
   return canvas;
 };
 
@@ -1692,69 +1477,7 @@ const buildJarShelf = (): HTMLCanvasElement => {
   return canvas;
 };
 
-const buildReachingHand = (): HTMLCanvasElement => {
-  const canvas = document.createElement('canvas');
-  canvas.width = HAND_SIZE * 2;
-  canvas.height = HAND_SIZE * 2;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('2D canvas unavailable');
-
-  ctx.scale(2, 2);
-  ctx.fillStyle = INK;
-  ctx.textBaseline = 'middle';
-
-  const contour = (points: Point[], size: number, alpha: number, closed = false): void => {
-    const path = closed ? [...points, points[0] ?? { x: 0, y: 0 }] : points;
-    const xs = points.map((point) => point.x);
-    const ys = points.map((point) => point.y);
-    const span = Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
-    const detailScale = Math.min(renderGrain, 1.5 + Math.abs(span) / 50);
-    setText(ctx, ENGRAVING_TEXT, path, grainFont(size, detailScale), alpha, points.length + 7);
-  };
-
-  const palm = ellipsePoints(48, 58, 16, 19, 0.18, 36);
-  ctx.beginPath();
-  const first = palm[0] ?? { x: 32, y: 58 };
-  ctx.moveTo(first.x, first.y);
-  for (const point of palm) ctx.lineTo(point.x, point.y);
-  ctx.closePath();
-  ctx.fillStyle = '#fffdf6';
-  ctx.fill();
-  ctx.fillStyle = INK;
-  contour(palm, 5.4, 1, true);
-  contour(ellipsePoints(48, 58, 9, 12, 0.18, 24), 4, 0.45, true);
-  contour(cubicPoints(38, 58, 46, 56, 54, 56, 60, 60, 12), 3.8, 0.5);
-  contour(cubicPoints(42, 68, 48, 70, 54, 69, 58, 66, 10), 3.6, 0.4);
-
-  // Fingers: a pair of contours and a rounded tip make each one read as a finger, not a loop.
-  for (const [x0, y0, x1, y1, x2, y2] of [
-    [34, 44, 25, 20, 28, 9],
-    [43, 40, 37, 12, 40, 3],
-    [53, 40, 52, 11, 55, 3],
-    [63, 45, 67, 20, 70, 10],
-  ] as const) {
-    const finger = cubicPoints(x0, y0, x1, y1, x2, y2, x2 + 2, y2 + 5, 12);
-    const thick = [...offsetPoints(finger, 2.4), ...offsetPoints(finger, -2.4).reverse()];
-    contour(thick, 4.2, 0.95, true);
-    contour(ellipsePoints(x2 + 2, y2 + 5, 3, 3.4, 0, 12), 4, 0.9, true);
-    contour(linePoints(x0, y0 + 8, x2 + 1, y2 + 8), 3.2, 0.3);
-  }
-
-  // Thumb.
-  const thumb = cubicPoints(35, 60, 24, 56, 14, 54, 9, 58, 12);
-  contour([...offsetPoints(thumb, 3), ...offsetPoints(thumb, -3).reverse()], 4.4, 0.95, true);
-  contour(ellipsePoints(8, 59, 3.4, 3.8, 0.2, 12), 4, 0.9, true);
-
-  // Forearm and cuff, entering from the lower left.
-  const forearm = cubicPoints(44, 70, 34, 82, 18, 88, 4, 92, 18);
-  contour([...offsetPoints(forearm, 6), ...offsetPoints(forearm, -6).reverse()], 4.8, 0.9, true);
-  contour(offsetPoints(forearm, 1.5), 4, 0.35);
-  contour(cubicPoints(40, 74, 34, 78, 28, 80, 22, 82, 10), 4, 0.55);
-
-  return canvas;
-};
-
-export const INK_VEIL_HEIGHT = 180;
+export const INK_VEIL_HEIGHT = 90;
 
 /** Screen-space veil: only the bottom band sinks into unreadable ink. */
 const buildInkVeil = (): HTMLCanvasElement => {
@@ -1768,8 +1491,8 @@ const buildInkVeil = (): HTMLCanvasElement => {
   ctx.scale(scale, scale);
   const gradient = ctx.createLinearGradient(0, 0, 0, INK_VEIL_HEIGHT);
   gradient.addColorStop(0, 'rgba(11, 26, 44, 0)');
-  gradient.addColorStop(0.55, 'rgba(11, 26, 44, 0.5)');
-  gradient.addColorStop(1, 'rgba(11, 26, 44, 0.97)');
+  gradient.addColorStop(0.35, 'rgba(11, 26, 44, 0.35)');
+  gradient.addColorStop(1, 'rgba(11, 26, 44, 0.85)');
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, STAGE_WIDTH, INK_VEIL_HEIGHT);
 
@@ -1799,7 +1522,6 @@ export interface CinematicScene {
   readonly alice: HTMLCanvasElement;
   readonly jar: HTMLCanvasElement;
   readonly jarShelf: HTMLCanvasElement;
-  readonly hand: HTMLCanvasElement;
   readonly inkVeil: HTMLCanvasElement;
 }
 
@@ -1821,7 +1543,6 @@ export const buildCinematic = (grain = CONTOUR_GRAIN): CinematicScene => {
     alice: buildAlice(),
     jar: buildMarmaladeJar(),
     jarShelf: buildJarShelf(),
-    hand: buildReachingHand(),
     inkVeil: buildInkVeil(),
   };
 };

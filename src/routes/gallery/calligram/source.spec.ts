@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  CINEMATIC_TEXT,
-  READABLE_TEXT,
   SHORT_TEXT,
-  SOURCE_PARAGRAPH,
   SOURCE_GLYPHS,
+  SOURCE_PARAGRAPH,
   SOURCE_PHRASES,
   SOURCE_WORDS,
 } from './source.js';
@@ -23,9 +21,7 @@ describe('calligram source text', () => {
     }
   });
 
-  it('repeats only the paragraph', () => {
-    expect(SOURCE_PARAGRAPH).toContain(READABLE_TEXT);
+  it('keeps the short engraving excerpt inside the paragraph', () => {
     expect(SOURCE_PARAGRAPH).toContain(SHORT_TEXT);
-    expect(CINEMATIC_TEXT.replaceAll(SOURCE_PARAGRAPH, '').trim()).toBe('');
   });
 });

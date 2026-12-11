@@ -50,9 +50,5 @@ export const SOURCE_GLYPHS = {
   joint: 'l',
 } as const;
 
-export const READABLE_TEXT = SOURCE_PARAGRAPH;
-
 export const SHORT_TEXT =
   'Either the well was very deep, or she fell very slowly, for she had plenty of time as she went down to look about her and to wonder what was going to happen next.';
-
-export const CINEMATIC_TEXT = `${SOURCE_PARAGRAPH} ${SOURCE_PARAGRAPH} ${SOURCE_PARAGRAPH} ${SOURCE_PARAGRAPH}`;
