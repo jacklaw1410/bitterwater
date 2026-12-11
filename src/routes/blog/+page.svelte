@@ -86,7 +86,7 @@
     border-radius: var(--radius-lg);
     color: var(--text-primary);
     display: block;
-    padding: var(--space-4);
+    padding: var(--space-4) var(--space-0);
     text-decoration: none;
     transition:
       background-color var(--duration-fast) var(--ease-in-out),
