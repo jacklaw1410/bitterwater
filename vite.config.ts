@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 
 import adapter from '@sveltejs/adapter-static';
@@ -8,10 +9,23 @@ import type { Plugin, UserConfig } from 'vite';
 import devtoolsJson from 'vite-plugin-devtools-json';
 import { defineConfig } from 'vitest/config';
 
-import { resolveBuildConfig, resolveBuildMode } from './src/lib/build-config.ts';
+import { resolveBuildConfig, resolveBuildMode, type GitBuildInfo } from './src/lib/build-config.ts';
 
 const dirname = import.meta.dirname;
-const buildConfig = resolveBuildConfig(process.env, resolveBuildMode(process.env));
+
+/** Local git state passed into build config resolution; empty when git is unavailable. */
+const gitBuildInfo = (): GitBuildInfo => {
+  try {
+    const options = { cwd: dirname, encoding: 'utf8' } as const;
+    const sha = execFileSync('git', ['rev-parse', 'HEAD'], options).trim();
+    const dirty = execFileSync('git', ['status', '--porcelain'], options).trim().length > 0;
+    return { sha, dirty };
+  } catch {
+    return {};
+  }
+};
+
+const buildConfig = resolveBuildConfig(process.env, resolveBuildMode(process.env), gitBuildInfo());
 
 type StorybookTest = (options?: { configDir: string }) => Promise<Plugin[]>;
 
@@ -25,6 +39,7 @@ export default defineConfig(async () => {
   return {
     define: {
       __INDEXABLE__: JSON.stringify(buildConfig.indexable),
+      __VERSION__: JSON.stringify(buildConfig.version),
     },
     plugins: [
       sveltekit({
