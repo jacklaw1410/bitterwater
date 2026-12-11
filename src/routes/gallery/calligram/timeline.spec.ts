@@ -80,8 +80,8 @@ describe('cinematic timeline', () => {
     expect(frameAt(beatById('dark').endsAt).zoom).toBeLessThan(1.15);
     expect(frameAt(beatById('sides').endsAt).zoom).toBeGreaterThan(1.12);
     expect(frameAt(jarEnd).zoom).toBeLessThan(1.3);
-    expect(frameAt(CINEMATIC_DURATION - 0.5).zoom).toBeGreaterThan(1.3);
-    expect(frameAt(CINEMATIC_DURATION - 0.5).zoom).toBeLessThan(1.5);
+    expect(frameAt(CINEMATIC_DURATION - 0.5).zoom).toBeGreaterThan(1.45);
+    expect(frameAt(CINEMATIC_DURATION - 0.5).zoom).toBeLessThan(1.75);
   });
 
   it('swings to the shelves during the sides beat', () => {
@@ -104,7 +104,7 @@ describe('cinematic timeline', () => {
     expect(held.alpha).toBeGreaterThan(0.5);
     expect(held.scale).toBeLessThan(0.8);
     expect(held.scale).toBeGreaterThan(0.6);
-    expect(held.y).toBeGreaterThan(330);
+    expect(held.y).toBeGreaterThan(285);
     expect(frameAt(CINEMATIC_DURATION - 0.2).jar.alpha).toBeLessThan(0.2);
   });
 

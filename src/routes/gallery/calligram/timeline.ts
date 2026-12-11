@@ -187,9 +187,9 @@ export const frameAt = (elapsed: number): FramePose => {
     [dark.endsAt - 0.5, 26],
     [sides.startsAt + 1, 6],
     [jarBeat.endsAt, 2],
-    [empty.startsAt + 0.8, -30],
-    [CINEMATIC_DURATION - 0.4, -46],
-    [CINEMATIC_DURATION, -42],
+    [empty.startsAt + 0.8, -38],
+    [CINEMATIC_DURATION - 0.4, -62],
+    [CINEMATIC_DURATION, -58],
   ]);
   const sidesMid = sides.startsAt + (sides.endsAt - sides.startsAt) * 0.55;
   const zoom = sampleKeys(at, [
@@ -199,9 +199,9 @@ export const frameAt = (elapsed: number): FramePose => {
     [sidesMid, 1.2],
     [sides.endsAt, 1.18],
     [jarBeat.endsAt, 1.16],
-    [empty.startsAt + 1, 1.3],
-    [CINEMATIC_DURATION - 0.3, 1.38],
-    [CINEMATIC_DURATION, 1.35],
+    [empty.startsAt + 1, 1.42],
+    [CINEMATIC_DURATION - 0.3, 1.5],
+    [CINEMATIC_DURATION, 1.47],
   ]);
   const cameraTilt = sampleKeys(at, [
     [0, 0],
@@ -263,7 +263,7 @@ export const frameAt = (elapsed: number): FramePose => {
       // Smaller and fully in frame beside her hand (panel 5): at 0.94 the blank
       // centre became a white oval that swallowed the shelf and cropped at right.
       x: 664 - 34 * pull - 18 * tilt,
-      y: 272 - 24 * pull + 88 * tilt,
+      y: 272 - 24 * pull + 58 * tilt,
       rotation: -0.12 * pull + 0.4 * tilt,
       scale: 0.86 - 0.1 * tilt,
       reach,

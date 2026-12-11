@@ -887,15 +887,57 @@ export interface WallLayer {
 export const ALICE_WIDTH = 320;
 export const ALICE_HEIGHT = 480;
 
-const buildAlice = (): HTMLCanvasElement => {
+export type AlicePartMode = 'base' | 'head' | 'armL' | 'armR' | 'legL' | 'legR';
+
+export interface AlicePart {
+  readonly canvas: HTMLCanvasElement;
+  /** Bounds of the part in full-sprite coordinates. */
+  readonly offsetX: number;
+  readonly offsetY: number;
+  readonly width: number;
+  readonly height: number;
+  /** Pivot in full-sprite coordinates (neck, shoulders, hips). */
+  readonly pivotX: number;
+  readonly pivotY: number;
+}
+
+export interface AliceRig {
+  readonly base: AlicePart;
+  readonly head: AlicePart;
+  readonly armL: AlicePart;
+  readonly armR: AlicePart;
+  readonly legL: AlicePart;
+  readonly legR: AlicePart;
+}
+
+const ALICE_PART_BOUNDS: Record<
+  AlicePartMode,
+  { x: number; y: number; width: number; height: number; pivotX: number; pivotY: number }
+> = {
+  base: { x: 0, y: 0, width: ALICE_WIDTH, height: ALICE_HEIGHT, pivotX: 160, pivotY: 240 },
+  head: { x: 30, y: 8, width: 212, height: 210, pivotX: 161, pivotY: 152 },
+  armL: { x: 0, y: 132, width: 148, height: 112, pivotX: 122, pivotY: 172 },
+  armR: { x: 172, y: 132, width: 148, height: 112, pivotX: 190, pivotY: 172 },
+  legL: { x: 108, y: 358, width: 58, height: 102, pivotX: 148, pivotY: 372 },
+  legR: { x: 154, y: 358, width: 58, height: 102, pivotX: 172, pivotY: 372 },
+};
+
+/**
+ * One articulated piece of Alice, drawn in full-sprite coordinates then cropped to its bounds, so
+ * the stage can swing limbs around their pivots instead of rippling one frozen figure. Every part
+ * is the same word-contour art as the old single sprite.
+ */
+const buildAlicePart = (mode: AlicePartMode): AlicePart => {
+  const bounds = ALICE_PART_BOUNDS[mode];
   const scale = 2;
   const canvas = document.createElement('canvas');
-  canvas.width = ALICE_WIDTH * scale;
-  canvas.height = ALICE_HEIGHT * scale;
+  canvas.width = bounds.width * scale;
+  canvas.height = bounds.height * scale;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('2D canvas unavailable');
 
   ctx.scale(scale, scale);
+  ctx.translate(-bounds.x, -bounds.y);
   ctx.fillStyle = INK;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -997,520 +1039,538 @@ const buildAlice = (): HTMLCanvasElement => {
     ctx.globalAlpha = 1;
   };
 
-  // Hair: a swept mass behind the face, a streaming tail to the left (panels 1, 3 show
-  // hair at twice head width), then loose strands that lift with the fall.
-  const hairMass = [
-    { x: 118, y: 92 },
-    { x: 108, y: 64 },
-    { x: 116, y: 40 },
-    { x: 134, y: 26 },
-    { x: 162, y: 20 },
-    { x: 190, y: 30 },
-    { x: 206, y: 52 },
-    { x: 214, y: 80 },
-    { x: 208, y: 112 },
-    { x: 196, y: 132 },
-    { x: 182, y: 142 },
-    { x: 172, y: 128 },
-    { x: 178, y: 106 },
-    { x: 180, y: 88 },
-    { x: 168, y: 78 },
-    { x: 146, y: 80 },
-    { x: 130, y: 88 },
-    { x: 118, y: 106 },
-    { x: 112, y: 124 },
-    { x: 110, y: 106 },
-  ];
-  paperFill(hairMass);
-  contour(hairMass, 5.8, 0.85, true, HAIR_INK);
-  shade(hairMass, 108, 22, 214, 142, 3.2, 5, 0.62, HAIR_INK);
+  if (mode === 'head') {
+    // Hair: a swept mass behind the face, a streaming tail to the left (panels 1, 3 show
+    // hair at twice head width), then loose strands that lift with the fall.
+    const hairMass = [
+      { x: 118, y: 92 },
+      { x: 108, y: 64 },
+      { x: 116, y: 40 },
+      { x: 134, y: 26 },
+      { x: 162, y: 20 },
+      { x: 190, y: 30 },
+      { x: 206, y: 52 },
+      { x: 214, y: 80 },
+      { x: 208, y: 112 },
+      { x: 196, y: 132 },
+      { x: 182, y: 142 },
+      { x: 172, y: 128 },
+      { x: 178, y: 106 },
+      { x: 180, y: 88 },
+      { x: 168, y: 78 },
+      { x: 146, y: 80 },
+      { x: 130, y: 88 },
+      { x: 118, y: 106 },
+      { x: 112, y: 124 },
+      { x: 110, y: 106 },
+    ];
+    paperFill(hairMass, '#ecc987');
+    contour(hairMass, 5.8, 0.85, true, HAIR_INK);
+    shade(hairMass, 108, 22, 214, 142, 3.2, 5, 0.62, HAIR_INK);
 
-  const hairTail = [
-    { x: 122, y: 58 },
-    { x: 94, y: 42 },
-    { x: 66, y: 50 },
-    { x: 48, y: 76 },
-    { x: 58, y: 104 },
-    { x: 84, y: 120 },
-    { x: 112, y: 122 },
-    { x: 126, y: 100 },
-    { x: 128, y: 76 },
-  ];
-  paperFill(hairTail);
-  contour(hairTail, 5, 0.55, true, HAIR_INK);
-  shade(hairTail, 48, 44, 128, 122, 3.6, 4.8, 0.55, HAIR_INK);
+    const hairTail = [
+      { x: 122, y: 58 },
+      { x: 94, y: 42 },
+      { x: 66, y: 50 },
+      { x: 48, y: 76 },
+      { x: 58, y: 104 },
+      { x: 84, y: 120 },
+      { x: 112, y: 122 },
+      { x: 126, y: 100 },
+      { x: 128, y: 76 },
+    ];
+    paperFill(hairTail, '#ecc987');
+    contour(hairTail, 5, 0.55, true, HAIR_INK);
+    shade(hairTail, 48, 44, 128, 122, 3.6, 4.8, 0.55, HAIR_INK);
 
-  const strandCount = Math.max(8, grainCount(16, 6));
-  for (let strand = 0; strand < strandCount; strand += 1) {
-    const t = strand / (strandCount - 1);
-    const rootX = 132 + t * 52;
-    const rootY = 34 + Math.sin(t * Math.PI) * 6;
-    const spread = (t - 0.5) * 2;
-    const tipX = 68 + t * 124 + spread * 12;
-    const tipY = 56 + Math.abs(spread) * 36 + (strand % 4) * 9;
-    contour(
-      cubicPoints(
-        rootX,
-        rootY,
-        rootX - 48 + t * 30,
-        rootY + 30,
-        tipX + spread * 18,
-        tipY - 30,
-        tipX,
-        tipY,
-        24,
-      ),
-      5.4 + (strand % 3) * 0.5,
-      0.75 + (strand % 3) * 0.07,
-      false,
-      HAIR_INK,
-    );
-  }
-
-  // Locks over the shoulders.
-  for (const [x, y, dx] of [
-    [122, 108, -28],
-    [120, 128, -20],
-    [196, 112, 26],
-    [200, 134, 18],
-  ] as const) {
-    contour(
-      cubicPoints(x, y, x + dx * 0.4, y + 30, x + dx * 0.7, y + 54, x + dx, y + 74, 18),
-      5.4,
-      0.6,
-      false,
-      HAIR_INK,
-    );
-  }
-
-  // Ribbon bow at the crown: black in every panel, and the darkest note in her hair.
-  for (const side of [-1, 1]) {
-    const loop = ellipsePoints(161 + side * 19, 35, 20, 14, side * 0.35, 30);
-    contour(loop, 6, 1, true, SHOE_INK);
-    contour(scalePoints(loop, 161 + side * 19, 35, 0.5), 4.6, 0.6, true, SHOE_INK);
-    contour(
-      cubicPoints(
-        157 + side * 4,
-        44,
-        149 + side * 13,
-        56,
-        145 + side * 19,
-        68,
-        141 + side * 22,
-        76,
-        12,
-      ),
-      5.4,
-      0.9,
-      false,
-      SHOE_INK,
-    );
-  }
-  contour(ellipsePoints(161, 38, 6, 7, 0, 18), 6, 1, true, SHOE_INK);
-
-  // Face and wonder expression. Features are glyphs, not filled shapes, and are sized to
-  // survive at shipped scale: anything under ~6px effective reads as noise, not detail.
-  // Pupils sit low and look down-round (Tenniel), never staring at the viewer.
-  const face = [
-    ...cubicPoints(130, 92, 132, 66, 152, 48, 172, 52, 20),
-    ...cubicPoints(172, 52, 186, 61, 193, 76, 192, 74, 14),
-    ...cubicPoints(192, 74, 198, 98, 190, 120, 174, 134, 18),
-    ...cubicPoints(174, 134, 160, 142, 144, 136, 136, 124, 18),
-    ...cubicPoints(136, 124, 128, 112, 126, 100, 130, 92, 14),
-  ];
-  paperFill(face, '#f7e8d5');
-  contour(face, 6.2, 1, true, FACE_INK);
-
-  // Feature strokes are dotted paragraph glyphs, not words: at face scale a single word is
-  // wider than the whole brow or mouth arc, so word-contours collapse into floating words
-  // or break off entirely. Dots step along the path and draw the intended line at any grain.
-  const dottedStroke = (
-    points: Point[],
-    sizePx: number,
-    alpha: number,
-    color: string,
-    gapPx = 2.6,
-  ): void => {
-    const lengths = pathLengths(points);
-    const total = lengths[lengths.length - 1] ?? 0;
-    ctx.fillStyle = color;
-    ctx.globalAlpha = alpha;
-    ctx.font = grainFont(sizePx, 1.2);
-    for (let distance = gapPx / 2; distance < total; distance += gapPx) {
-      const at = pointOnPath(points, lengths, distance);
-      ctx.save();
-      ctx.translate(at.x, at.y);
-      ctx.rotate(at.angle);
-      ctx.fillText(SOURCE_GLYPHS.mortar, 0, 0);
-      ctx.restore();
-    }
-    ctx.globalAlpha = 1;
-  };
-
-  for (const [eyeX, eyeY] of [
-    [149, 97],
-    [177, 97],
-  ] as const) {
-    // Calm eyelid arc anchoring the pupil; a dot alone reads as a hole.
-    dottedStroke(
-      cubicPoints(
-        eyeX - 7,
-        eyeY - 3,
-        eyeX - 2,
-        eyeY - 7,
-        eyeX + 5,
-        eyeY - 6,
-        eyeX + 8,
-        eyeY - 2,
-        20,
-      ),
-      8.5,
-      1,
-      FACE_INK,
-    );
-    // Pupil: fixed scale (grain-invariant), navy ink for maximum contrast on cream.
-    ctx.fillStyle = INK;
-    ctx.globalAlpha = 1;
-    ctx.font = grainFont(15, 1.5);
-    ctx.fillText(SOURCE_GLYPHS.mortar, eyeX, eyeY);
-    // Raised wondering brow, well clear of the lid arc.
-    dottedStroke(
-      cubicPoints(
-        eyeX - 10,
-        eyeY - 12,
-        eyeX - 3,
-        eyeY - 19,
-        eyeX + 4,
-        eyeY - 19,
-        eyeX + 10,
-        eyeY - 12,
-        24,
-      ),
-      9.5,
-      0.85,
-      FACE_INK,
-    );
-  }
-  // Mouth: two mirrored halves meeting at a centre dip. No nose or cheek ticks: at this
-  // scale they collapse into stray marks beside the mouth.
-  for (const half of [
-    cubicPoints(147, 122, 153, 126, 158, 127, 162, 126.5, 28),
-    cubicPoints(162, 126.5, 166, 127, 171, 126, 177, 122, 28),
-  ]) {
-    dottedStroke(half, 12, 1, FACE_INK);
-  }
-
-  // Neck and bodice.
-  contour(linePoints(154, 136, 152, 154), 4.8, 0.65);
-  contour(linePoints(172, 136, 174, 154), 4.8, 0.65);
-  const bodice = [
-    { x: 134, y: 154 },
-    { x: 150, y: 162 },
-    { x: 164, y: 164 },
-    { x: 180, y: 154 },
-    { x: 188, y: 168 },
-    { x: 182, y: 198 },
-    { x: 178, y: 206 },
-    { x: 142, y: 206 },
-    { x: 138, y: 198 },
-    { x: 132, y: 168 },
-  ];
-  paperFill(bodice);
-  contour(bodice, 6.8, 1, true, DRESS_INK);
-  shade(bodice, 140, 166, 182, 204, 5, 5, 0.38, DRESS_INK);
-  const bodiceFolds = grainCount(4, 2);
-  for (let fold = 0; fold < bodiceFolds; fold += 1) {
-    const t = fold / (bodiceFolds - 1);
-    contour(
-      cubicPoints(146 + t * 9, 164, 146 + t * 9, 178, 146 + t * 8, 190, 146 + t * 7, 202, 10),
-      4.4,
-      0.42,
-      false,
-      DRESS_INK,
-    );
-  }
-
-  // Puffed sleeves.
-  for (const side of [-1, 1]) {
-    const sleeve = ellipsePoints(156 + side * 44, 162, 19, 17, side * 0.2, 28);
-    paperFill(sleeve);
-    contour(sleeve, 6.6, 1, true, DRESS_INK);
-    shade(sleeve, 156 + side * 44 - 19, 146, 156 + side * 44 + 19, 178, 4, 5, 0.42, DRESS_INK);
-    contour(scalePoints(sleeve, 156 + side * 44, 162, 0.48), 4.6, 0.6, true, DRESS_INK);
-    contour(
-      cubicPoints(
-        156 + side * 34,
-        172,
-        156 + side * 42,
-        180,
-        156 + side * 48,
-        186,
-        156 + side * 52,
-        192,
-        10,
-      ),
-      4.2,
-      0.4,
-    );
-  }
-
-  // Outstretched arms and open hands.
-  const arms = [
-    [
-      { x: 122, y: 172 },
-      { x: 92, y: 196 },
-      { x: 62, y: 204 },
-      { x: 26, y: 212 },
-    ],
-    [
-      { x: 190, y: 172 },
-      { x: 220, y: 194 },
-      { x: 250, y: 202 },
-      { x: 294, y: 204 },
-    ],
-  ] as const;
-
-  for (const arm of arms) {
-    const curve = cubicPoints(
-      arm[0].x,
-      arm[0].y,
-      arm[1].x,
-      arm[1].y,
-      arm[2].x,
-      arm[2].y,
-      arm[3].x,
-      arm[3].y,
-      26,
-    );
-    // Paper band inside the arm so the limb knocks the wall text out behind her.
-    paperFill([...offsetPoints(curve, 7.5), ...offsetPoints(curve, -7.5).reverse()]);
-    contour(
-      [...offsetPoints(curve, 7.5), ...offsetPoints(curve, -7.5).reverse()],
-      6,
-      1,
-      true,
-      FACE_INK,
-    );
-    contour(offsetPoints(curve, 2), 4.6, 0.45, false, FACE_INK);
-
-    const handX = arm[3].x;
-    const handY = arm[3].y;
-    // Fingers point away from the body: left hand reaches left, right hand right.
-    const reachDir = handX < 160 ? -1 : 1;
-    const palm = ellipsePoints(handX, handY, 13, 10.5, 0.1 * reachDir, 24);
-    paperFill(palm);
-    contour(palm, 5.5, 1, true, FACE_INK);
-    contour(ellipsePoints(handX, handY, 4, 3, 0.1, 12), 4.2, 0.5, true);
-    for (let finger = 0; finger < 4; finger += 1) {
-      const angle = -0.9 + finger * 0.55;
-      const fx = handX + reachDir * Math.cos(angle) * 18;
-      const fy = handY + Math.sin(angle) * 15;
+    const strandCount = Math.max(8, grainCount(16, 6));
+    for (let strand = 0; strand < strandCount; strand += 1) {
+      const t = strand / (strandCount - 1);
+      const rootX = 132 + t * 52;
+      const rootY = 34 + Math.sin(t * Math.PI) * 6;
+      const spread = (t - 0.5) * 2;
+      const tipX = 68 + t * 124 + spread * 12;
+      const tipY = 56 + Math.abs(spread) * 36 + (strand % 4) * 9;
       contour(
         cubicPoints(
-          handX,
-          handY,
-          handX + reachDir * Math.cos(angle) * 10,
-          handY + Math.sin(angle) * 7,
-          fx,
-          fy,
-          fx + reachDir * 2,
-          fy + 3,
-          10,
+          rootX,
+          rootY,
+          rootX - 48 + t * 30,
+          rootY + 30,
+          tipX + spread * 18,
+          tipY - 30,
+          tipX,
+          tipY,
+          24,
         ),
-        5,
+        5.4 + (strand % 3) * 0.5,
+        0.75 + (strand % 3) * 0.07,
+        false,
+        HAIR_INK,
+      );
+    }
+
+    // Locks over the shoulders.
+    for (const [x, y, dx] of [
+      [122, 108, -28],
+      [120, 128, -20],
+      [196, 112, 26],
+      [200, 134, 18],
+    ] as const) {
+      contour(
+        cubicPoints(x, y, x + dx * 0.4, y + 30, x + dx * 0.7, y + 54, x + dx, y + 74, 18),
+        5.4,
+        0.6,
+        false,
+        HAIR_INK,
+      );
+    }
+
+    // Ribbon bow at the crown: black in every panel, and the darkest note in her hair.
+    for (const side of [-1, 1]) {
+      const loop = ellipsePoints(161 + side * 19, 35, 20, 14, side * 0.35, 30);
+      contour(loop, 6, 1, true, SHOE_INK);
+      contour(scalePoints(loop, 161 + side * 19, 35, 0.5), 4.6, 0.6, true, SHOE_INK);
+      contour(
+        cubicPoints(
+          157 + side * 4,
+          44,
+          149 + side * 13,
+          56,
+          145 + side * 19,
+          68,
+          141 + side * 22,
+          76,
+          12,
+        ),
+        5.4,
+        0.9,
+        false,
+        SHOE_INK,
+      );
+    }
+    contour(ellipsePoints(161, 38, 6, 7, 0, 18), 6, 1, true, SHOE_INK);
+
+    // Face and wonder expression. Features are glyphs, not filled shapes, and are sized to
+    // survive at shipped scale: anything under ~6px effective reads as noise, not detail.
+    // Pupils sit low and look down-round (Tenniel), never staring at the viewer.
+    const face = [
+      ...cubicPoints(126, 92, 128, 66, 152, 48, 172, 52, 20),
+      ...cubicPoints(172, 52, 186, 61, 193, 76, 192, 74, 14),
+      ...cubicPoints(192, 74, 202, 98, 194, 120, 174, 134, 18),
+      ...cubicPoints(174, 134, 160, 142, 144, 136, 136, 124, 18),
+      ...cubicPoints(132, 124, 124, 112, 122, 100, 126, 92, 14),
+    ];
+    paperFill(face, '#f7e8d5');
+    contour(face, 6.2, 1, true, FACE_INK);
+
+    // Feature strokes are dotted paragraph glyphs, not words: at face scale a single word is
+    // wider than the whole brow or mouth arc, so word-contours collapse into floating words
+    // or break off entirely. Dots step along the path and draw the intended line at any grain.
+    const dottedStroke = (
+      points: Point[],
+      sizePx: number,
+      alpha: number,
+      color: string,
+      gapPx = 2.6,
+    ): void => {
+      const lengths = pathLengths(points);
+      const total = lengths[lengths.length - 1] ?? 0;
+      ctx.fillStyle = color;
+      ctx.globalAlpha = alpha;
+      ctx.font = grainFont(sizePx, 1.2);
+      for (let distance = gapPx / 2; distance < total; distance += gapPx) {
+        const at = pointOnPath(points, lengths, distance);
+        ctx.save();
+        ctx.translate(at.x, at.y);
+        ctx.rotate(at.angle);
+        ctx.fillText(SOURCE_GLYPHS.mortar, 0, 0);
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    };
+
+    for (const eye of [
+      { x: 150, y: 97, pupil: 12, lidW: 6, browW: 9 },
+      { x: 180, y: 97, pupil: 16, lidW: 8, browW: 11 },
+    ]) {
+      const eyeX = eye.x;
+      const eyeY = eye.y;
+      // Calm eyelid arc anchoring the pupil; a dot alone reads as a hole.
+      dottedStroke(
+        cubicPoints(
+          eyeX - eye.lidW,
+          eyeY - 3,
+          eyeX - 2,
+          eyeY - 7,
+          eyeX + 4,
+          eyeY - 6,
+          eyeX + eye.lidW + 1,
+          eyeY - 2,
+          20,
+        ),
+        8.5,
+        1,
+        FACE_INK,
+      );
+      // Pupil: fixed scale (grain-invariant), navy ink for maximum contrast on cream.
+      ctx.fillStyle = INK;
+      ctx.globalAlpha = 1;
+      ctx.font = grainFont(eye.pupil, 1.5);
+      ctx.fillText(SOURCE_GLYPHS.mortar, eyeX, eyeY);
+      // Raised wondering brow, well clear of the lid arc.
+      dottedStroke(
+        cubicPoints(
+          eyeX - eye.browW,
+          eyeY - 12,
+          eyeX - 3,
+          eyeY - 19,
+          eyeX + 4,
+          eyeY - 19,
+          eyeX + eye.browW,
+          eyeY - 12,
+          24,
+        ),
+        9.5,
         0.85,
+        FACE_INK,
+      );
+    }
+    // Nose: one small profile bump on the near edge (three-quarter turn).
+    dottedStroke(cubicPoints(194, 104, 202, 110, 202, 115, 195, 118, 16), 8, 0.8, FACE_INK);
+    // Mouth: two mirrored halves meeting at a centre dip, shifted toward the near cheek.
+    // No cheek ticks: at this scale they collapse into stray marks beside the mouth.
+    for (const half of [
+      cubicPoints(150, 122, 156, 126, 161, 127, 165, 126.5, 28),
+      cubicPoints(165, 126.5, 169, 127, 174, 126, 180, 122, 28),
+    ]) {
+      dottedStroke(half, 12, 1, FACE_INK);
+    }
+  }
+
+  if (mode === 'base') {
+    // Neck and bodice.
+    contour(linePoints(154, 136, 152, 154), 4.8, 0.65);
+    contour(linePoints(172, 136, 174, 154), 4.8, 0.65);
+    const bodice = [
+      { x: 134, y: 154 },
+      { x: 150, y: 162 },
+      { x: 164, y: 164 },
+      { x: 180, y: 154 },
+      { x: 188, y: 168 },
+      { x: 182, y: 198 },
+      { x: 178, y: 206 },
+      { x: 142, y: 206 },
+      { x: 138, y: 198 },
+      { x: 132, y: 168 },
+    ];
+    paperFill(bodice, '#b7c9e6');
+    contour(bodice, 6.8, 1, true, DRESS_INK);
+    shade(bodice, 140, 166, 182, 204, 5, 5, 0.38, DRESS_INK);
+    const bodiceFolds = grainCount(4, 2);
+    for (let fold = 0; fold < bodiceFolds; fold += 1) {
+      const t = fold / (bodiceFolds - 1);
+      contour(
+        cubicPoints(146 + t * 9, 164, 146 + t * 9, 178, 146 + t * 8, 190, 146 + t * 7, 202, 10),
+        4.4,
+        0.42,
+        false,
+        DRESS_INK,
       );
     }
   }
 
-  // Skirt: dense side panels, open apron, scalloped petticoat.
-  const skirt = [
-    { x: 144, y: 204 },
-    { x: 182, y: 204 },
-    { x: 214, y: 246 },
-    { x: 242, y: 322 },
-    { x: 238, y: 348 },
-    { x: 210, y: 360 },
-    { x: 178, y: 350 },
-    { x: 150, y: 362 },
-    { x: 116, y: 354 },
-    { x: 82, y: 344 },
-    { x: 76, y: 334 },
-    { x: 94, y: 252 },
-    { x: 140, y: 204 },
-  ];
-  paperFill(skirt);
-  contour(skirt, 7.2, 1, true, DRESS_INK);
+  if (mode === 'armL' || mode === 'armR') {
+    // Puffed sleeves.
+    for (const side of [-1, 1]) {
+      if ((mode === 'armL') !== side < 0) continue;
+      const sleeve = ellipsePoints(156 + side * 44, 162, 19, 17, side * 0.2, 28);
+      paperFill(sleeve, '#b7c9e6');
+      contour(sleeve, 6.6, 1, true, DRESS_INK);
+      shade(sleeve, 156 + side * 44 - 19, 146, 156 + side * 44 + 19, 178, 4, 5, 0.42, DRESS_INK);
+      contour(scalePoints(sleeve, 156 + side * 44, 162, 0.48), 4.6, 0.6, true, DRESS_INK);
+      contour(
+        cubicPoints(
+          156 + side * 34,
+          172,
+          156 + side * 42,
+          180,
+          156 + side * 48,
+          186,
+          156 + side * 52,
+          192,
+          10,
+        ),
+        4.2,
+        0.4,
+      );
+    }
 
-  shade(
-    [
-      { x: 142, y: 204 },
-      { x: 94, y: 252 },
-      { x: 76, y: 334 },
-      { x: 116, y: 354 },
-      { x: 150, y: 362 },
-      { x: 152, y: 206 },
-    ],
-    76,
-    208,
-    154,
-    362,
-    3,
-    6.2,
-    0.78,
-    DRESS_INK,
-  );
-  shade(
-    [
+    // Outstretched arms and open hands.
+    const arms = [
+      [
+        { x: 122, y: 172 },
+        { x: 92, y: 196 },
+        { x: 62, y: 204 },
+        { x: 26, y: 212 },
+      ],
+      [
+        { x: 190, y: 172 },
+        { x: 220, y: 194 },
+        { x: 250, y: 202 },
+        { x: 294, y: 204 },
+      ],
+    ] as const;
+
+    for (const [index, arm] of arms.entries()) {
+      if ((mode === 'armL') !== (index === 0)) continue;
+      const curve = cubicPoints(
+        arm[0].x,
+        arm[0].y,
+        arm[1].x,
+        arm[1].y,
+        arm[2].x,
+        arm[2].y,
+        arm[3].x,
+        arm[3].y,
+        26,
+      );
+      // Paper band inside the arm so the limb knocks the wall text out behind her.
+      paperFill([...offsetPoints(curve, 7.5), ...offsetPoints(curve, -7.5).reverse()]);
+      contour(
+        [...offsetPoints(curve, 7.5), ...offsetPoints(curve, -7.5).reverse()],
+        6,
+        1,
+        true,
+        FACE_INK,
+      );
+      contour(offsetPoints(curve, 2), 4.6, 0.45, false, FACE_INK);
+
+      const handX = arm[3].x;
+      const handY = arm[3].y;
+      // Fingers point away from the body: left hand reaches left, right hand right.
+      const reachDir = handX < 160 ? -1 : 1;
+      const palm = ellipsePoints(handX, handY, 13, 10.5, 0.1 * reachDir, 24);
+      paperFill(palm);
+      contour(palm, 5.5, 1, true, FACE_INK);
+      contour(ellipsePoints(handX, handY, 4, 3, 0.1, 12), 4.2, 0.5, true);
+      for (let finger = 0; finger < 4; finger += 1) {
+        const angle = -0.9 + finger * 0.55;
+        const fx = handX + reachDir * Math.cos(angle) * 18;
+        const fy = handY + Math.sin(angle) * 15;
+        contour(
+          cubicPoints(
+            handX,
+            handY,
+            handX + reachDir * Math.cos(angle) * 10,
+            handY + Math.sin(angle) * 7,
+            fx,
+            fy,
+            fx + reachDir * 2,
+            fy + 3,
+            10,
+          ),
+          5,
+          0.85,
+        );
+      }
+    }
+  }
+
+  if (mode === 'base') {
+    // Skirt: dense side panels, open apron, scalloped petticoat.
+    const skirt = [
+      { x: 144, y: 204 },
       { x: 182, y: 204 },
       { x: 214, y: 246 },
       { x: 242, y: 322 },
       { x: 238, y: 348 },
       { x: 210, y: 360 },
       { x: 178, y: 350 },
-      { x: 176, y: 206 },
-    ],
-    176,
-    208,
-    242,
-    360,
-    3,
-    6.2,
-    0.78,
-    DRESS_INK,
-  );
+      { x: 150, y: 362 },
+      { x: 116, y: 354 },
+      { x: 82, y: 344 },
+      { x: 76, y: 334 },
+      { x: 94, y: 252 },
+      { x: 140, y: 204 },
+    ];
+    paperFill(skirt, '#b7c9e6');
+    contour(skirt, 7.2, 1, true, DRESS_INK);
 
-  const skirtFolds = grainCount(5, 2);
-  for (let fold = 0; fold < skirtFolds; fold += 1) {
-    const t = fold / (skirtFolds - 1);
-    contour(
-      cubicPoints(144 - t * 2, 208, 112 - t * 24, 258, 92 - t * 12, 318, 84 + t * 28, 348, 20),
-      4.8,
-      0.45,
-      false,
+    shade(
+      [
+        { x: 142, y: 204 },
+        { x: 94, y: 252 },
+        { x: 76, y: 334 },
+        { x: 116, y: 354 },
+        { x: 150, y: 362 },
+        { x: 152, y: 206 },
+      ],
+      76,
+      208,
+      154,
+      362,
+      3,
+      6.2,
+      0.78,
       DRESS_INK,
     );
-  }
-  const farSkirtFolds = grainCount(4, 2);
-  for (let fold = 0; fold < farSkirtFolds; fold += 1) {
-    const t = fold / (farSkirtFolds - 1);
-    contour(
-      cubicPoints(180 + t * 2, 208, 208 + t * 14, 258, 226 + t * 10, 314, 232 + t * 8, 350, 20),
-      4.8,
-      0.45,
-      false,
+    shade(
+      [
+        { x: 182, y: 204 },
+        { x: 214, y: 246 },
+        { x: 242, y: 322 },
+        { x: 238, y: 348 },
+        { x: 210, y: 360 },
+        { x: 178, y: 350 },
+        { x: 176, y: 206 },
+      ],
+      176,
+      208,
+      242,
+      360,
+      3,
+      6.2,
+      0.78,
       DRESS_INK,
     );
+
+    const skirtFolds = grainCount(5, 2);
+    for (let fold = 0; fold < skirtFolds; fold += 1) {
+      const t = fold / (skirtFolds - 1);
+      contour(
+        cubicPoints(144 - t * 2, 208, 112 - t * 24, 258, 92 - t * 12, 318, 84 + t * 28, 348, 20),
+        4.8,
+        0.45,
+        false,
+        DRESS_INK,
+      );
+    }
+    const farSkirtFolds = grainCount(4, 2);
+    for (let fold = 0; fold < farSkirtFolds; fold += 1) {
+      const t = fold / (farSkirtFolds - 1);
+      contour(
+        cubicPoints(180 + t * 2, 208, 208 + t * 14, 258, 226 + t * 10, 314, 232 + t * 8, 350, 20),
+        4.8,
+        0.45,
+        false,
+        DRESS_INK,
+      );
+    }
+
+    // Petticoat ruffle, a scalloped second hem.
+    const ruffle: Point[] = [];
+    for (let step = 0; step <= 10; step += 1) {
+      const t = step / 10;
+      ruffle.push({
+        x: 82 + t * 164,
+        y: 340 + Math.sin(t * Math.PI) * 4 + (step % 2 === 0 ? 0 : 10),
+      });
+    }
+    for (let step = 10; step >= 0; step -= 1) {
+      const t = step / 10;
+      ruffle.push({
+        x: 84 + t * 158,
+        y: 374 + Math.sin(t * Math.PI * 5) * 5,
+      });
+    }
+    paperFill(ruffle);
+    contour(ruffle, 6.4, 0.9, true, DRESS_INK);
+    contour(cubicPoints(100, 354, 140, 366, 190, 364, 232, 350, 24), 4.8, 0.46);
+
+    // Apron: bib, straps, skirt and a faint scalloped hem.
+    const bib = [
+      { x: 146, y: 164 },
+      { x: 176, y: 162 },
+      { x: 180, y: 202 },
+      { x: 142, y: 202 },
+    ];
+    paperFill(bib);
+    contour(bib, 6.4, 1, true);
+    shade(bib, 144, 168, 178, 200, 13, 3.8, 0.06);
+
+    const apron = [
+      { x: 144, y: 204 },
+      { x: 102, y: 300 },
+      { x: 96, y: 334 },
+      { x: 112, y: 342 },
+      { x: 134, y: 338 },
+      { x: 156, y: 344 },
+      { x: 180, y: 338 },
+      { x: 204, y: 342 },
+      { x: 220, y: 332 },
+      { x: 212, y: 300 },
+      { x: 176, y: 204 },
+    ];
+    paperFill(apron);
+    contour(apron, 7, 1, true);
+    // Apron stays near-white paper against the now-solid blue skirt either side.
+    shade(apron, 96, 206, 220, 344, 9, 3.8, 0.16);
+    for (const fold of [0.28, 0.52, 0.76]) {
+      contour(
+        cubicPoints(
+          144 + fold * 32,
+          210,
+          130 + fold * 54,
+          260,
+          120 + fold * 74,
+          306,
+          114 + fold * 88,
+          336,
+          16,
+        ),
+        4.4,
+        0.38,
+      );
+    }
+    contour(cubicPoints(142, 202, 128, 194, 118, 196, 110, 204, 10), 5.4, 0.85);
+    contour(cubicPoints(178, 202, 192, 194, 202, 196, 210, 204, 10), 5.4, 0.85);
+    contour(linePoints(146, 164, 140, 150), 5.2, 0.85);
+    contour(linePoints(176, 162, 182, 148), 5.2, 0.85);
+    contour(linePoints(142, 202, 180, 202), 6, 0.9);
+    // Waist knot: the pinafore tie focal point in panels 1 and 3.
+    contour(ellipsePoints(161, 202, 7, 5, 0, 16), 5.4, 1, true);
   }
 
-  // Petticoat ruffle, a scalloped second hem.
-  const ruffle: Point[] = [];
-  for (let step = 0; step <= 10; step += 1) {
-    const t = step / 10;
-    ruffle.push({
-      x: 82 + t * 164,
-      y: 340 + Math.sin(t * Math.PI) * 4 + (step % 2 === 0 ? 0 : 10),
-    });
-  }
-  for (let step = 10; step >= 0; step -= 1) {
-    const t = step / 10;
-    ruffle.push({
-      x: 84 + t * 158,
-      y: 374 + Math.sin(t * Math.PI * 5) * 5,
-    });
-  }
-  paperFill(ruffle);
-  contour(ruffle, 6.4, 0.9, true, DRESS_INK);
-  contour(cubicPoints(100, 354, 140, 366, 190, 364, 232, 350, 24), 4.8, 0.46);
-
-  // Apron: bib, straps, skirt and a faint scalloped hem.
-  const bib = [
-    { x: 146, y: 164 },
-    { x: 176, y: 162 },
-    { x: 180, y: 202 },
-    { x: 142, y: 202 },
-  ];
-  paperFill(bib);
-  contour(bib, 6.4, 1, true);
-  shade(bib, 144, 168, 178, 200, 13, 3.8, 0.06);
-
-  const apron = [
-    { x: 144, y: 204 },
-    { x: 102, y: 300 },
-    { x: 96, y: 334 },
-    { x: 112, y: 342 },
-    { x: 134, y: 338 },
-    { x: 156, y: 344 },
-    { x: 180, y: 338 },
-    { x: 204, y: 342 },
-    { x: 220, y: 332 },
-    { x: 212, y: 300 },
-    { x: 176, y: 204 },
-  ];
-  paperFill(apron);
-  contour(apron, 7, 1, true);
-  // Apron stays near-white paper against the now-solid blue skirt either side.
-  shade(apron, 96, 206, 220, 344, 9, 3.8, 0.16);
-  for (const fold of [0.28, 0.52, 0.76]) {
-    contour(
-      cubicPoints(
-        144 + fold * 32,
-        210,
-        130 + fold * 54,
-        260,
-        120 + fold * 74,
-        306,
-        114 + fold * 88,
-        336,
-        16,
-      ),
-      4.4,
-      0.38,
-    );
-  }
-  contour(cubicPoints(142, 202, 128, 194, 118, 196, 110, 204, 10), 5.4, 0.85);
-  contour(cubicPoints(178, 202, 192, 194, 202, 196, 210, 204, 10), 5.4, 0.85);
-  contour(linePoints(146, 164, 140, 150), 5.2, 0.85);
-  contour(linePoints(176, 162, 182, 148), 5.2, 0.85);
-  contour(linePoints(142, 202, 180, 202), 6, 0.9);
-  // Waist knot: the pinafore tie focal point in panels 1 and 3.
-  contour(ellipsePoints(161, 202, 7, 5, 0, 16), 5.4, 1, true);
-
-  // Stockings and black shoes.
-  for (const [hipX, ankleX] of [
-    [148, 140],
-    [172, 176],
-  ] as const) {
+  if (mode === 'legL' || mode === 'legR') {
+    // One leg: stocking over a paper band, shoe with strap. Built per side so the
+    // stage can swing each leg around its hip pivot.
+    const legPairs = [
+      [148, 140],
+      [172, 176],
+    ] as const;
+    const legIndex = mode === 'legL' ? 0 : 1;
+    const pair = legPairs[legIndex] ?? legPairs[0];
+    const hipX = pair[0];
+    const ankleX = pair[1];
     const leg = cubicPoints(hipX, 372, hipX - 2, 394, ankleX, 408, ankleX, 424, 14);
     const stocking = [...offsetPoints(leg, 4.2), ...offsetPoints(leg, -4.2).reverse()];
     paperFill(stocking);
     contour(stocking, 5.4, 0.85, true);
     contour(offsetPoints(leg, 1.2), 3.8, 0.34);
     contour(linePoints(ankleX - 5, 420, ankleX + 5, 421), 3.6, 0.45);
-  }
 
-  const shoes = [
-    [
-      { x: 140, y: 422 },
-      { x: 128, y: 430 },
-      { x: 120, y: 438 },
-      { x: 122, y: 444 },
-      { x: 137, y: 446 },
-      { x: 147, y: 439 },
-      { x: 146, y: 428 },
-    ],
-    [
-      { x: 176, y: 422 },
-      { x: 188, y: 430 },
-      { x: 196, y: 438 },
-      { x: 194, y: 444 },
-      { x: 179, y: 446 },
-      { x: 169, y: 439 },
-      { x: 170, y: 428 },
-    ],
-  ];
-
-  for (const shoe of shoes) {
+    const shoe = (
+      legIndex === 0
+        ? [
+            { x: 140, y: 422 },
+            { x: 128, y: 430 },
+            { x: 120, y: 438 },
+            { x: 122, y: 444 },
+            { x: 137, y: 446 },
+            { x: 147, y: 439 },
+            { x: 146, y: 428 },
+          ]
+        : [
+            { x: 176, y: 422 },
+            { x: 188, y: 430 },
+            { x: 196, y: 438 },
+            { x: 194, y: 444 },
+            { x: 179, y: 446 },
+            { x: 169, y: 439 },
+            { x: 170, y: 428 },
+          ]
+    ) as Point[];
     contour(shoe, 6.4, 1, true, SHOE_INK);
     shade(shoe, 118, 422, 198, 446, 2, 4, 0.95, SHOE_INK);
     const strapStart = shoe[0];
@@ -1520,21 +1580,42 @@ const buildAlice = (): HTMLCanvasElement => {
     }
   }
 
-  // Ink flecks for the turn of the fall.
-  for (const [x, y] of [
-    [106, 190],
-    [226, 238],
-    [140, 368],
-    [246, 316],
-  ] as const) {
-    ctx.globalAlpha = 0.45;
-    ctx.font = grainFont(5);
-    ctx.fillText(SOURCE_GLYPHS.mortar, x, y);
+  if (mode === 'base') {
+    // Ink flecks for the turn of the fall.
+    for (const [x, y] of [
+      [106, 190],
+      [226, 238],
+      [140, 368],
+      [246, 316],
+    ] as const) {
+      ctx.globalAlpha = 0.45;
+      ctx.font = grainFont(5);
+      ctx.fillText(SOURCE_GLYPHS.mortar, x, y);
+    }
+
+    ctx.globalAlpha = 1;
   }
 
   ctx.globalAlpha = 1;
-  return canvas;
+  return {
+    canvas,
+    offsetX: bounds.x,
+    offsetY: bounds.y,
+    width: bounds.width,
+    height: bounds.height,
+    pivotX: bounds.pivotX,
+    pivotY: bounds.pivotY,
+  };
 };
+
+const buildAliceRig = (): AliceRig => ({
+  base: buildAlicePart('base'),
+  head: buildAlicePart('head'),
+  armL: buildAlicePart('armL'),
+  armR: buildAlicePart('armR'),
+  legL: buildAlicePart('legL'),
+  legR: buildAlicePart('legR'),
+});
 
 export const JAR_SPRITE_WIDTH = 190;
 export const JAR_SPRITE_HEIGHT = 250;
@@ -1790,7 +1871,7 @@ const buildInkVeil = (): HTMLCanvasElement => {
 
 export interface CinematicScene {
   readonly layers: readonly WallLayer[];
-  readonly alice: HTMLCanvasElement;
+  readonly alice: AliceRig;
   readonly jar: HTMLCanvasElement;
   readonly jarShelf: HTMLCanvasElement;
   readonly inkVeil: HTMLCanvasElement;
@@ -1811,7 +1892,7 @@ export const buildCinematic = (grain = CONTOUR_GRAIN): CinematicScene => {
 
   return {
     layers: [{ canvas: strip, speed: 3 }],
-    alice: buildAlice(),
+    alice: buildAliceRig(),
     jar: buildMarmaladeJar(),
     jarShelf: buildJarShelf(),
     inkVeil: buildInkVeil(),

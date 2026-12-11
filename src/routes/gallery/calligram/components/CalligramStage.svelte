@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
 
   import type { CinematicScene } from '../scene';
-  import { BEAT_LABELS, CINEMATIC_DURATION, beatById, frameAt } from '../timeline';
+  import { BEAT_LABELS, CINEMATIC_DURATION, beatById, frameAt, segment } from '../timeline';
 
   interface Props {
     paused?: boolean;
@@ -107,35 +107,49 @@
       ctx.fillStyle = glow;
       ctx.fillRect(glowX - 340, glowY - 340, 680, 680);
 
-      // Alice is drawn in thin horizontal slices so the text ripples like ink in water.
+      // Alice is an articulated rig: head, arms and legs swing around their pivots
+      // (slow-motion tumble), instead of one frozen sprite rippling in slices.
       // Slightly oversized against her sprite: she must dominate the frame (panel 1).
       const aliceScale = 1.07;
       const aliceBob = still ? 0 : Math.sin(at * 1.4) * 4;
       const aliceWobble = still ? pose.aliceRotation : pose.aliceRotation + Math.sin(at * 1.05) * 0.05;
+      const darkBeat = beatById('dark');
+      const headNod =
+        0.14 *
+        segment(at, darkBeat.startsAt, darkBeat.startsAt + 1) *
+        (1 - segment(at, darkBeat.endsAt - 1, darkBeat.endsAt));
+      const swing = still ? 0 : Math.sin(at * 1.5);
+      const armSwing = still ? 0 : Math.sin(at * 1.1);
+      const drawPart = (
+        part: (typeof shot.alice)[keyof typeof shot.alice],
+        rotation: number,
+      ): void => {
+        ctx.save();
+        ctx.translate(
+          part.pivotX - module!.ALICE_WIDTH / 2,
+          part.pivotY - module!.ALICE_HEIGHT / 2,
+        );
+        ctx.rotate(rotation);
+        ctx.drawImage(
+          part.canvas,
+          part.offsetX - part.pivotX,
+          part.offsetY - part.pivotY,
+          part.width,
+          part.height,
+        );
+        ctx.restore();
+      };
       ctx.save();
       ctx.translate(module.STAGE_WIDTH / 2 + pose.leanX, pose.aliceY + aliceBob);
       ctx.rotate(aliceWobble);
+      ctx.scale(aliceScale, aliceScale);
       ctx.globalAlpha = pose.envelope;
-      const slices = 14;
-      for (let slice = 0; slice < slices; slice += 1) {
-        const sourceY = (shot.alice.height * slice) / slices;
-        const sourceHeight = shot.alice.height / slices;
-        const ripple = still
-          ? 0
-          : Math.sin(at * 2.1 + slice * 0.62) * (0.7 + (slice / slices) * 1.1);
-        ctx.drawImage(
-          shot.alice,
-          0,
-          sourceY,
-          shot.alice.width,
-          sourceHeight + 1.5,
-          (-module.ALICE_WIDTH / 2) * aliceScale + ripple,
-          (-module.ALICE_HEIGHT / 2) * aliceScale +
-            (sourceY / shot.alice.height) * module.ALICE_HEIGHT * aliceScale,
-          module.ALICE_WIDTH * aliceScale,
-          (sourceHeight / shot.alice.height) * module.ALICE_HEIGHT * aliceScale + 0.5,
-        );
-      }
+      drawPart(shot.alice.legL, 0.1 * swing);
+      drawPart(shot.alice.legR, -0.1 * swing);
+      drawPart(shot.alice.armL, 0.1 * armSwing);
+      drawPart(shot.alice.armR, -0.1 * armSwing - 0.38 * pose.jar.reach);
+      drawPart(shot.alice.base, 0);
+      drawPart(shot.alice.head, headNod + (still ? 0 : 0.05 * Math.sin(at * 0.7)));
       ctx.restore();
 
       ctx.restore();
