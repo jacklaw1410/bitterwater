@@ -197,8 +197,12 @@
     align-items: start;
   }
 
-  .station-thumb {
+  /* <enhanced:img> emits <picture><img>; the picture is the grid item, so it owns the thumb area. */
+  .station.has-thumb .station-surface :global(picture) {
     grid-area: thumb;
+  }
+
+  .station-thumb {
     width: 6.5rem;
     aspect-ratio: 4 / 3;
     object-fit: cover;
