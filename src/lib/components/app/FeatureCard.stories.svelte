@@ -5,7 +5,17 @@
   import type { ComponentProps } from 'svelte';
   import { within, expect } from 'storybook/test';
 
-  const options = Array.from({ length: 16 }, (_, ix) => `/cover-flow/image_${ix + 1}.jpeg`);
+  const coverModules = import.meta.glob<string>(
+    '../../assets/cover-flow/*.jpeg',
+    { eager: true, query: '?url', import: 'default' },
+  );
+
+  const options = Object.entries(coverModules)
+    .sort(
+      ([a], [b]) =>
+        Number(a.match(/image_(\d+)\.jpeg$/)?.[1] ?? 0) - Number(b.match(/image_(\d+)\.jpeg$/)?.[1] ?? 0),
+    )
+    .map(([, url]) => url);
 
   const { Story } = defineMeta({
     title: 'Components/FeatureCard',

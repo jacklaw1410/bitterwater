@@ -5,19 +5,10 @@ import { chromium } from '@playwright/test';
 
 import { thumbnailCaseFor } from './thumbnail-cases';
 
-const THUMBNAIL_DIR = './static/thumbnails';
+const THUMBNAIL_DIR = './src/lib/assets/thumbnails';
 const BASE_URL = process.env.THUMBNAIL_BASE_URL ?? 'http://localhost:5173';
 const MAX_WIDTH = 320;
 const QUALITY = 72;
-
-interface ThumbnailRecord {
-  name: string;
-  url: string;
-  source: string;
-  width: number;
-  height: number;
-  quality: number;
-}
 
 const generateThumbnails = async () => {
   const browser = await chromium.launch();
@@ -27,7 +18,6 @@ const generateThumbnails = async () => {
   await mkdir(THUMBNAIL_DIR, { recursive: true });
 
   const dirents = await readdir('./src/routes/gallery', { withFileTypes: true });
-  const records: ThumbnailRecord[] = [];
 
   /**
    * The page is already open, so reuse it to downscale the screenshot before writing the file. This
@@ -76,7 +66,6 @@ const generateThumbnails = async () => {
         await thumbnailCaseFor(name)?.prepare?.(page);
 
         const targetElement = await page.$('[data-thumbnail-target]');
-        const source = targetElement ? '[data-thumbnail-target]' : 'full page';
         const png = targetElement
           ? await targetElement.screenshot({ type: 'png' })
           : await page.screenshot({ fullPage: true, type: 'png' });
@@ -84,7 +73,6 @@ const generateThumbnails = async () => {
         const { dataUrl, width, height } = await downscale(png);
         await writeFile(outputPath, Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64'));
 
-        records.push({ name, url: `/gallery/${name}`, source, width, height, quality: QUALITY });
         console.log(`Generated thumbnail for ${name} at ${outputPath} (${width}x${height})`);
       } catch (error) {
         console.error(`Failed to generate thumbnail for ${name}:`, error);
@@ -92,24 +80,6 @@ const generateThumbnails = async () => {
       }
     }
   }
-
-  await writeFile(
-    join(THUMBNAIL_DIR, 'manifest.json'),
-    `${JSON.stringify(
-      {
-        generatedAt: new Date().toISOString(),
-        generator: 'scripts/generate-thumbnails.ts',
-        command: 'bun run generate:thumbnails',
-        theme: 'light',
-        viewport: '1280x900',
-        maxWidth: MAX_WIDTH,
-        quality: QUALITY,
-        thumbnails: records,
-      },
-      null,
-      2,
-    )}\n`,
-  );
 
   await browser.close();
 };
