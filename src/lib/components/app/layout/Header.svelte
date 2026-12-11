@@ -10,6 +10,9 @@
       <img src={favicon} alt="" width="34" height="34" />
       <span>Bitter Water</span>
     </a>
+    <nav aria-label="Site">
+      <a href={resolve('/blog')} class="nav-link">Blog</a>
+    </nav>
     <button
       class="theme-toggle"
       aria-label={$theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
@@ -99,6 +102,31 @@
   .logo:hover span,
   .logo:focus-visible span {
     text-decoration-color: var(--marker);
+  }
+
+  .nav-link {
+    align-items: center;
+    color: var(--text-primary);
+    display: inline-flex;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    min-height: 44px;
+    padding: var(--space-0) var(--space-2);
+    text-decoration: none;
+    transition:
+      color var(--duration-fast) var(--ease-in-out),
+      transform var(--duration-fast) var(--ease-out-bounce);
+  }
+
+  .nav-link:hover,
+  .nav-link:focus-visible {
+    color: var(--link-color);
+    text-decoration: underline;
+    text-underline-offset: var(--space-1);
+  }
+
+  .nav-link:active {
+    transform: scale(0.98);
   }
 
   .theme-toggle {

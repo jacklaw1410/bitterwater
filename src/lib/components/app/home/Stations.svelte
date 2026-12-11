@@ -89,7 +89,7 @@
       <a
         class="station"
         class:has-thumb={Boolean(feature.metadata.thumbnail)}
-        href={resolve(feature.href)}
+        href={resolve(feature.href as '/')}
         aria-labelledby={`station-title-${feature.slug}`}
         use:aimConnector
       >

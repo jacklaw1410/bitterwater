@@ -13,7 +13,7 @@
 </script>
 
 <a
-  href={resolve(href)}
+  href={resolve(href as '/')}
   class="feature-card"
   style:--bg-image={thumbnail ? `url(${thumbnail})` : 'none'}
   aria-label={`View ${title} experiment`}

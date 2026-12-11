@@ -39,14 +39,19 @@ export default defineConfig(async () => {
   return {
     define: {
       __INDEXABLE__: JSON.stringify(buildConfig.indexable),
+      __ORIGIN__: JSON.stringify(buildConfig.origin ?? ''),
       __VERSION__: JSON.stringify(buildConfig.version),
     },
     plugins: [
+      // mdsvex 1.x is a Vite plugin returning Plugin[], not a Svelte preprocessor.
+      // Root-relative Markdown links go through SvelteKit's resolve so they follow the target base.
+      mdsvex({ links: { base: { import: 'resolve', from: '$app/paths' } } }),
       sveltekit({
         compilerOptions: { experimental: { async: true } },
-        preprocess: mdsvex(),
         extensions: ['.svelte', '.svx'],
         adapter: adapter(),
+        // The RSS endpoint is not linked by any crawled anchor; list it so it prerenders.
+        prerender: { entries: ['*', '/rss.xml'] },
         paths: {
           base: buildConfig.base,
           origin: buildConfig.origin,
