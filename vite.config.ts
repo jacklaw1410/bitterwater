@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 
 import adapter from '@sveltejs/adapter-static';
+import { enhancedImages } from '@sveltejs/enhanced-img';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { playwright } from '@vitest/browser-playwright';
 import { mdsvex } from 'mdsvex';
@@ -52,6 +53,7 @@ export default defineConfig(async () => {
       },
     },
     plugins: [
+      await enhancedImages(),
       sveltekit({
         compilerOptions: { experimental: { async: true } },
         preprocess: mdsvex(),

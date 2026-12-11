@@ -50,14 +50,6 @@
   ! Cache-Control
   Cache-Control: public, max-age=2592000, stale-while-revalidate=604800
 
-/thumbnails/*
-  ! Cache-Control
-  Cache-Control: public, max-age=2592000, stale-while-revalidate=604800
-
-/cover-flow/*
-  ! Cache-Control
-  Cache-Control: public, max-age=2592000, stale-while-revalidate=604800
-
 /pixelation/*
   ! Cache-Control
   Cache-Control: public, max-age=2592000, stale-while-revalidate=604800
