@@ -59,7 +59,7 @@ test('Pixelation page', async ({ page }) => {
   const fileChooserPromise = page.waitForEvent('filechooser');
   await uploadButton.click();
   const fileChooser = await fileChooserPromise;
-  await fileChooser.setFiles(path.join(process.cwd(), 'static/pixelation/slime.png'));
+  await fileChooser.setFiles(path.join(process.cwd(), 'e2e/fixtures/slime.png'));
 
   await expect(page.getByText('Uploaded: slime.png')).toBeVisible({ timeout: TIMEOUT });
 
