@@ -48,7 +48,7 @@ jobs:
         run: bun install
 
       - name: Build preview
-        run: BASE_PATH=/pr-${{ github.event.pull_request.number }} bun run build
+        run: BASE_PATH=/pr-${{ github.event.pull_request.number }} SITE_ORIGIN=${{ vars.PREVIEW_URL }} bun run build
 
       - name: Join tailnet
         uses: tailscale/github-action@v4

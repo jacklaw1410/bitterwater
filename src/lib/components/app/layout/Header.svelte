@@ -1,10 +1,19 @@
 <script lang="ts">
+  import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
+  import { page } from '$app/state';
 
   import favicon from '#lib/assets/favicon.svg';
+  import DropdownSelect from '#lib/components/ui/dropdown/DropdownSelect.svelte';
+  import { loadPosts } from '#lib/blog.ts';
   import { theme, toggleTheme } from '#lib/theme.ts';
 
-  import SectionDropdown from './SectionDropdown.svelte';
+  /** The section picker exists only while at least one post is published. */
+  const blogEnabled = loadPosts().length > 0;
+  const currentSection = $derived(page.route.id?.startsWith('/blog') ? 'blog' : 'home');
+  const selectSection = (value: string) => {
+    void goto(resolve(value === 'blog' ? '/blog' : '/'));
+  };
 </script>
 
 <header class="header">
@@ -14,7 +23,17 @@
       <span>Bitter Water</span>
     </a>
     <div class="actions">
-      <SectionDropdown />
+      {#if blogEnabled}
+        <DropdownSelect
+          options={[
+            { value: 'home', label: 'Home' },
+            { value: 'blog', label: 'Blog' },
+          ]}
+          value={currentSection}
+          ariaLabel="Switch section"
+          onchange={selectSection}
+        />
+      {/if}
       <button
       class="theme-toggle"
       aria-label={$theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}

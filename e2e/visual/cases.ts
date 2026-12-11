@@ -12,7 +12,6 @@ export const cases: readonly VisualCase[] = [
     preset: 'animated',
   },
   {
-    // Skipped while no post is published: /blog redirects home and the section picker is hidden.
     name: 'blog-page',
     route: 'blog',
     preset: 'animated',

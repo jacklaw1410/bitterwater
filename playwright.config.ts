@@ -3,6 +3,10 @@ import { defineConfig, devices } from '@playwright/test';
 import { modes } from './e2e/visual/modes';
 import { resolveBuildConfig, resolveBuildMode } from './src/lib/build-config';
 
+// CI builds serve the root artifact; child web-server processes inherit these defaults.
+if (process.env.CI && !process.env.BASE_PATH) process.env.BASE_PATH = '/';
+if (process.env.CI && !process.env.SITE_ORIGIN) process.env.SITE_ORIGIN = 'http://localhost:4173';
+
 const { base } = resolveBuildConfig(process.env, resolveBuildMode(process.env));
 const url = `http://localhost:4173${base}`;
 const ciWebServerCommand = process.env.E2E_PREBUILT ? 'vite preview' : 'vite build && vite preview';

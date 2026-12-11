@@ -5,10 +5,14 @@ import type { RequestHandler } from './$types';
 
 export const prerender = true;
 
-/** Local and CI builds have no configured origin; the feed still needs absolute links. */
-const FALLBACK_ORIGIN = 'http://localhost:4173';
+export const GET: RequestHandler = () => {
+  if (!origin) {
+    throw new Error(
+      'SITE_ORIGIN must be set to build the RSS feed, e.g. BASE_PATH=/ SITE_ORIGIN=https://www.bitterwater.dev bun run build',
+    );
+  }
 
-export const GET: RequestHandler = () =>
-  new Response(buildRssXml(loadPosts(), origin ?? FALLBACK_ORIGIN), {
+  return new Response(buildRssXml(loadPosts(), origin), {
     headers: { 'Content-Type': 'application/rss+xml; charset=utf-8' },
   });
+};
