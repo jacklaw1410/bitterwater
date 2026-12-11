@@ -31,6 +31,12 @@
   @media (max-width: 640px) {
     .gallery-page :global(h1) {
       font-size: 2rem;
+      margin-top: var(--space-4);
+      margin-bottom: var(--space-2);
+    }
+
+    .gallery-page :global(.experiment-sheet) {
+      margin-top: var(--space-5);
     }
   }
 </style>
