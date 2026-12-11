@@ -7,12 +7,12 @@
   import { defineMeta } from '@storybook/sveltekit';
   import { expect, within } from 'storybook/test';
 
-  import panel1 from './panels/panel-1.png';
-  import panel2 from './panels/panel-2.png';
-  import panel3 from './panels/panel-3.png';
-  import panel4 from './panels/panel-4.png';
-  import panel5 from './panels/panel-5.png';
-  import panel6 from './panels/panel-6.png';
+  import panel1 from './panels/panel-1.webp';
+  import panel2 from './panels/panel-2.webp';
+  import panel3 from './panels/panel-3.webp';
+  import panel4 from './panels/panel-4.webp';
+  import panel5 from './panels/panel-5.webp';
+  import panel6 from './panels/panel-6.webp';
 
   const { Story } = defineMeta({
     title: 'Gallery/Calligram Storyboard',

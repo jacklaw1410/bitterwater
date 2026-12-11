@@ -1,7 +1,9 @@
 # Calligram storyboard
 
-Shot panels drawn from the passage text first, in loose animation-thumbnail style
-(in panels/panel-1..6, SVG source + rendered PNG). The calligram film in
+Shot panels drawn from the passage text first: loose ink thumbnails (SVG in
+panels/panel-1..6.svg) painted up into finished storyboard frames
+(panels/panel-1..6.webp) at reference-board quality, keeping each sketch's
+composition. The calligram film in
 ../timeline.ts is keyed to these panels: every beat names its primary panel,
 and the starred hero frames are the compositions the calligram's Storybook
 frames reproduce.
