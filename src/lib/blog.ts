@@ -60,9 +60,13 @@ const isPostMetadata = (value: unknown): value is PostMetadata & { draft?: boole
   return true;
 };
 
-/** Absolute URL for a root-relative path under `origin`; `undefined` when no origin is configured. */
-export const absoluteUrl = (origin: string | undefined, path: string): string | undefined =>
-  origin ? `${origin}${path.startsWith('/') ? path : `/${path}`}` : undefined;
+/** Canonical URL of the current prerendered page, without query or fragment. */
+export const canonicalUrl = (url: URL): string => {
+  const canonical = new URL(url.href);
+  canonical.search = '';
+  canonical.hash = '';
+  return canonical.href;
+};
 
 /**
  * Build the published post list from eagerly loaded metadata modules, newest first.
