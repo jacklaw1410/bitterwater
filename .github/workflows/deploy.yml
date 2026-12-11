@@ -110,7 +110,7 @@ jobs:
         run: bunx vitest --run
 
   test-e2e:
-    # Keep the snapshot oracle in step with the jammy Docker image.
+    # Keep the snapshot oracle in step with the resolute Docker image.
     runs-on: ubuntu-26.04
     steps:
       - name: Checkout
