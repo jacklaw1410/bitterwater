@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM mcr.microsoft.com/playwright:v1.65.2-resolute
+FROM mcr.microsoft.com/playwright:v1.66.0-resolute
 
 WORKDIR /app
 
