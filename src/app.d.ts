@@ -5,8 +5,8 @@ interface PaintWorklet {
 }
 
 declare global {
-  var __BUILD_VERSION__: string;
   var __INDEXABLE__: boolean;
+  var __VERSION__: string;
 
   namespace App {
     // interface Error {}

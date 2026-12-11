@@ -9,17 +9,11 @@ import type { Plugin, UserConfig } from 'vite';
 import devtoolsJson from 'vite-plugin-devtools-json';
 import { defineConfig } from 'vitest/config';
 
-import {
-  resolveBuildConfig,
-  resolveBuildMode,
-  resolveBuildVersion,
-  type GitBuildInfo,
-} from './src/lib/build-config.ts';
+import { resolveBuildConfig, resolveBuildMode, type GitBuildInfo } from './src/lib/build-config.ts';
 
 const dirname = import.meta.dirname;
-const buildConfig = resolveBuildConfig(process.env, resolveBuildMode(process.env));
 
-/** Local git state for the version marker; empty when git is unavailable. */
+/** Local git state passed into build config resolution; empty when git is unavailable. */
 const gitBuildInfo = (): GitBuildInfo => {
   try {
     const options = { cwd: dirname, encoding: 'utf8' } as const;
@@ -31,7 +25,7 @@ const gitBuildInfo = (): GitBuildInfo => {
   }
 };
 
-const buildVersion = resolveBuildVersion(process.env, gitBuildInfo());
+const buildConfig = resolveBuildConfig(process.env, resolveBuildMode(process.env), gitBuildInfo());
 
 type StorybookTest = (options?: { configDir: string }) => Promise<Plugin[]>;
 
@@ -44,8 +38,8 @@ export default defineConfig(async () => {
 
   return {
     define: {
-      __BUILD_VERSION__: JSON.stringify(buildVersion),
       __INDEXABLE__: JSON.stringify(buildConfig.indexable),
+      __VERSION__: JSON.stringify(buildConfig.version),
     },
     plugins: [
       sveltekit({

@@ -4,7 +4,6 @@ import {
   BuildMode,
   resolveBuildConfig,
   resolveBuildMode,
-  resolveBuildVersion,
   resolveIndexable,
   resolveOrigin,
 } from './build-config';
@@ -44,49 +43,13 @@ describe('resolveBuildMode', () => {
   });
 });
 
-describe('resolveBuildVersion', () => {
-  it('prefers BUILD_SHA over GITHUB_SHA and git HEAD', () => {
-    expect(
-      resolveBuildVersion(
-        { BUILD_SHA: 'build-sha', GITHUB_SHA: 'github-sha' },
-        { sha: 'git-sha', dirty: false },
-      ),
-    ).toBe('build-sha');
-  });
-
-  it('falls back to GITHUB_SHA, then git HEAD', () => {
-    expect(resolveBuildVersion({ GITHUB_SHA: 'github-sha' }, { sha: 'git-sha' })).toBe(
-      'github-sha',
-    );
-    expect(resolveBuildVersion({}, { sha: 'git-sha' })).toBe('git-sha');
-  });
-
-  it('trims values and treats empty overrides as absent', () => {
-    expect(resolveBuildVersion({ BUILD_SHA: '  ', GITHUB_SHA: ' github-sha ' })).toBe('github-sha');
-    expect(resolveBuildVersion({ BUILD_SHA: ' build-sha ' })).toBe('build-sha');
-  });
-
-  it('appends -dirty when the build tree is uncommitted', () => {
-    expect(resolveBuildVersion({}, { sha: 'git-sha', dirty: true })).toBe('git-sha-dirty');
-    expect(resolveBuildVersion({ BUILD_SHA: 'build-sha' }, { dirty: true })).toBe(
-      'build-sha-dirty',
-    );
-    expect(resolveBuildVersion({ BUILD_SHA: 'build-sha' }, { dirty: false })).toBe('build-sha');
-  });
-
-  it('falls back to unknown when no SHA source is available', () => {
-    expect(resolveBuildVersion({})).toBe('unknown');
-    expect(resolveBuildVersion({}, {})).toBe('unknown');
-    expect(resolveBuildVersion({}, { sha: '  ' })).toBe('unknown');
-  });
-});
-
 describe('resolveBuildConfig', () => {
   it('defaults to the Pages target', () => {
     expect(resolveBuildConfig({}, BuildMode.Production)).toEqual({
       base: '/bitterwater',
       origin: undefined,
       indexable: false,
+      version: 'unknown',
     });
   });
 
@@ -104,6 +67,56 @@ describe('resolveBuildConfig', () => {
       base: '',
       origin: 'https://example.com',
       indexable: true,
+      version: 'unknown',
     });
+  });
+
+  it('prefers BUILD_SHA over GITHUB_SHA and git HEAD for version', () => {
+    expect(
+      resolveBuildConfig(
+        { BUILD_SHA: 'build-sha', GITHUB_SHA: 'github-sha' },
+        BuildMode.Production,
+        { sha: 'git-sha', dirty: false },
+      ).version,
+    ).toBe('build-sha');
+  });
+
+  it('falls back to GITHUB_SHA, then git HEAD, for version', () => {
+    expect(
+      resolveBuildConfig({ GITHUB_SHA: 'github-sha' }, BuildMode.Production, { sha: 'git-sha' })
+        .version,
+    ).toBe('github-sha');
+    expect(resolveBuildConfig({}, BuildMode.Production, { sha: 'git-sha' }).version).toBe(
+      'git-sha',
+    );
+  });
+
+  it('trims version values and treats empty overrides as absent', () => {
+    expect(
+      resolveBuildConfig({ BUILD_SHA: '  ', GITHUB_SHA: ' github-sha ' }, BuildMode.Production)
+        .version,
+    ).toBe('github-sha');
+    expect(resolveBuildConfig({ BUILD_SHA: ' build-sha ' }, BuildMode.Production).version).toBe(
+      'build-sha',
+    );
+  });
+
+  it('appends -dirty to version when the build tree is uncommitted', () => {
+    expect(
+      resolveBuildConfig({}, BuildMode.Production, { sha: 'git-sha', dirty: true }).version,
+    ).toBe('git-sha-dirty');
+    expect(
+      resolveBuildConfig({ BUILD_SHA: 'build-sha' }, BuildMode.Production, { dirty: true }).version,
+    ).toBe('build-sha-dirty');
+    expect(
+      resolveBuildConfig({ BUILD_SHA: 'build-sha' }, BuildMode.Production, { dirty: false })
+        .version,
+    ).toBe('build-sha');
+  });
+
+  it('falls back to unknown version when no SHA source is available', () => {
+    expect(resolveBuildConfig({}, BuildMode.Production).version).toBe('unknown');
+    expect(resolveBuildConfig({}, BuildMode.Production, {}).version).toBe('unknown');
+    expect(resolveBuildConfig({}, BuildMode.Production, { sha: '  ' }).version).toBe('unknown');
   });
 });
