@@ -42,15 +42,7 @@
 
 # Unhashed but rarely-changing assets: 30 days fresh, then stale-while-revalidate.
 # Rename the file to bust the cache on content change; never use immutable here.
-/app.css
-  ! Cache-Control
-  Cache-Control: public, max-age=2592000, stale-while-revalidate=604800
-
 /fonts/*
-  ! Cache-Control
-  Cache-Control: public, max-age=2592000, stale-while-revalidate=604800
-
-/pixelation/*
   ! Cache-Control
   Cache-Control: public, max-age=2592000, stale-while-revalidate=604800
 

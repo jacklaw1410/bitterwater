@@ -59,8 +59,6 @@ export default defineConfig(async () => {
         preprocess: mdsvex(),
         extensions: ['.svelte', '.svx'],
         adapter: adapter(),
-        // Served version is the commit SHA: same-commit rebuilds stay byte-identical and
-        // identical redeploys do not signal long-lived tabs as outdated.
         version: { name: buildConfig.version },
         paths: {
           base: buildConfig.base,

@@ -1,6 +1,7 @@
 import type { CV, Mat } from '@techstark/opencv-js';
 import { describe, expect, it } from 'vitest';
 
+import pikachuUrl from './pikachu.png';
 import {
   getOpenCv,
   phase1_preprocess,
@@ -43,7 +44,7 @@ const warmUpHeap = (cv: CV) => {
 const measure = async (cv: CV): Promise<{ metrics: MeshMetrics; mats: Mat[] }> => {
   warmUpHeap(cv);
   const img = new Image();
-  img.src = '/pixelation/pikachu.png';
+  img.src = pikachuUrl;
   await img.decode();
 
   const src = cv.imread(img);
