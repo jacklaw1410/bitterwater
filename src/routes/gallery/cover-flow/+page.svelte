@@ -9,10 +9,24 @@
     },
   );
 
+  /** LQIP placeholders: 24px WebP, generated at build time by the same sharp pipeline. */
+  const tinyModules = import.meta.glob<{ default: Picture }>(
+    '../../../lib/assets/cover-flow/*.jpeg',
+    {
+      eager: true,
+      query: { enhanced: true, w: '24', format: 'webp', quality: '30' },
+    },
+  );
+
+  const tinyByPath = new Map(
+    Object.entries(tinyModules).map(([path, module]) => [path, module.default.img.src]),
+  );
+
   /** Covers in numeric filename order; glob keys sort lexicographically (image_10 before image_2). */
   const covers = Object.entries(coverModules)
     .map(([path, module]) => ({
       picture: module.default,
+      tiny: tinyByPath.get(path) ?? '',
       alt: `Image ${path.match(/image_(\d+)\.jpeg$/)?.[1] ?? ''}`,
       position: Number(path.match(/image_(\d+)\.jpeg$/)?.[1] ?? 0),
     }))
@@ -23,6 +37,30 @@
   // oxlint-disable-next-line no-unassigned-vars
   let carousell: HTMLUListElement;
   let progress = $state(0);
+  /**
+   * Hide the full image behind its LQIP until it loads, then fade it in. Inline styles only, set
+   * from JS: without JS the full image simply shows, and a cached image never gets hidden.
+   */
+  const watchCover = (node: HTMLDivElement) => {
+    const img = node.querySelector<HTMLImageElement>('img.cover-full');
+    if (!img || (img.complete && img.naturalWidth > 0)) return;
+
+    const reveal = () => {
+      img.style.opacity = '1';
+    };
+
+    img.style.opacity = '0';
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      img.style.transition = 'opacity 300ms ease-out';
+    }
+    img.addEventListener('load', reveal);
+
+    return {
+      destroy() {
+        img.removeEventListener('load', reveal);
+      },
+    };
+  };
 
   const updateProgress = () => {
     const max = carousell.scrollWidth - carousell.clientWidth;
@@ -67,8 +105,12 @@
       <li class="placeholder"></li>
       {#each covers as cover (cover.alt)}
         <li class="slide" aria-label={cover.alt}>
-          <div class="card">
+          <div class="card" use:watchCover>
+            <span class="lqip-wrap">
+              <img class="lqip" src={cover.tiny} alt="" aria-hidden="true" draggable="false" />
+            </span>
             <enhanced:img
+              class="cover-full"
               src={cover.picture}
               alt={cover.alt}
               draggable="false"
@@ -318,5 +360,23 @@
     -webkit-box-reflect: below 0.5em linear-gradient(transparent 86%, rgba(0, 0, 0, 0.25));
 
     user-select: none;
+  }
+
+  /* Clips the blurred placeholder's bleed to the image box; the full image keeps its reflection. */
+  .card .lqip-wrap {
+    position: absolute;
+    inset: var(--space-2);
+    overflow: hidden;
+    border-radius: calc(var(--radius-sm) - 2px);
+  }
+
+  .card .lqip {
+    filter: blur(12px);
+    transform: scale(1.15);
+    -webkit-box-reflect: none;
+  }
+
+  .card :global(picture img) {
+    position: relative;
   }
 </style>
