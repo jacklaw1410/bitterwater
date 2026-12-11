@@ -6,9 +6,3 @@ export const indexable = __INDEXABLE__;
  * target supplies none (local and CI builds).
  */
 export const origin: string | undefined = __ORIGIN__ || undefined;
-
-/**
- * Build version marker (commit SHA, `-dirty` when the build tree was uncommitted) injected by
- * `vite.config.ts`.
- */
-export const version = __VERSION__;

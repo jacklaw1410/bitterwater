@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { asset } from "$app/paths";
   import Tape from "#lib/components/app/paper/Tape.svelte";
   import Button from "#lib/components/ui/button/Button.svelte";
   import Typography from "#lib/components/ui/typography/Typography.svelte";
@@ -9,6 +8,7 @@
   import { PixelationLoading } from "./load-state.svelte";
   import Phase from "./Phase.svelte";
   import PhaseGroup from "./PhaseGroup.svelte";
+  import pikachuUrl from "./pikachu.png";
   import Stage from "./Stage.svelte";
 
   // Lazy load the massive OpenCV module. Keep the import off module scope so SSR and prerender
@@ -99,7 +99,7 @@
   });
 
   const reset = async () => {
-    const response = await fetch(asset(`pixelation/${initialFileName}`));
+    const response = await fetch(pikachuUrl);
     const blob = await response.blob();
     const newFile = new File([blob], initialFileName, { type: "image/webp" });
     const dt = new DataTransfer();
