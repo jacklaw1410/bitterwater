@@ -6,6 +6,7 @@ import {
   canonicalUrl,
   collectSitemapPaths,
   isRedirectPage,
+  routeSourcePaths,
   type SitemapCandidate,
 } from './sitemap';
 
@@ -58,6 +59,30 @@ describe('isRedirectPage', () => {
   });
 });
 
+describe('routeSourcePaths', () => {
+  it('maps the home page to its +page files and home components, not the whole routes directory', () => {
+    expect(routeSourcePaths('/')).toEqual([
+      'src/routes/+page.svelte',
+      'src/routes/+page.ts',
+      'src/lib/components/app/home',
+    ]);
+  });
+
+  it('maps a gallery station to its whole route directory', () => {
+    expect(routeSourcePaths('/gallery/pixelation')).toEqual(['src/routes/gallery/pixelation']);
+  });
+
+  it('falls back to the [slug] route directory for a blog post', () => {
+    expect(routeSourcePaths('/blog/hello-world')).toEqual(['src/routes/blog/[slug]']);
+    expect(routeSourcePaths('/blog')).toEqual(['src/routes/blog']);
+  });
+
+  it('strips a trailing slash and resolves nothing for a relative path', () => {
+    expect(routeSourcePaths('/guide/')).toEqual(['src/routes/guide']);
+    expect(routeSourcePaths('gallery/pixelation')).toEqual([]);
+  });
+});
+
 describe('buildSitemapXml', () => {
   it('emits absolute URLs under the origin', () => {
     expect(buildSitemapXml('https://www.example.dev/', ['/', '/gallery/pixelation'])).toBe(
@@ -66,6 +91,30 @@ describe('buildSitemapXml', () => {
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
         '  <url><loc>https://www.example.dev/</loc></url>',
         '  <url><loc>https://www.example.dev/gallery/pixelation</loc></url>',
+        '</urlset>',
+        '',
+      ].join('\n'),
+    );
+  });
+
+  it('emits <lastmod> only for paths with a valid YYYY-MM-DD date', () => {
+    const lastmods = new Map([
+      ['/', '2026-12-06'],
+      ['/gallery/pixelation', 'not-a-date'],
+    ]);
+    expect(
+      buildSitemapXml(
+        'https://www.example.dev',
+        ['/', '/gallery/pixelation', '/gallery/copybook'],
+        lastmods,
+      ),
+    ).toBe(
+      [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+        '  <url><loc>https://www.example.dev/</loc><lastmod>2026-12-06</lastmod></url>',
+        '  <url><loc>https://www.example.dev/gallery/pixelation</loc></url>',
+        '  <url><loc>https://www.example.dev/gallery/copybook</loc></url>',
         '</urlset>',
         '',
       ].join('\n'),
