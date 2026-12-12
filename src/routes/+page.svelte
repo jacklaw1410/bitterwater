@@ -23,7 +23,7 @@
   <meta property="og:title" content="Bitter Water - Home" />
   <meta
     property="og:description"
-    content="Interactive experiments, animations, simulations, and data-driven art in a digital garden called Bitter Water."
+    content="Bitter Water is a digital garden of interactive experiments, animations, simulations, and data-driven art."
   />
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="Bitter Water - Home" />
