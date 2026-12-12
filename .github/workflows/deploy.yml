@@ -257,7 +257,6 @@ jobs:
     # stay distinguishable. Runs only when the deploy step in this run
     # actually deployed; skipped cleanly otherwise (PRs or a
     # failed/skipped deploy).
-    name: Health check
     needs: [deploy]
     if: ${{ needs.deploy.outputs.deployed == 'true' }}
     runs-on: ubuntu-latest

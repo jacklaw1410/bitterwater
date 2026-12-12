@@ -34,6 +34,22 @@ export const resolveOrigin = (origin: string | undefined): string | undefined =>
   return value || undefined;
 };
 
+/** Pages stays non-indexable unless the target explicitly opts in with the literal string `true`. */
+export const resolveIndexable = (indexable: string | undefined): boolean =>
+  indexable?.trim() === 'true';
+
+/** Build modes available to input resolution. Preview and test can join when needed. */
+export enum BuildMode {
+  Production = 'production',
+  Local = 'local',
+}
+
+/** Resolve the current build mode from the environment. */
+export const resolveBuildMode = (env: { NODE_ENV?: string; CI?: string }): BuildMode =>
+  env.NODE_ENV === 'production' || (env.NODE_ENV === undefined && Boolean(env.CI))
+    ? BuildMode.Production
+    : BuildMode.Local;
+
 /**
  * Resolve the build version marker embedded in served pages: the commit SHA being deployed.
  * Resolution order: explicit `BUILD_SHA` override, then `GITHUB_SHA` (set in CI), then the local

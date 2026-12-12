@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { resolveBuildConfig, resolveOrigin } from './build-config';
+import {
+  BuildMode,
+  resolveBuildConfig,
+  resolveBuildMode,
+  resolveIndexable,
+  resolveOrigin,
+} from './build-config';
 
 describe('resolveOrigin', () => {
   it('trims and removes trailing slashes', () => {
@@ -12,6 +18,28 @@ describe('resolveOrigin', () => {
     expect(resolveOrigin(undefined)).toBeUndefined();
     expect(resolveOrigin('')).toBeUndefined();
     expect(resolveOrigin('  /  ')).toBeUndefined();
+  });
+});
+
+describe('resolveIndexable', () => {
+  it('enables indexing only for an explicit true flag', () => {
+    expect(resolveIndexable('true')).toBe(true);
+    expect(resolveIndexable(' true ')).toBe(true);
+    expect(resolveIndexable('false')).toBe(false);
+    expect(resolveIndexable('0')).toBe(false);
+    expect(resolveIndexable(undefined)).toBe(false);
+  });
+});
+
+describe('resolveBuildMode', () => {
+  it('maps deploy signals to production', () => {
+    expect(resolveBuildMode({ NODE_ENV: 'production' })).toBe(BuildMode.Production);
+    expect(resolveBuildMode({ CI: '1' })).toBe(BuildMode.Production);
+  });
+
+  it('keeps local and test runs local', () => {
+    expect(resolveBuildMode({})).toBe(BuildMode.Local);
+    expect(resolveBuildMode({ CI: '1', NODE_ENV: 'test' })).toBe(BuildMode.Local);
   });
 });
 
