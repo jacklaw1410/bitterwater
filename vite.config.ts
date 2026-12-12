@@ -10,7 +10,7 @@ import type { Plugin, UserConfig } from 'vite';
 import devtoolsJson from 'vite-plugin-devtools-json';
 import { defineConfig } from 'vitest/config';
 
-import { resolveBuildConfig, type GitBuildInfo } from './src/lib/build-config.ts';
+import { resolveSiteConfig, type GitBuildInfo } from './src/lib/site.ts';
 
 const dirname = import.meta.dirname;
 
@@ -26,7 +26,7 @@ const gitBuildInfo = (): GitBuildInfo => {
   }
 };
 
-const buildConfig = resolveBuildConfig(process.env, gitBuildInfo());
+const siteConfig = resolveSiteConfig(process.env, gitBuildInfo());
 
 type StorybookTest = (options?: { configDir: string }) => Promise<Plugin[]>;
 
@@ -39,7 +39,7 @@ export default defineConfig(async () => {
 
   return {
     define: {
-      __ORIGIN__: JSON.stringify(buildConfig.origin ?? ''),
+      __ORIGIN__: JSON.stringify(siteConfig.origin ?? ''),
     },
     build: {
       rolldownOptions: {
@@ -68,10 +68,10 @@ export default defineConfig(async () => {
             throw new Error(message);
           },
         },
-        version: { name: buildConfig.version },
+        version: { name: siteConfig.version },
         paths: {
-          base: buildConfig.base,
-          origin: buildConfig.origin,
+          base: siteConfig.base,
+          origin: siteConfig.origin,
         },
       }),
       devtoolsJson(),

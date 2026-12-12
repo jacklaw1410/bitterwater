@@ -2,7 +2,7 @@ import { resolve } from '$app/paths';
 import { redirect } from '@sveltejs/kit';
 
 import { loadPosts } from '#lib/blog.ts';
-import { canonicalUrl } from '#lib/sitemap.ts';
+import { canonicalUrl } from '#lib/site.ts';
 
 import type { PageLoad } from './$types';
 

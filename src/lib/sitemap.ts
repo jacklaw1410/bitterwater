@@ -1,3 +1,5 @@
+import { normalizeOrigin } from './site.ts';
+
 /** One prerendered HTML file found in the build output. */
 export interface SitemapCandidate {
   /** POSIX-style path relative to the build root, e.g. `gallery/pixelation.html`. */
@@ -5,14 +7,6 @@ export interface SitemapCandidate {
   /** Whether the file is a prerendered redirect stub rather than a page. */
   redirect: boolean;
 }
-
-/** Canonical URL of the current prerendered page, without query or fragment. */
-export const canonicalUrl = (url: URL): string => {
-  const canonical = new URL(url.href);
-  canonical.search = '';
-  canonical.hash = '';
-  return canonical.href;
-};
 
 /** Prerendered pages carry `<meta http-equiv="refresh">` when a route redirects. */
 export const isRedirectPage = (html: string): boolean =>
@@ -45,14 +39,6 @@ export const collectSitemapPaths = (candidates: readonly SitemapCandidate[]): st
   });
 };
 
-/** Normalize an origin to scheme + host, rejecting values with a path component. */
-export const resolveSitemapOrigin = (origin: string): string => {
-  const url = new URL(origin);
-  if (url.pathname !== '/')
-    throw new Error(`SITE_ORIGIN must be an origin without a path: ${origin}`);
-  return url.origin;
-};
-
 /** Escape text for inclusion in XML element content. */
 export const escapeXml = (value: string): string =>
   value
@@ -64,7 +50,8 @@ export const escapeXml = (value: string): string =>
 
 /** Render a sitemap.xml document with absolute URLs under `origin`. */
 export const buildSitemapXml = (origin: string, paths: readonly string[]): string => {
-  const base = resolveSitemapOrigin(origin);
+  const base = normalizeOrigin(origin);
+  if (!base) throw new Error('SITE_ORIGIN must be set to build absolute sitemap URLs');
   const urls = paths.map((path) => `  <url><loc>${escapeXml(`${base}${path}`)}</loc></url>`);
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
