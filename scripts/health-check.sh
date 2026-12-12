@@ -24,6 +24,9 @@ base_url=$(printf '%s' "$base_url" | sed 's:/*$::')
 expected_version=$(printf '%s' "${2:-${HEALTH_CHECK_EXPECTED_VERSION:-}}" | tr -d '[:space:]')
 attempts=${HEALTH_CHECK_ATTEMPTS:-5}
 delay=${HEALTH_CHECK_DELAY:-5}
+# Browser-like UA on every request: Cloudflare bot filtering 403s the default
+# curl UA from GitHub-hosted runner IPs (observed run 48730657178).
+user_agent='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36'
 
 command -v curl >/dev/null 2>&1 || {
   echo "::error::health check FAILED: curl is required but not found" >&2
@@ -41,7 +44,7 @@ check_url() {
   attempt=1
   code=000
   while [ "$attempt" -le "$attempts" ]; do
-    code=$(curl -sS --max-time 30 -o "$outfile" -w '%{http_code}' "$url" \
+    code=$(curl -sS --max-time 30 -A "$user_agent" -o "$outfile" -w '%{http_code}' "$url" \
       2>"$tmpdir/curl.err" || true)
     [ -n "$code" ] || code=000
     if [ "$code" = "$expected" ]; then

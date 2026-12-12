@@ -19,6 +19,6 @@ test('navigation header', async ({ page }) => {
 
   // The wordmark is the home link.
   await page.getByRole('link', { name: 'Bitter Water, home', exact: true }).click();
-  await expect(page).toHaveURL(/(|\/bitterwater)\/$/);
+  await expect(page).toHaveURL(/\/$/);
   await expect(page).toHaveTitle('Bitter Water - Home');
 });
