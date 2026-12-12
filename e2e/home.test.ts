@@ -170,6 +170,6 @@ test('station cards keep a visible state without motion', async ({ page }) => {
 test('gallery redirects home', async ({ page }) => {
   await page.goto('gallery');
 
-  await expect(page).toHaveURL(/(|\/bitterwater)\/$/);
+  await expect(page).toHaveURL(/\/$/);
   await expect(page).toHaveTitle('Bitter Water - Home');
 });

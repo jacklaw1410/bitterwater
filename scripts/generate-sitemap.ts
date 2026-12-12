@@ -12,18 +12,16 @@
  * `SITE_ORIGIN`.
  *
  * An optional output-directory argument writes there instead of `static/` (used by the CI drift
- * check). Build-output cleanup for non-indexable targets lives in `scripts/strip-sitemap.ts`, not
- * here.
+ * check).
  *
- * Usage: SITE_INDEXABLE=true SITE_ORIGIN=https://www.bitterwater.dev bun
- * scripts/generate-sitemap.ts [output-dir]
+ * Usage: SITE_ORIGIN=https://www.bitterwater.dev bun scripts/generate-sitemap.ts [output-dir]
  */
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 
-import { resolveIndexable, resolveOrigin } from '../src/lib/build-config.ts';
+import { resolveOrigin } from '../src/lib/build-config.ts';
 import {
   appendSitemapLine,
   buildSitemapXml,
@@ -43,13 +41,9 @@ const fail = (message: string): never => {
   process.exit(1);
 };
 
-if (!resolveIndexable(process.env.SITE_INDEXABLE)) {
-  fail('generation requires SITE_INDEXABLE=true (use bun run generate:sitemap)');
-}
-
 const origin = resolveOrigin(process.env.SITE_ORIGIN);
 if (!origin) {
-  fail('SITE_INDEXABLE=true requires SITE_ORIGIN for absolute sitemap URLs');
+  fail('SITE_ORIGIN is required for absolute sitemap URLs');
 }
 
 const base = (() => {
