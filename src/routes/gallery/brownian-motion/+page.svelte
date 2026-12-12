@@ -6,39 +6,8 @@
   import Statistics from './components/Statistics.svelte';
   import { state, initializeEffects, reset } from './state.svelte.js';
 
-  import type { PageProps } from './$types';
-
-  let { data }: PageProps = $props();
-
-  const canonical = $derived(data.canonical);
-  const description = $derived(data.description);
-  const ogImage = $derived(data.ogImage);
-
   initializeEffects();
 </script>
-
-<svelte:head>
-  <title>Bitter Water - Brownian Motion</title>
-  {#if description}
-    <meta name="description" content={description} />
-  {/if}
-  {#if canonical}
-    <link rel="canonical" href={canonical} />
-    <meta property="og:url" content={canonical} />
-  {/if}
-  <meta property="og:type" content="website" />
-  <meta property="og:title" content="Bitter Water - Brownian Motion" />
-  {#if description}
-    <meta property="og:description" content={description} />
-    <meta name="twitter:description" content={description} />
-  {/if}
-  {#if ogImage}
-    <meta property="og:image" content={ogImage} />
-    <meta name="twitter:image" content={ogImage} />
-  {/if}
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Bitter Water - Brownian Motion" />
-</svelte:head>
 
 <div class="experiment-page" role="region" aria-label="Brownian Motion">
   <h1>Brownian Motion Visualizer</h1>
