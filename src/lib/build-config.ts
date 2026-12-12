@@ -3,7 +3,6 @@ import { resolveBasePath, type BasePath } from './base-path.ts';
 interface BuildEnv {
   BASE_PATH?: string;
   SITE_ORIGIN?: string;
-  SITE_INDEXABLE?: string;
   BUILD_SHA?: string;
   GITHUB_SHA?: string;
 }
@@ -16,14 +15,12 @@ export interface GitBuildInfo {
   dirty?: boolean;
 }
 
-/** Resolved per-target build inputs. */
+/** Resolved build inputs. */
 export interface BuildConfig {
-  /** SvelteKit base path for this target. */
+  /** SvelteKit base path: the root unless `BASE_PATH` overrides it. */
   base: BasePath;
-  /** Canonical origin for this target, or `undefined` for local and CI builds. */
+  /** Canonical origin, or `undefined` when the build supplies none. */
   origin: string | undefined;
-  /** Whether crawlers may index this target. */
-  indexable: boolean;
   /**
    * Build version marker embedded in served pages: the deployed commit SHA, `-dirty` when
    * uncommitted.
@@ -67,14 +64,9 @@ const resolveVersion = (
   return git?.dirty ? `${base}-dirty` : base;
 };
 
-/** Resolve the per-target build inputs: base path, canonical origin, indexability, and version. */
-export const resolveBuildConfig = (
-  env: BuildEnv,
-  mode: BuildMode,
-  git?: GitBuildInfo,
-): BuildConfig => ({
-  base: resolveBasePath(env.BASE_PATH, mode === BuildMode.Production),
+/** Resolve the build inputs: base path, canonical origin, and version. */
+export const resolveBuildConfig = (env: BuildEnv, git?: GitBuildInfo): BuildConfig => ({
+  base: resolveBasePath(env.BASE_PATH),
   origin: resolveOrigin(env.SITE_ORIGIN),
-  indexable: resolveIndexable(env.SITE_INDEXABLE),
   version: resolveVersion(env, git),
 });

@@ -5,7 +5,6 @@ import {
   buildSitemapXml,
   collectSitemapPaths,
   isRedirectPage,
-  stripSitemapLines,
   type SitemapCandidate,
 } from './sitemap';
 
@@ -68,7 +67,7 @@ describe('buildSitemapXml', () => {
   });
 
   it('rejects an origin with a path', () => {
-    expect(() => buildSitemapXml('https://www.example.dev/bitterwater', ['/'])).toThrow(
+    expect(() => buildSitemapXml('https://www.example.dev/some-path', ['/'])).toThrow(
       'without a path',
     );
   });
@@ -82,11 +81,5 @@ describe('appendSitemapLine', () => {
     const once = appendSitemapLine(robots, 'https://www.example.dev/sitemap.xml');
     expect(once).toBe(`${robots}\n${line}\n`);
     expect(appendSitemapLine(once, 'https://www.example.dev/sitemap.xml')).toBe(once);
-  });
-
-  it('strips the declaration back to the original content', () => {
-    const withLine = appendSitemapLine(robots, 'https://www.example.dev/sitemap.xml');
-    expect(stripSitemapLines(withLine)).toBe(robots);
-    expect(stripSitemapLines(robots)).toBe(robots);
   });
 });

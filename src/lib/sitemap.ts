@@ -67,13 +67,6 @@ export const buildSitemapXml = (origin: string, paths: readonly string[]): strin
   ].join('\n');
 };
 
-/** Remove every `Sitemap:` declaration from robots.txt content, with one trailing newline. */
-export const stripSitemapLines = (robotsTxt: string): string => {
-  const lines = robotsTxt.split('\n').filter((line) => !/^sitemap:/i.test(line.trim()));
-  while (lines.length > 0 && lines.at(-1) === '') lines.pop();
-  return `${lines.join('\n')}\n`;
-};
-
 /** Append the `Sitemap:` declaration to robots.txt content, idempotently. */
 export const appendSitemapLine = (robotsTxt: string, sitemapUrl: string): string => {
   const line = `Sitemap: ${sitemapUrl}`;

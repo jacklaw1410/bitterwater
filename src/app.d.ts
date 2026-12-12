@@ -5,7 +5,6 @@ interface PaintWorklet {
 }
 
 declare global {
-  var __INDEXABLE__: boolean;
   var __ORIGIN__: string;
 
   namespace App {

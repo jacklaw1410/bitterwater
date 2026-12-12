@@ -17,14 +17,12 @@ concurrency:
 
 jobs:
   build:
-    # Root-base, indexable artifact for www.bitterwater.dev. Unit and e2e
-    # gates run once in test-unit/test-e2e below and the deploy job needs
-    # all three, so this artifact only deploys when they pass.
+    # Root artifact for www.bitterwater.dev. Unit and e2e gates run once
+    # in test-unit/test-e2e below and the deploy job needs all three, so
+    # this artifact only deploys when they pass.
     runs-on: ubuntu-latest
     env:
-      BASE_PATH: /
       SITE_ORIGIN: https://www.bitterwater.dev
-      SITE_INDEXABLE: 'true'
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -55,7 +53,6 @@ jobs:
         run: CI=1 bun run build-storybook
       - name: Check checked-in sitemap and robots
         env:
-          SITE_INDEXABLE: 'true'
           SITE_ORIGIN: https://www.bitterwater.dev
         run: |
           tmp="$(mktemp -d)"
@@ -260,7 +257,6 @@ jobs:
     # stay distinguishable. Runs only when the deploy step in this run
     # actually deployed; skipped cleanly otherwise (PRs or a
     # failed/skipped deploy).
-    name: Health check
     needs: [deploy]
     if: ${{ needs.deploy.outputs.deployed == 'true' }}
     runs-on: ubuntu-latest
