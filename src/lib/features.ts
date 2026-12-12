@@ -5,14 +5,40 @@ import type { Picture } from '@sveltejs/enhanced-img';
  * Station data for the home gallery.
  *
  * The module discovers only `meta.ts` sidecars and generated thumbnails, so the home route never
- * imports experiment components, canvases, or their heavy dependencies. Callers get a
- * deterministic, title-sorted list.
+ * imports experiment components, canvases, or their heavy dependencies. Callers get a deterministic
+ * list in customary order: the explicit slug order below, then any unlisted station by descending
+ * creation date.
  */
 
 export interface FeatureMetadata {
   title: string;
   description: string;
+  /** Creation date, `YYYY-MM-DD`. */
+  createdAt: string;
+  /** Last substantive edit date, `YYYY-MM-DD`, when known. */
+  updatedAt?: string;
 }
+
+/**
+ * Customary home-page station order, newest creation first.
+ *
+ * Reorder entries here to override the default order at discretion. A station missing from this
+ * list sorts after every listed station, by descending `createdAt` (title breaks date ties), so add
+ * new stations here when their place matters.
+ */
+const customarySlugOrder = [
+  'copybook',
+  'css-paint',
+  'pixelation',
+  'blob-morphing',
+  'cover-flow',
+  'pi-estimation',
+  'brownian-motion',
+] as const;
+
+const customaryOrderBySlug = new Map<string, number>(
+  customarySlugOrder.map((slug, index) => [slug, index]),
+);
 
 export interface Feature {
   slug: string;
@@ -48,6 +74,11 @@ export interface FeatureModule {
   default?: unknown;
 }
 
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+const isValidDate = (value: unknown): value is string =>
+  typeof value === 'string' && DATE_PATTERN.test(value) && !Number.isNaN(Date.parse(value));
+
 const isFeatureMetadata = (value: unknown): value is FeatureMetadata => {
   if (typeof value !== 'object' || value === null) return false;
 
@@ -56,7 +87,9 @@ const isFeatureMetadata = (value: unknown): value is FeatureMetadata => {
     typeof metadata.title === 'string' &&
     metadata.title.trim() !== '' &&
     typeof metadata.description === 'string' &&
-    metadata.description.trim() !== ''
+    metadata.description.trim() !== '' &&
+    isValidDate(metadata.createdAt) &&
+    (metadata.updatedAt === undefined || isValidDate(metadata.updatedAt))
   );
 };
 
@@ -89,6 +122,8 @@ export const collectFeatures = (
       metadata: {
         title: module.default.title,
         description: module.default.description,
+        createdAt: module.default.createdAt,
+        ...(module.default.updatedAt ? { updatedAt: module.default.updatedAt } : {}),
         thumbnail,
       },
     });
@@ -100,7 +135,21 @@ export const collectFeatures = (
     );
   }
 
-  return features.sort((a, b) => a.metadata.title.localeCompare(b.metadata.title, 'en'));
+  return features.sort((a, b) => {
+    const aOrder = customaryOrderBySlug.get(a.slug);
+    const bOrder = customaryOrderBySlug.get(b.slug);
+
+    if (aOrder !== undefined || bOrder !== undefined) {
+      if (aOrder === undefined) return 1;
+      if (bOrder === undefined) return -1;
+      if (aOrder !== bOrder) return aOrder - bOrder;
+    }
+
+    return (
+      b.metadata.createdAt.localeCompare(a.metadata.createdAt) ||
+      a.metadata.title.localeCompare(b.metadata.title, 'en')
+    );
+  });
 };
 
 const metaModules = import.meta.glob('../routes/gallery/*/meta.ts', {
