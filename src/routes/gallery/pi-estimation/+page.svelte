@@ -9,10 +9,6 @@
   initialize();
 </script>
 
-<svelte:head>
-  <title>Bitter Water - π Estimation</title>
-</svelte:head>
-
 <h1>π Estimation</h1>
 <p class="intro">
   This is an interactive visualization for estimating the value of <i>π</i>. The estimation is
