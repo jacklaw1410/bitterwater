@@ -2,7 +2,9 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-const readProductionFile = (name: string): string =>
+// Lives under src/ because the unit glob only includes src/**; the files
+// under test are the production Storybook headers and robots file.
+const readStorybookProductionFile = (name: string): string =>
   readFileSync(new URL(`../../.storybook/production/${name}`, import.meta.url), 'utf8');
 
 const headerSections = (content: string): Map<string, string> => {
@@ -20,7 +22,7 @@ const headerSections = (content: string): Map<string, string> => {
 };
 
 describe('production Storybook response headers', () => {
-  const headers = headerSections(readProductionFile('_headers'));
+  const headers = headerSections(readStorybookProductionFile('_headers'));
 
   it('serves entry documents with revalidation, not immutability', () => {
     expect(headers.get('/*')).toContain('Cache-Control: no-cache');
@@ -33,9 +35,19 @@ describe('production Storybook response headers', () => {
   });
 
   it('serves unhashed font files with stale-while-revalidate', () => {
-    expect(headers.get('/*.woff2')).toContain(
-      'Cache-Control: public, max-age=2592000, stale-while-revalidate=604800',
-    );
+    for (const section of ['/*.woff2', '/fonts/*']) {
+      expect(headers.get(section)).toContain(
+        'Cache-Control: public, max-age=2592000, stale-while-revalidate=604800',
+      );
+    }
+  });
+
+  it('detaches long-lived cache rules from the catch-all', () => {
+    // Without the "!" detach line the catch-all no-cache joins these
+    // values instead of being replaced by them.
+    for (const section of ['/assets/*', '/*.woff2', '/fonts/*']) {
+      expect(headers.get(section)).toContain('! Cache-Control');
+    }
   });
 
   it('keeps the gated build out of indexes and model training', () => {
@@ -53,7 +65,7 @@ describe('production Storybook response headers', () => {
   });
 
   it('does not set HSTS (the zone setting owns it)', () => {
-    const directives = readProductionFile('_headers')
+    const directives = readStorybookProductionFile('_headers')
       .split('\n')
       .filter((line) => !line.trim().startsWith('#'))
       .join('\n');
@@ -61,6 +73,6 @@ describe('production Storybook response headers', () => {
   });
 
   it('ships a disallow-all robots file', () => {
-    expect(readProductionFile('robots.txt')).toContain('Disallow: /');
+    expect(readStorybookProductionFile('robots.txt')).toContain('Disallow: /');
   });
 });

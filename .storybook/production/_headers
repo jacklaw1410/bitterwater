@@ -29,10 +29,15 @@
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
 
-# Storybook's own font files have stable names across deploys: serve
-# fresh for a month, then revalidate in the background for a week.
-# Never immutable without a hash in the filename.
+# Font files have stable names across deploys: serve fresh for a month,
+# then revalidate in the background for a week. Never immutable without
+# a hash in the filename. Both Storybook's own fonts (at the root) and
+# the site fonts copied in by the build (under /fonts/) get this rule.
 
 /*.woff2
+  ! Cache-Control
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=604800
+
+/fonts/*
   ! Cache-Control
   Cache-Control: public, max-age=2592000, stale-while-revalidate=604800
