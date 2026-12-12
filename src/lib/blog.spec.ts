@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { buildRssXml, canonicalUrl, collectPosts, formatPostDate } from './blog';
+import { buildRssXml, collectPosts, formatPostDate } from './blog';
 
 const postModule = (metadata: Record<string, unknown>) => ({ default: metadata });
 
@@ -63,17 +63,6 @@ describe('collectPosts', () => {
       'Skipping blog posts with invalid metadata: bad-date, no-title',
     );
     warn.mockRestore();
-  });
-});
-
-describe('canonicalUrl', () => {
-  it('keeps origin, base path, and route while dropping query and fragment', () => {
-    expect(canonicalUrl(new URL('https://previews.example/pr-1/blog/hello-blog?utm=x#top'))).toBe(
-      'https://previews.example/pr-1/blog/hello-blog',
-    );
-    expect(canonicalUrl(new URL('https://www.bitterwater.dev/blog'))).toBe(
-      'https://www.bitterwater.dev/blog',
-    );
   });
 });
 

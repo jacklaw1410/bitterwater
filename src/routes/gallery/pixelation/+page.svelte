@@ -10,6 +10,13 @@
   import PhaseGroup from "./PhaseGroup.svelte";
   import pikachuUrl from "./pikachu.png";
   import Stage from "./Stage.svelte";
+  import type { PageProps } from "./$types";
+
+  let { data }: PageProps = $props();
+
+  const canonical = $derived(data.canonical);
+  const description = $derived(data.description);
+  const ogImage = $derived(data.ogImage);
 
   // Lazy load the massive OpenCV module. Keep the import off module scope so SSR and prerender
   // never load it; it is only needed after the page runs in the browser.
@@ -163,6 +170,25 @@
 
 <svelte:head>
   <title>Bitter Water - Pixelation</title>
+  {#if description}
+    <meta name="description" content={description} />
+  {/if}
+  {#if canonical}
+    <link rel="canonical" href={canonical} />
+    <meta property="og:url" content={canonical} />
+  {/if}
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Bitter Water - Pixelation" />
+  {#if description}
+    <meta property="og:description" content={description} />
+    <meta name="twitter:description" content={description} />
+  {/if}
+  {#if ogImage}
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:image" content={ogImage} />
+  {/if}
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Bitter Water - Pixelation" />
 </svelte:head>
 
 <h1>Pixelation</h1>

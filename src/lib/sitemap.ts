@@ -6,6 +6,14 @@ export interface SitemapCandidate {
   redirect: boolean;
 }
 
+/** Canonical URL of the current prerendered page, without query or fragment. */
+export const canonicalUrl = (url: URL): string => {
+  const canonical = new URL(url.href);
+  canonical.search = '';
+  canonical.hash = '';
+  return canonical.href;
+};
+
 /** Prerendered pages carry `<meta http-equiv="refresh">` when a route redirects. */
 export const isRedirectPage = (html: string): boolean =>
   /http-equiv\s*=\s*["']refresh["']/i.test(html);

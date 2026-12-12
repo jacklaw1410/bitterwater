@@ -1,7 +1,8 @@
 import { resolve } from '$app/paths';
 import { redirect } from '@sveltejs/kit';
 
-import { canonicalUrl, loadPosts } from '#lib/blog.ts';
+import { loadPosts } from '#lib/blog.ts';
+import { canonicalUrl } from '#lib/sitemap.ts';
 
 import type { PageLoad } from './$types';
 
