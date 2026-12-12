@@ -60,17 +60,23 @@ const isLastmodDate = (value: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(val
 /**
  * Repo-relative source paths whose last commit dates a sitemap URL.
  *
- * The root route maps to its own `+page` files only: `src/routes/` also contains every nested
- * route, so querying the directory would attribute nested edits to the home page. Every other URL
- * maps to its route directory, so a gallery station's `meta.ts`, components, and utilities count
- * alongside its `+page.svelte`. Blog posts are the exception: `/blog/<slug>` has no route directory
- * of its own, so it falls back to the shared `src/routes/blog/[slug]` route directory rather than
- * the post's `.svx` file. An empty array (non-absolute path) means no source can be resolved.
+ * Only page-local source counts: a station's whole route directory (`meta.ts`, components,
+ * utilities, and local assets alongside `+page.svelte`), and for the root route its own `+page`
+ * files plus `src/lib/components/app/home`, where the home page's content components live.
+ * `src/routes/` cannot be queried wholesale for the root: it also contains every nested route, so
+ * nested edits would be attributed to the home page. Shared layout/UI components, the build stack,
+ * and third-party dependencies are excluded — they are rendering pipeline, not page content, and
+ * counting them would stamp every URL with each shared change. Blog posts are the exception:
+ * `/blog/<slug>` has no route directory of its own, so it falls back to the shared
+ * `src/routes/blog/[slug]` route directory rather than the post's `.svx` file. An empty array
+ * (non-absolute path) means no source can be resolved.
  */
 export const routeSourcePaths = (path: string): string[] => {
   if (!path.startsWith('/')) return [];
   const segments = path.replace(/\/+$/, '').slice(1).split('/').filter(Boolean);
-  if (segments.length === 0) return ['src/routes/+page.svelte', 'src/routes/+page.ts'];
+  if (segments.length === 0) {
+    return ['src/routes/+page.svelte', 'src/routes/+page.ts', 'src/lib/components/app/home'];
+  }
   if (segments[0] === 'blog' && segments.length === 2) return ['src/routes/blog/[slug]'];
   return [`src/routes/${segments.join('/')}`];
 };

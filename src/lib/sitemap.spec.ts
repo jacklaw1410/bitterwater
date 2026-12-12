@@ -48,8 +48,12 @@ describe('isRedirectPage', () => {
 });
 
 describe('routeSourcePaths', () => {
-  it('maps the home page to its own +page files, not the whole routes directory', () => {
-    expect(routeSourcePaths('/')).toEqual(['src/routes/+page.svelte', 'src/routes/+page.ts']);
+  it('maps the home page to its +page files and home components, not the whole routes directory', () => {
+    expect(routeSourcePaths('/')).toEqual([
+      'src/routes/+page.svelte',
+      'src/routes/+page.ts',
+      'src/lib/components/app/home',
+    ]);
   });
 
   it('maps a gallery station to its whole route directory', () => {
