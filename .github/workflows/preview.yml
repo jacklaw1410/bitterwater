@@ -50,6 +50,9 @@ jobs:
       - name: Build preview
         run: BASE_PATH=/pr-${{ github.event.pull_request.number }} SITE_ORIGIN=${{ vars.PREVIEW_URL }} bun run build
 
+      - name: Build Storybook preview
+        run: BASE_PATH=/pr-${{ github.event.pull_request.number }}/storybook SITE_ORIGIN=${{ vars.PREVIEW_URL }} bun run build-storybook
+
       - name: Join tailnet
         uses: tailscale/github-action@v4
         with:
@@ -72,6 +75,12 @@ jobs:
             -e "ssh -p $PREVIEW_SSH_PORT -i ~/.ssh/preview -o IdentitiesOnly=yes" \
             build/ "deploy@$PREVIEW_HOST:/pr-${{ github.event.pull_request.number }}/"
 
+      - name: Upload Storybook preview
+        run: |
+          rsync -a --delete \
+            -e "ssh -p $PREVIEW_SSH_PORT -i ~/.ssh/preview -o IdentitiesOnly=yes" \
+            storybook-static/ "deploy@$PREVIEW_HOST:/pr-${{ github.event.pull_request.number }}/storybook/"
+
       - name: Update preview comment
         env:
           GH_TOKEN: ${{ github.token }}
@@ -80,8 +89,8 @@ jobs:
         run: |
           marker='<!-- bitterwater-preview -->'
           repo="${{ github.repository }}"
-          body=$(printf '%s\n\nPreview: %s/pr-%s/\n\nCommit: %s' \
-            "$marker" "$PREVIEW_URL" "$PR" "$HEAD_SHA")
+          body=$(printf '%s\n\nPreview: %s/pr-%s/\n\nStorybook: %s/pr-%s/storybook/\n\nCommit: %s' \
+            "$marker" "$PREVIEW_URL" "$PR" "$PREVIEW_URL" "$PR" "$HEAD_SHA")
           id=$(gh api "repos/$repo/issues/$PR/comments" --paginate \
             --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | contains(\"$marker\"))) | .id" \
             | head -n1)
