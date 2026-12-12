@@ -63,7 +63,12 @@ export const normalizeOrigin = (value: string | undefined): string | undefined =
   const trimmed = value?.trim().replace(/\/+$/, '');
   if (!trimmed) return undefined;
 
-  const url = new URL(trimmed);
+  let url: URL;
+  try {
+    url = new URL(trimmed);
+  } catch {
+    throw new Error(`SITE_ORIGIN must be a valid absolute origin: ${value}`);
+  }
   if (url.pathname !== '/' || url.search || url.hash) {
     throw new Error(`SITE_ORIGIN must be an origin without a path: ${value}`);
   }
@@ -104,8 +109,8 @@ export const canonicalUrl = (url: URL): string => {
  * empty path returns the bare origin; this is how feed and sitemap links join the deployment origin
  * and base path in one place.
  */
-export const absoluteUrl = (value: string, path: string): string => {
-  const normalized = normalizeOrigin(value);
+export const absoluteUrl = (origin: string, path: string): string => {
+  const normalized = normalizeOrigin(origin);
   if (!normalized) throw new Error('SITE_ORIGIN must be set to build an absolute URL');
 
   const suffix = path === '' ? '' : path.startsWith('/') ? path : `/${path}`;

@@ -107,6 +107,9 @@ describe('normalizeOrigin', () => {
       'SITE_ORIGIN must be an origin without a path: https://example.com/pr-1/',
     );
     expect(() => normalizeOrigin('https://example.com/?q=1')).toThrow();
+    expect(() => normalizeOrigin('example.com')).toThrow(
+      'SITE_ORIGIN must be a valid absolute origin: example.com',
+    );
   });
 });
 

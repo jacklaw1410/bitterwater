@@ -46,8 +46,6 @@ if (!origin) {
   fail('SITE_ORIGIN is required for absolute sitemap URLs');
 }
 
-const base = origin;
-
 if (!existsSync(join(build, 'index.html'))) {
   fail('build/index.html not found; run the build first');
 }
@@ -75,8 +73,8 @@ if (!paths.includes('/')) {
 
 mkdirSync(outDir, { recursive: true });
 
-const sitemapUrl = `${base}/sitemap.xml`;
-writeFileSync(join(outDir, 'sitemap.xml'), buildSitemapXml(base, paths), 'utf8');
+const sitemapUrl = `${origin}/sitemap.xml`;
+writeFileSync(join(outDir, 'sitemap.xml'), buildSitemapXml(origin, paths), 'utf8');
 
 const robotsPath = join(root, 'static', 'robots.txt');
 const robots = existsSync(robotsPath)
