@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM mcr.microsoft.com/playwright:v1.65.1-jammy
+FROM mcr.microsoft.com/playwright:v1.66.0-resolute
 
 WORKDIR /app
 
@@ -24,7 +24,7 @@ ENV CI=true \
     E2E_PREBUILT=1
 
 # Build once per source change; container start only serves the output.
-RUN bun run build
+RUN BASE_PATH=/ SITE_ORIGIN=http://localhost:4173 bun run build
 
 ENTRYPOINT ["bun", "run", "test:e2e"]
 CMD ["-u"]

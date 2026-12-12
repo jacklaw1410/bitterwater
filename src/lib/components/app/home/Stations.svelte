@@ -89,18 +89,17 @@
       <a
         class="station"
         class:has-thumb={Boolean(feature.metadata.thumbnail)}
-        href={resolve(feature.href)}
+        href={resolve(feature.href as '/')}
         aria-labelledby={`station-title-${feature.slug}`}
         use:aimConnector
       >
         <div class="station-surface">
           <InkFrame radius={index % 2 === 1 ? 16 : 14} seed={index + 3} />
-          <img
+          <enhanced:img
             class="station-thumb"
             src={feature.metadata.thumbnail}
             alt={`${feature.metadata.title} preview`}
-            width="104"
-            height="78"
+            sizes="(max-width: 560px) 80px, 104px"
             loading="lazy"
           />
           <h3 id={`station-title-${feature.slug}`}>{feature.metadata.title}</h3>
@@ -198,8 +197,12 @@
     align-items: start;
   }
 
-  .station-thumb {
+  /* <enhanced:img> emits <picture><img>; the picture is the grid item, so it owns the thumb area. */
+  .station.has-thumb .station-surface :global(picture) {
     grid-area: thumb;
+  }
+
+  .station-thumb {
     width: 6.5rem;
     aspect-ratio: 4 / 3;
     object-fit: cover;

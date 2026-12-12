@@ -110,8 +110,8 @@ jobs:
         run: bunx vitest --run
 
   test-e2e:
-    # Keep the snapshot oracle in step with the jammy Docker image.
-    runs-on: ubuntu-22.04
+    # Keep the snapshot oracle in step with the resolute Docker image.
+    runs-on: ubuntu-26.04
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -201,7 +201,7 @@ jobs:
         run: bun install
       - name: Download artifact
         if: ${{ always() && !cancelled() && steps.creds.outcome == 'success' && needs.build.result == 'success' && needs.test-unit.result == 'success' && needs.test-e2e.result == 'success' }}
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: build
           path: build
