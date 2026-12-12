@@ -8,7 +8,8 @@ export const load: PageLoad = ({ url }) => {
 
   return {
     canonical,
-    rssUrl: canonical.endsWith('/') ? `${canonical}rss.xml` : `${canonical}/rss.xml`,
+    // The home canonical always ends in '/', so the feed sits directly under it.
+    rssUrl: `${canonical}rss.xml`,
     features: loadFeatures(),
   };
 };

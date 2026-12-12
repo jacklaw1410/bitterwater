@@ -2,6 +2,7 @@
   import { resolve } from '$app/paths';
 
   import { formatPostDate } from '#lib/blog.ts';
+  import { jsonLdScript } from '#lib/json-ld.ts';
 
   import type { PageProps } from './$types';
 
@@ -12,7 +13,7 @@
   const Post = $derived(data.component);
 
   const jsonLd = $derived(
-    `<script type="application/ld+json">${JSON.stringify({
+    jsonLdScript({
       '@context': 'https://schema.org',
       '@type': 'BlogPosting',
       headline: post.metadata.title,
@@ -21,7 +22,7 @@
       ...(post.metadata.updated ? { dateModified: post.metadata.updated } : {}),
       ...(canonical ? { url: canonical } : {}),
       author: { '@type': 'Person', name: 'Bitter Water' },
-    }).replaceAll('<', '\\u003c')}</${'script'}>`,
+    }),
   );
 </script>
 
