@@ -39,6 +39,7 @@
   Permissions-Policy: accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()
   Strict-Transport-Security: max-age=63072000; includeSubDomains
   Cache-Control: no-cache
+  Content-Signal: ai-train=no, search=yes, ai-input=yes
 
 # Unhashed but rarely-changing assets: 30 days fresh, then stale-while-revalidate.
 # Rename the file to bust the cache on content change; never use immutable here.
