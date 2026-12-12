@@ -1,8 +1,8 @@
 import { create } from 'storybook/theming/create';
 
-import { resolveOrigin } from '../src/lib/build-config.ts';
+import { normalizeOrigin } from '../src/lib/site.ts';
 
-const siteOrigin = resolveOrigin(process.env.SITE_ORIGIN);
+const siteOrigin = normalizeOrigin(process.env.SITE_ORIGIN);
 
 export default create({
   base: 'light',

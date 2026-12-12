@@ -1,5 +1,5 @@
 import { buildRssXml, loadPosts } from '#lib/blog.ts';
-import { origin } from '#lib/site.ts';
+import { absoluteUrl, origin } from '#lib/site.ts';
 
 import type { RequestHandler } from './$types';
 
@@ -13,9 +13,9 @@ export const GET: RequestHandler = ({ url }) => {
   }
 
   // The request URL already carries the target origin and base path.
-  const base = url.href.replace(/\/rss\.xml$/, '');
+  const feedBase = absoluteUrl(url.origin, url.pathname.replace(/\/rss\.xml$/, ''));
 
-  return new Response(buildRssXml(loadPosts(), base), {
+  return new Response(buildRssXml(loadPosts(), feedBase), {
     headers: { 'Content-Type': 'application/rss+xml; charset=utf-8' },
   });
 };

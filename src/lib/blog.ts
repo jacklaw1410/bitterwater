@@ -113,9 +113,11 @@ export const formatPostDate = (date: string): string =>
     timeZone: 'UTC',
   }).format(new Date(`${date}T00:00:00Z`));
 
-/** Render the RSS 2.0 feed for the published posts. `origin` must be absolute with no path. */
-export const buildRssXml = (posts: readonly Post[], origin: string): string => {
-  const base = origin.replace(/\/+$/, '');
+/**
+ * Render the RSS 2.0 feed for the published posts. `base` is the absolute feed base URL (origin
+ * plus base path, no trailing slash).
+ */
+export const buildRssXml = (posts: readonly Post[], base: string): string => {
   const lastBuildDate = posts[0]
     ? new Date(`${posts[0].metadata.date}T00:00:00Z`).toUTCString()
     : '';
