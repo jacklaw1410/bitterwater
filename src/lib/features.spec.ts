@@ -3,8 +3,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { collectFeatures, type FeatureModule, type ThumbnailModules } from './features';
 
-const meta = (title: string, description = `${title} description`): FeatureModule => ({
-  default: { title, description },
+const meta = (title: string, createdAt = '2026-01-01', updatedAt?: string): FeatureModule => ({
+  default: {
+    title,
+    description: `${title} description`,
+    createdAt,
+    ...(updatedAt ? { updatedAt } : {}),
+  },
 });
 
 const picture = (slug: string): Picture => ({
@@ -22,22 +27,41 @@ describe('collectFeatures', () => {
     vi.restoreAllMocks();
   });
 
-  it('derives station data and sorts by title', () => {
+  it('derives station data and orders by the customary list, not title or date', () => {
     const features = collectFeatures(
       {
-        '../routes/gallery/zeta/meta.ts': meta('Alpha'),
-        '../routes/gallery/alpha/meta.ts': meta('Zeta'),
+        '../routes/gallery/brownian-motion/meta.ts': meta('Alpha', '2026-12-01', '2026-12-02'),
+        '../routes/gallery/copybook/meta.ts': meta('Zeta', '2020-01-01'),
       },
-      thumbnails('zeta', 'alpha'),
+      thumbnails('brownian-motion', 'copybook'),
     );
 
-    expect(features.map((feature) => feature.slug)).toEqual(['zeta', 'alpha']);
-    expect(features.map((feature) => feature.href)).toEqual(['/gallery/zeta', '/gallery/alpha']);
+    expect(features.map((feature) => feature.slug)).toEqual(['copybook', 'brownian-motion']);
+    expect(features.map((feature) => feature.href)).toEqual([
+      '/gallery/copybook',
+      '/gallery/brownian-motion',
+    ]);
     expect(features[0]?.metadata).toMatchObject({
-      title: 'Alpha',
-      description: 'Alpha description',
+      title: 'Zeta',
+      description: 'Zeta description',
+      createdAt: '2020-01-01',
     });
-    expect(features[0]?.metadata.thumbnail.img.src).toContain('/thumbnails/zeta.jpeg');
+    expect(features[0]?.metadata).not.toHaveProperty('updatedAt');
+    expect(features[1]?.metadata.updatedAt).toBe('2026-12-02');
+    expect(features[0]?.metadata.thumbnail.img.src).toContain('/thumbnails/copybook.jpeg');
+  });
+
+  it('orders unlisted stations by descending createdAt, title breaking date ties', () => {
+    const features = collectFeatures(
+      {
+        '../routes/gallery/alpha/meta.ts': meta('Alpha', '2026-01-01'),
+        '../routes/gallery/zeta/meta.ts': meta('Zeta', '2026-06-01'),
+        '../routes/gallery/beta/meta.ts': meta('Beta', '2026-06-01'),
+      },
+      thumbnails('alpha', 'zeta', 'beta'),
+    );
+
+    expect(features.map((feature) => feature.slug)).toEqual(['beta', 'zeta', 'alpha']);
   });
 
   it('skips missing and partial metadata with one warning', () => {
@@ -47,6 +71,10 @@ describe('collectFeatures', () => {
       {
         '../routes/gallery/missing/meta.ts': {},
         '../routes/gallery/partial/meta.ts': { default: { title: 'Partial' } },
+        '../routes/gallery/baddate/meta.ts': {
+          default: { title: 'Bad Date', description: 'Bad Date description', createdAt: 'nope' },
+        },
+        '../routes/gallery/badupdate/meta.ts': meta('Bad Update', '2026-01-01', 'nope'),
         '../routes/gallery/nothumb/meta.ts': meta('No Thumb'),
         '../routes/gallery/valid/meta.ts': meta('Valid'),
       },
@@ -55,6 +83,6 @@ describe('collectFeatures', () => {
 
     expect(features.map((feature) => feature.slug)).toEqual(['valid']);
     expect(warn).toHaveBeenCalledOnce();
-    expect(warn.mock.calls[0]?.[0]).toContain('missing, nothumb, partial');
+    expect(warn.mock.calls[0]?.[0]).toContain('baddate, badupdate, missing, nothumb, partial');
   });
 });
