@@ -21,12 +21,14 @@ export interface PostMetadata {
   imageAlt?: string;
 }
 
+/** A published post: slug, route href, and validated frontmatter metadata. */
 export interface Post {
   slug: string;
   href: RouteId;
   metadata: PostMetadata;
 }
 
+/** A loaded `.svx` module's frontmatter namespace (`?metadata` query), as consumed here. */
 export interface PostModule {
   default?: unknown;
 }
@@ -55,6 +57,13 @@ const isPostMetadata = (value: unknown): value is PostMetadata & { draft?: boole
   return true;
 };
 
+/** Post slug from a `.svx` module path: the basename without its extension. */
+export const slugFromPath = (path: string): string =>
+  path
+    .split('/')
+    .at(-1)
+    ?.replace(/\.svx$/, '') ?? path;
+
 /**
  * Build the published post list from eagerly loaded metadata modules, newest first.
  *
@@ -66,11 +75,7 @@ export const collectPosts = (modules: Record<string, PostModule>): Post[] => {
   const skipped: string[] = [];
 
   for (const [path, module] of Object.entries(modules)) {
-    const slug =
-      path
-        .split('/')
-        .at(-1)
-        ?.replace(/\.svx$/, '') ?? path;
+    const slug = slugFromPath(path);
 
     if (!isPostMetadata(module.default)) {
       skipped.push(slug);

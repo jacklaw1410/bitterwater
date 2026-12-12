@@ -6,8 +6,8 @@
  *
  * Ordinary pages render from their prerendered HTML main content. Blog posts render from the author
  * `.svx` source when the body is plain Markdown, falling back to the rendered page when the post
- * uses Svelte components; frontmatter always comes from post metadata. Redirect stubs, `404.html`,
- * and pages with no renderable content produce no twin.
+ * uses Svelte components; frontmatter always comes from post metadata. Redirect stubs and
+ * `404.html` produce no twin.
  *
  * Usage: bun scripts/generate-markdown.ts
  */
@@ -17,11 +17,12 @@ import { join, relative } from 'node:path';
 
 import { collectPosts, type Post, type PostModule } from '../src/lib/blog-posts.ts';
 import {
+  containsInteractiveMedia,
   extractPage,
-  htmlToMarkdown,
   interactiveNotice,
   pageToMarkdown,
   postToMarkdown,
+  renderPageBody,
   splitSvx,
   svxBodyToMarkdown,
 } from '../src/lib/markdown.ts';
@@ -87,34 +88,30 @@ if (existsSync(blogDir)) {
   }
 }
 
-const blogTwin = (post: Post, source: string, html: string, path: string): string => {
+const blogTwin = (post: Post, source: string, html: string, pagePath: string): string => {
   const split = splitSvx(source);
   const svxBody = split ? svxBodyToMarkdown(split.body) : undefined;
-  if (svxBody) return postToMarkdown(post, svxBody);
+  if (svxBody) {
+    const body = containsInteractiveMedia(svxBody)
+      ? `${svxBody}\n\n${interactiveNotice(pagePath)}`
+      : svxBody;
+    return postToMarkdown(post, body);
+  }
 
-  const page = extractPage(html);
-  const body = htmlToMarkdown(page.bodyHtml);
-  if (body === '' && !page.interactive) return '';
-  const rendered = page.interactive ? `${body}\n\n${interactiveNotice(path)}` : body;
-  return postToMarkdown(post, rendered);
+  return postToMarkdown(post, renderPageBody(extractPage(html), pagePath));
 };
 
 let written = 0;
-let skipped = 0;
 for (const path of paths) {
-  const rel = path === '/' ? 'index.html' : `${path.slice(1)}.html`;
+  const rel = path.endsWith('/') ? `${path.slice(1)}index.html` : `${path.slice(1)}.html`;
   const html = readFileSync(join(build, rel), 'utf8');
   const entry = postsByPath.get(path);
   const markdown = entry
     ? blogTwin(entry.post, entry.source, html, path)
     : pageToMarkdown(html, path);
-  if (markdown === '') {
-    skipped += 1;
-    continue;
-  }
-  const twinRel = path === '/' ? 'index.md' : `${path.slice(1)}.md`;
+  const twinRel = path.endsWith('/') ? `${path.slice(1)}index.md` : `${path.slice(1)}.md`;
   writeFileSync(join(build, twinRel), markdown, 'utf8');
   written += 1;
 }
 
-console.log(`markdown: PASS - ${written} Markdown twins written to build/ (${skipped} skipped)`);
+console.log(`markdown: PASS - ${written} Markdown twins written to build/`);

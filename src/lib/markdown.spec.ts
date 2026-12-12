@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Post } from './blog-posts.ts';
 import {
   buildFrontmatter,
+  containsInteractiveMedia,
   extractPage,
   htmlToMarkdown,
   interactiveNotice,
@@ -94,8 +95,16 @@ describe('pageToMarkdown', () => {
     expect(markdown.endsWith('\n')).toBe(true);
   });
 
-  it('returns an empty string when the page has no content to render', () => {
-    expect(pageToMarkdown('<html><body><main></main></body></html>', '/empty')).toBe('');
+  it('emits a frontmatter-only twin when the page has no content to render', () => {
+    expect(pageToMarkdown('<html><body><main></main></body></html>', '/empty')).toBe('---\n---\n');
+  });
+
+  it('preserves article header blocks inside the extracted content', () => {
+    const page = extractPage(
+      '<html><body><main><article><header><h1>Post title</h1></header><p>Body.</p></article></main></body></html>',
+    );
+
+    expect(page.bodyHtml).toContain('<h1>Post title</h1>');
   });
 });
 
@@ -152,5 +161,14 @@ const config = { theme: 'dark' };
     expect(svxBodyToMarkdown('Text <Callout>inner</Callout> more')).toBeUndefined();
     expect(svxBodyToMarkdown('{#if open}Shown{/if}')).toBeUndefined();
     expect(svxBodyToMarkdown('Count: {count}')).toBeUndefined();
+    expect(svxBodyToMarkdown('Computed: {format(readings[0])}')).toBeUndefined();
+  });
+});
+
+describe('containsInteractiveMedia', () => {
+  it('detects canvas and video elements in Markdown text', () => {
+    expect(containsInteractiveMedia('Demo: <canvas width="10"></canvas>')).toBe(true);
+    expect(containsInteractiveMedia('<video src="/x.mp4"></video>')).toBe(true);
+    expect(containsInteractiveMedia('![Still](/x.jpg) and prose about canvases.')).toBe(false);
   });
 });

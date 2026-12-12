@@ -1,12 +1,15 @@
 import { parseHTML } from 'linkedom';
 import TurndownService from 'turndown';
 
+import type { Post, PostMetadata } from './blog-posts.ts';
+
 /**
  * Markdown twin generation: convert prerendered HTML pages and blog `.svx` sources into the
  * Markdown documents served to agents (see the Worker in `worker.ts`). Pure functions only; the
  * build script (`scripts/generate-markdown.ts`) owns file IO.
  */
 
+/** Title, description, and main content extracted from a prerendered page. */
 export interface PageExtract {
   title?: string;
   description?: string;
@@ -16,18 +19,10 @@ export interface PageExtract {
   interactive: boolean;
 }
 
-export interface FrontmatterFields {
-  title?: string;
-  description?: string;
-  date?: string;
-  updated?: string;
-  tags?: string[];
-  image?: string;
-  imageAlt?: string;
-}
+/** Fields that may appear in twin frontmatter: the post metadata shape with every field optional. */
+export type FrontmatterFields = Partial<PostMetadata>;
 
-const STRIP_SELECTOR =
-  'script, style, nav, header, footer, form, button, svg, iframe, noscript, template';
+const STRIP_SELECTOR = 'script, style, nav, form, button, svg, iframe, noscript, template';
 
 /**
  * Pull title, description, and main content out of a prerendered page. Standard meta tags win over
@@ -63,12 +58,11 @@ const turndown = new TurndownService({
   emDelimiter: '_',
 });
 
+const collapseBlankLines = (markdown: string): string => markdown.replace(/\n{3,}/g, '\n\n').trim();
+
 /** Convert an HTML fragment to Markdown with blank lines collapsed to at most one empty line. */
 export const htmlToMarkdown = (bodyHtml: string): string =>
-  turndown
-    .turndown(bodyHtml)
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
+  collapseBlankLines(turndown.turndown(bodyHtml));
 
 /** Render frontmatter fields as a YAML block; values are JSON-quoted, which YAML accepts. */
 export const buildFrontmatter = (fields: FrontmatterFields): string => {
@@ -88,27 +82,33 @@ export const buildFrontmatter = (fields: FrontmatterFields): string => {
 };
 
 /** Referral for pages whose substance is interactive media Markdown cannot represent. */
-export const interactiveNotice = (path: string): string =>
-  `---\n\n> **Interactive page.** The main content of this page is interactive (canvas, video, or JavaScript demos) and is not represented in this Markdown rendering. View the interactive version in a browser: ${path}`;
+export const interactiveNotice = (pagePath: string): string =>
+  `---\n\n> **Interactive page.** The main content of this page is interactive (canvas, video, or JavaScript demos) and is not represented in this Markdown rendering. View the interactive version in a browser: ${pagePath}`;
+
+/** True when Markdown/HTML text embeds canvas or video elements. */
+export const containsInteractiveMedia = (text: string): boolean => /<(canvas|video)\b/i.test(text);
 
 /**
- * Full Markdown twin for an ordinary prerendered page, or an empty string when the page has no
- * renderable content (the caller then writes no twin and clients fall back to HTML).
+ * Markdown body for an extracted page: converted content plus the interactive referral when
+ * present. Empty only when the page has no renderable content and no interactive media.
  */
-export const pageToMarkdown = (html: string, path: string): string => {
-  const page = extractPage(html);
+export const renderPageBody = (page: PageExtract, pagePath: string): string => {
   const body = htmlToMarkdown(page.bodyHtml);
-  if (body === '' && !page.interactive) return '';
-  const parts = [buildFrontmatter({ title: page.title, description: page.description }), body];
-  if (page.interactive) parts.push(interactiveNotice(path));
-  return `${parts.filter((part) => part.trim() !== '').join('\n\n')}\n`;
+  if (!page.interactive) return body;
+  return body === '' ? interactiveNotice(pagePath) : `${body}\n\n${interactiveNotice(pagePath)}`;
+};
+
+/** Full Markdown twin for an ordinary prerendered page (frontmatter only when content-free). */
+export const pageToMarkdown = (html: string, pagePath: string): string => {
+  const page = extractPage(html);
+  const body = renderPageBody(page, pagePath);
+  const frontmatter = buildFrontmatter({ title: page.title, description: page.description });
+  return body === '' ? `${frontmatter}\n` : `${frontmatter}\n\n${body}\n`;
 };
 
 /** Full Markdown twin for a blog post whose body Markdown is already resolved. */
-export const postToMarkdown = (
-  post: { metadata: FrontmatterFields },
-  bodyMarkdown: string,
-): string => `${buildFrontmatter(post.metadata)}\n\n${bodyMarkdown.trim()}\n`;
+export const postToMarkdown = (post: Post, bodyMarkdown: string): string =>
+  `${buildFrontmatter(post.metadata)}\n\n${bodyMarkdown.trim()}\n`;
 
 /** Split leading `.svx` frontmatter from the document body. */
 export const splitSvx = (source: string): { frontmatterText: string; body: string } | undefined => {
@@ -121,7 +121,7 @@ export const splitSvx = (source: string): { frontmatterText: string; body: strin
 const SVX_MARKERS = [
   /<[A-Z][A-Za-z0-9]*/, // Svelte component tag
   /\{[#:@/]/, // Svelte block tag
-  /\{\s*[A-Za-z_$][\w$]*(?:\.[\w$]+)*\s*\}/, // Svelte expression
+  /\{\s*[A-Za-z_$][\w$]*(?:\s*(?:\.[\w$]+|\([^)]*\)|\[[^\]]*\]))*\s*\}/, // Svelte expression
 ];
 
 /**
@@ -135,5 +135,5 @@ export const svxBodyToMarkdown = (body: string): string | undefined => {
     .replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, '')
     .replace(/<!--[\s\S]*?-->/g, '');
   if (SVX_MARKERS.some((marker) => marker.test(stripped))) return undefined;
-  return stripped.replace(/\n{3,}/g, '\n\n').trim();
+  return collapseBlankLines(stripped);
 };

@@ -4,10 +4,12 @@
  * assets untouched (HTML documents, asset files, redirects, and 404 handling unchanged).
  */
 
+/** Minimal static-assets binding surface the Worker uses to fetch twins and passthroughs. */
 export interface AssetsBinding {
   fetch(request: Request): Promise<Response>;
 }
 
+/** Bindings available to the Worker (declared in `wrangler.jsonc`). */
 export interface Env {
   ASSETS: AssetsBinding;
 }
@@ -22,10 +24,10 @@ export const wantsMarkdown = (accept: string | null): boolean =>
   (accept ?? '').split(',').some((entry) => {
     const [mediaType, ...params] = entry.split(';');
     if (mediaType?.trim().toLowerCase() !== 'text/markdown') return false;
-    const quality = params
-      .map((param) => param.trim())
-      .find((param) => param.toLowerCase().startsWith('q='));
-    return quality === undefined || Number.parseFloat(quality.slice(2)) > 0;
+    const quality = params.map((param) => param.trim()).find((param) => /^q\s*=/i.test(param));
+    if (quality === undefined) return true;
+    const value = quality.split('=')[1]?.trim();
+    return value !== undefined && Number.parseFloat(value) > 0;
   });
 
 /** Asset paths to try for a page path, most specific first. */

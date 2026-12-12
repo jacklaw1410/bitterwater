@@ -1,6 +1,6 @@
 import type { ComponentType } from 'svelte';
 
-import { collectPosts, type Post, type PostModule } from './blog-posts.ts';
+import { collectPosts, slugFromPath, type Post, type PostModule } from './blog-posts.ts';
 import { escapeXml } from './sitemap.ts';
 
 export {
@@ -89,13 +89,7 @@ export const loadPostComponent = async (
   const post = loadPosts().find((candidate) => candidate.slug === slug);
   if (!post) return undefined;
 
-  const entry = Object.entries(componentModules).find(
-    ([path]) =>
-      path
-        .split('/')
-        .at(-1)
-        ?.replace(/\.svx$/, '') === slug,
-  );
+  const entry = Object.entries(componentModules).find(([path]) => slugFromPath(path) === slug);
   if (!entry) return undefined;
 
   const module = await entry[1]();

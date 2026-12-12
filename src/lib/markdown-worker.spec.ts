@@ -34,6 +34,7 @@ describe('wantsMarkdown', () => {
   it('accepts an exact text/markdown media range with q>0', () => {
     expect(wantsMarkdown('text/markdown')).toBe(true);
     expect(wantsMarkdown('text/html, application/xhtml+xml, text/markdown;q=0.8')).toBe(true);
+    expect(wantsMarkdown('text/markdown; q = 0.5')).toBe(true);
     expect(wantsMarkdown('Text/Markdown')).toBe(true);
   });
 
@@ -42,6 +43,7 @@ describe('wantsMarkdown', () => {
     expect(wantsMarkdown('*/*')).toBe(false);
     expect(wantsMarkdown('text/html, */*;q=0.8')).toBe(false);
     expect(wantsMarkdown('text/markdown;q=0')).toBe(false);
+    expect(wantsMarkdown('text/markdown; q = 0')).toBe(false);
     expect(wantsMarkdown('text/markdownx')).toBe(false);
   });
 });
