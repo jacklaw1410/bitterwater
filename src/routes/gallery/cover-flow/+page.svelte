@@ -26,6 +26,7 @@
 </script>
 
 <script lang="ts">
+
   // oxlint-disable-next-line no-unassigned-vars
   let carousell: HTMLUListElement;
   let progress = $state(0);
@@ -72,10 +73,6 @@
     updateProgress();
   });
 </script>
-
-<svelte:head>
-  <title>Bitter Water - Cover Flow</title>
-</svelte:head>
 
 <div class="cover-flow-page">
   <h1>Cover Flow</h1>

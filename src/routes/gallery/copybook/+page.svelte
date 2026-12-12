@@ -21,10 +21,6 @@
   let tilt = $state(18);
 </script>
 
-<svelte:head>
-  <title>Bitter Water - Copybook</title>
-</svelte:head>
-
 <h1>Copybook</h1>
 
 <p>

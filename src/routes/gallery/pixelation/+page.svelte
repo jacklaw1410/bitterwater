@@ -161,10 +161,6 @@
   });
 </script>
 
-<svelte:head>
-  <title>Bitter Water - Pixelation</title>
-</svelte:head>
-
 <h1>Pixelation</h1>
 
 <p>

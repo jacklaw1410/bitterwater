@@ -1,6 +1,36 @@
 <script lang="ts">
-  let { children } = $props();
+  import type { LayoutProps } from './$types';
+
+  let { children, data }: LayoutProps = $props();
+
+  const title = $derived(data.title);
+  const description = $derived(data.description);
+  const canonical = $derived(data.canonical);
+  const ogImage = $derived(data.ogImage);
 </script>
+
+<svelte:head>
+  {#if title}
+    <title>{title}</title>
+    <meta property="og:title" content={title} />
+    <meta name="twitter:title" content={title} />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+  {/if}
+  {#if description}
+    <meta name="description" content={description} />
+    <meta property="og:description" content={description} />
+    <meta name="twitter:description" content={description} />
+  {/if}
+  {#if canonical}
+    <link rel="canonical" href={canonical} />
+    <meta property="og:url" content={canonical} />
+  {/if}
+  {#if ogImage}
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:image" content={ogImage} />
+  {/if}
+</svelte:head>
 
 <div class="gallery-page">
   {@render children()}

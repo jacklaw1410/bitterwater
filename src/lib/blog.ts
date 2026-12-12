@@ -60,14 +60,6 @@ const isPostMetadata = (value: unknown): value is PostMetadata & { draft?: boole
   return true;
 };
 
-/** Canonical URL of the current prerendered page, without query or fragment. */
-export const canonicalUrl = (url: URL): string => {
-  const canonical = new URL(url.href);
-  canonical.search = '';
-  canonical.hash = '';
-  return canonical.href;
-};
-
 /**
  * Build the published post list from eagerly loaded metadata modules, newest first.
  *
