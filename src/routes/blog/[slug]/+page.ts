@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 
 import { loadPostComponent, loadPosts } from '#lib/blog.ts';
-import { canonicalUrl } from '#lib/sitemap.ts';
+import { canonicalUrl } from '#lib/site.ts';
 
 import type { PageLoad, EntryGenerator } from './$types';
 

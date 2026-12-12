@@ -1,8 +1,8 @@
 import type { StorybookConfig } from '@storybook/sveltekit';
 
-import { resolveOrigin } from '../src/lib/build-config.ts';
+import { normalizeOrigin } from '../src/lib/site.ts';
 
-const siteOrigin = resolveOrigin(process.env.SITE_ORIGIN);
+const siteOrigin = normalizeOrigin(process.env.SITE_ORIGIN);
 
 const config: StorybookConfig = {
   stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|ts|svelte)'],

@@ -75,7 +75,7 @@ describe('formatPostDate', () => {
 describe('buildRssXml', () => {
   it('renders channel metadata and one item per post', () => {
     const posts = collectPosts({ '../content/blog/hello-blog.svx': firstPost });
-    const xml = buildRssXml(posts, 'https://www.bitterwater.dev/');
+    const xml = buildRssXml(posts, 'https://www.bitterwater.dev');
 
     expect(xml).toContain('<link>https://www.bitterwater.dev</link>');
     expect(xml).toContain(

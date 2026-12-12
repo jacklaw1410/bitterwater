@@ -2,7 +2,7 @@
   import { resolve } from '$app/paths';
 
   import { formatPostDate } from '#lib/blog.ts';
-  import { jsonLdScript } from '#lib/json-ld.ts';
+  import { jsonLdScript } from '#lib/site.ts';
 
   import type { PageProps } from './$types';
 

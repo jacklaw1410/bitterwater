@@ -17,13 +17,12 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 
-import { resolveOrigin } from '../src/lib/build-config.ts';
+import { normalizeOrigin } from '../src/lib/site.ts';
 import {
   appendSitemapLine,
   buildSitemapXml,
   collectSitemapPaths,
   isRedirectPage,
-  resolveSitemapOrigin,
   type SitemapCandidate,
 } from '../src/lib/sitemap.ts';
 
@@ -36,18 +35,18 @@ const fail = (message: string): never => {
   process.exit(1);
 };
 
-const origin = resolveOrigin(process.env.SITE_ORIGIN);
+const origin = (() => {
+  try {
+    return normalizeOrigin(process.env.SITE_ORIGIN);
+  } catch {
+    return fail(`SITE_ORIGIN must be an origin without a path: ${process.env.SITE_ORIGIN}`);
+  }
+})();
 if (!origin) {
   fail('SITE_ORIGIN is required for absolute sitemap URLs');
 }
 
-const base = (() => {
-  try {
-    return resolveSitemapOrigin(origin);
-  } catch {
-    return fail(`SITE_ORIGIN must be an origin without a path: ${origin}`);
-  }
-})();
+const base = origin;
 
 if (!existsSync(join(build, 'index.html'))) {
   fail('build/index.html not found; run the build first');

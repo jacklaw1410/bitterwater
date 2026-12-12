@@ -1,6 +1,6 @@
 <script lang="ts">
   import HomeView from '#lib/components/app/home/HomeView.svelte';
-import { jsonLdScript } from '#lib/json-ld.ts';
+import { jsonLdScript } from '#lib/site.ts';
 
   import type { PageProps } from './$types';
 

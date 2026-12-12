@@ -1,5 +1,5 @@
 import { loadFeatures } from '#lib/features.ts';
-import { canonicalUrl } from '#lib/sitemap.ts';
+import { canonicalUrl } from '#lib/site.ts';
 
 import type { LayoutLoad } from './$types';
 
