@@ -55,10 +55,6 @@
   </button>
 {/snippet}
 
-<svelte:head>
-  <title>Bitter Water - Blob Morphing</title>
-</svelte:head>
-
 <h1>Blob Morphing</h1>
 <p>
   Morphing blobs generated using <a href="https://app.haikei.app/">Haikei</a>. The animation is

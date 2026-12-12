@@ -4,7 +4,6 @@
   import { browser } from '$app/env';
   import workletUrl from './painter.js?url';
 
-  
   const supported = browser && 'paintWorklet' in window.CSS;
 
   $effect(() => {
@@ -13,10 +12,6 @@
     }
   });
 </script>
-
-<svelte:head>
-  <title>Bitter Water - CSS Paint</title>
-</svelte:head>
 
 <div>
   <Typography variant="h1">CSS Paint API</Typography>

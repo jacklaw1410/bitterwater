@@ -3,12 +3,24 @@ import { describe, expect, it } from 'vitest';
 import {
   appendSitemapLine,
   buildSitemapXml,
+  canonicalUrl,
   collectSitemapPaths,
   isRedirectPage,
   type SitemapCandidate,
 } from './sitemap';
 
 const page = (filePath: string, redirect = false): SitemapCandidate => ({ filePath, redirect });
+
+describe('canonicalUrl', () => {
+  it('keeps origin, base path, and route while dropping query and fragment', () => {
+    expect(canonicalUrl(new URL('https://previews.example/pr-1/blog/hello-blog?utm=x#top'))).toBe(
+      'https://previews.example/pr-1/blog/hello-blog',
+    );
+    expect(canonicalUrl(new URL('https://www.bitterwater.dev/blog'))).toBe(
+      'https://www.bitterwater.dev/blog',
+    );
+  });
+});
 
 describe('collectSitemapPaths', () => {
   it('maps prerendered files to paths with home first', () => {

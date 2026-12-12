@@ -9,10 +9,6 @@
   initializeEffects();
 </script>
 
-<svelte:head>
-  <title>Bitter Water - Brownian Motion</title>
-</svelte:head>
-
 <div class="experiment-page" role="region" aria-label="Brownian Motion">
   <h1>Brownian Motion Visualizer</h1>
   <p class="lede">

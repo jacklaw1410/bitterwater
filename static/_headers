@@ -31,13 +31,16 @@
 #   responses. Owner chose to allow that script origin in script-src and
 #   https://cloudflareinsights.com in connect-src so RUM/page-view
 #   collection works and the browser console stays clean.
+# Strict-Transport-Security is NOT set here: the Cloudflare zone HSTS
+# setting is the single source (max-age=31536000; includeSubDomains, 12
+# months). The edge overwrites any origin STS value, so an origin line
+# here would be dead config.
 
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' data: https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: data: https://cloudflareinsights.com; worker-src 'self' blob: data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()
-  Strict-Transport-Security: max-age=63072000; includeSubDomains
   Cache-Control: no-cache
   Content-Signal: ai-train=no, search=yes, ai-input=yes
 
