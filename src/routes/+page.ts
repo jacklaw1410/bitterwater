@@ -3,7 +3,12 @@ import { canonicalUrl } from '#lib/sitemap.ts';
 
 import type { PageLoad } from './$types';
 
-export const load: PageLoad = ({ url }) => ({
-  canonical: canonicalUrl(url),
-  features: loadFeatures(),
-});
+export const load: PageLoad = ({ url }) => {
+  const canonical = canonicalUrl(url);
+
+  return {
+    canonical,
+    rssUrl: canonical.endsWith('/') ? `${canonical}rss.xml` : `${canonical}/rss.xml`,
+    features: loadFeatures(),
+  };
+};
