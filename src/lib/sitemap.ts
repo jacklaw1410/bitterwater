@@ -54,10 +54,43 @@ export const escapeXml = (value: string): string =>
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&apos;');
 
-/** Render a sitemap.xml document with absolute URLs under `origin`. */
-export const buildSitemapXml = (origin: string, paths: readonly string[]): string => {
+/** YYYY-MM-DD only; anything else is not a usable sitemap `lastmod`. */
+const isLastmodDate = (value: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(value);
+
+/**
+ * Repo-relative source paths whose last commit dates a sitemap URL.
+ *
+ * The root route maps to its own `+page` files only: `src/routes/` also contains every nested
+ * route, so querying the directory would attribute nested edits to the home page. Every other URL
+ * maps to its route directory, so a gallery station's `meta.ts`, components, and utilities count
+ * alongside its `+page.svelte`. Blog posts are the exception: `/blog/<slug>` has no route directory
+ * of its own, so it falls back to the shared `src/routes/blog/[slug]` route directory rather than
+ * the post's `.svx` file. An empty array (non-absolute path) means no source can be resolved.
+ */
+export const routeSourcePaths = (path: string): string[] => {
+  if (!path.startsWith('/')) return [];
+  const segments = path.replace(/\/+$/, '').slice(1).split('/').filter(Boolean);
+  if (segments.length === 0) return ['src/routes/+page.svelte', 'src/routes/+page.ts'];
+  if (segments[0] === 'blog' && segments.length === 2) return ['src/routes/blog/[slug]'];
+  return [`src/routes/${segments.join('/')}`];
+};
+
+/**
+ * Render a sitemap.xml document with absolute URLs under `origin`. A path present in `lastmods`
+ * with a valid YYYY-MM-DD date also carries a `<lastmod>`; missing or invalid dates are omitted so
+ * generation never fails over an unresolvable source.
+ */
+export const buildSitemapXml = (
+  origin: string,
+  paths: readonly string[],
+  lastmods?: ReadonlyMap<string, string>,
+): string => {
   const base = resolveSitemapOrigin(origin);
-  const urls = paths.map((path) => `  <url><loc>${escapeXml(`${base}${path}`)}</loc></url>`);
+  const urls = paths.map((path) => {
+    const lastmod = lastmods?.get(path);
+    const stamp = lastmod && isLastmodDate(lastmod) ? `<lastmod>${lastmod}</lastmod>` : '';
+    return `  <url><loc>${escapeXml(`${base}${path}`)}</loc>${stamp}</url>`;
+  });
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
