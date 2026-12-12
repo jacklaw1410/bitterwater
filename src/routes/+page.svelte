@@ -1,5 +1,6 @@
 <script lang="ts">
   import HomeView from '#lib/components/app/home/HomeView.svelte';
+import { jsonLdScript } from '#lib/json-ld.ts';
 
   import type { PageProps } from './$types';
 
@@ -7,6 +8,16 @@
 
   const features = $derived(data.features);
   const canonical = $derived(data.canonical);
+  const rssUrl = $derived(data.rssUrl);
+
+  const jsonLd = $derived(
+    jsonLdScript({
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: 'Bitter Water',
+      url: canonical,
+    }),
+  );
 </script>
 
 <svelte:head>
@@ -31,6 +42,8 @@
     name="twitter:description"
     content="Bitter Water is a digital garden of interactive experiments, animations, simulations, and data-driven art."
   />
+  <link rel="alternate" type="application/rss+xml" title="Bitter Water" href={rssUrl} />
+  {@html jsonLd}
 </svelte:head>
 
 <HomeView {features} />
