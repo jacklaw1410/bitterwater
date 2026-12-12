@@ -13,7 +13,7 @@
   <title>Bitter Water - Home</title>
   <meta
     name="description"
-    content="Interactive experiments, animations, simulations, and data-driven art in a digital garden called Bitter Water."
+    content="Bitter Water is a digital garden of interactive experiments, animations, simulations, and data-driven art."
   />
   {#if canonical}
     <link rel="canonical" href={canonical} />
@@ -29,7 +29,7 @@
   <meta name="twitter:title" content="Bitter Water - Home" />
   <meta
     name="twitter:description"
-    content="Interactive experiments, animations, simulations, and data-driven art in a digital garden called Bitter Water."
+    content="Bitter Water is a digital garden of interactive experiments, animations, simulations, and data-driven art."
   />
 </svelte:head>
 
