@@ -21,13 +21,12 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 
-import { resolveOrigin } from '../src/lib/build-config.ts';
+import { normalizeOrigin } from '../src/lib/site.ts';
 import {
   appendSitemapLine,
   buildSitemapXml,
   collectSitemapPaths,
   isRedirectPage,
-  resolveSitemapOrigin,
   routeSourcePaths,
   type SitemapCandidate,
 } from '../src/lib/sitemap.ts';
@@ -41,18 +40,16 @@ const fail = (message: string): never => {
   process.exit(1);
 };
 
-const origin = resolveOrigin(process.env.SITE_ORIGIN);
+const origin = (() => {
+  try {
+    return normalizeOrigin(process.env.SITE_ORIGIN);
+  } catch {
+    return fail(`SITE_ORIGIN must be an origin without a path: ${process.env.SITE_ORIGIN}`);
+  }
+})();
 if (!origin) {
   fail('SITE_ORIGIN is required for absolute sitemap URLs');
 }
-
-const base = (() => {
-  try {
-    return resolveSitemapOrigin(origin);
-  } catch {
-    return fail(`SITE_ORIGIN must be an origin without a path: ${origin}`);
-  }
-})();
 
 if (!existsSync(join(build, 'index.html'))) {
   fail('build/index.html not found; run the build first');
@@ -105,8 +102,8 @@ for (const path of paths) {
 
 mkdirSync(outDir, { recursive: true });
 
-const sitemapUrl = `${base}/sitemap.xml`;
-writeFileSync(join(outDir, 'sitemap.xml'), buildSitemapXml(base, paths, lastmods), 'utf8');
+const sitemapUrl = `${origin}/sitemap.xml`;
+writeFileSync(join(outDir, 'sitemap.xml'), buildSitemapXml(origin, paths, lastmods), 'utf8');
 
 const robotsPath = join(root, 'static', 'robots.txt');
 const robots = existsSync(robotsPath)
