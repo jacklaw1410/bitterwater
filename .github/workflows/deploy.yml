@@ -77,6 +77,15 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+      - name: Upload Storybook artifact
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v7
+        with:
+          name: storybook-static
+          path: 'storybook-static/'
+          retention-days: 7
+          if-no-files-found: error
+
   test-unit:
     runs-on: ubuntu-latest
     steps:
@@ -253,6 +262,74 @@ jobs:
             echo "| www.bitterwater.dev | $deploy_result |"
           } >> "$GITHUB_STEP_SUMMARY"
           echo "www.bitterwater.dev: $deploy_result"
+
+  deploy-storybook:
+    # Production Storybook on its own hostname, from the same gated build
+    # as the site. Independent deployment and rollback: this job does not
+    # affect the site deploy above.
+    needs: [build, test-unit, test-e2e]
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: canary
+
+      - name: Cache Bun dependencies
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+
+      - name: Install dependencies
+        run: bun install
+
+      - name: Download Storybook artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: storybook-static
+          path: storybook-static
+
+      # The build copied the site's headers and robots file into the
+      # output; replace both with the Storybook production versions.
+      - name: Install production Storybook headers
+        run: |
+          cp .storybook/production/_headers storybook-static/_headers
+          cp .storybook/production/robots.txt storybook-static/robots.txt
+
+      - name: Deploy Storybook
+        id: deployment
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        # Pinned wrangler from the lockfile; wrangler.storybook.jsonc
+        # configures storybook.bitterwater.dev.
+        run: bunx wrangler deploy --config wrangler.storybook.jsonc
+
+      - name: Write Storybook deploy summary
+        if: ${{ always() }}
+        env:
+          DEPLOYMENT_OUTCOME: ${{ steps.deployment.outcome }}
+        run: |
+          if [ "$DEPLOYMENT_OUTCOME" = "success" ]; then
+            deploy_result="success"
+          elif [ "$DEPLOYMENT_OUTCOME" = "failure" ]; then
+            deploy_result="failed"
+          else
+            deploy_result="skipped"
+          fi
+          {
+            echo "| Target | Result |"
+            echo "| --- | --- |"
+            echo "| storybook.bitterwater.dev | $deploy_result |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "storybook.bitterwater.dev: $deploy_result"
 
   health-check:
     # Separate job so its result is independent of the deploy job: a health

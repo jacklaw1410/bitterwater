@@ -1,0 +1,38 @@
+# Headers for the deployed production Storybook.
+#
+# The Storybook build copies the site's static directory, including the
+# site's own _headers and robots.txt. The deploy job replaces both with
+# the versions in this directory before publishing, so these rules are
+# the ones the deployed Storybook actually serves.
+#
+# Rules match on request path and apply in order; the "!" flag forces a
+# header to win over the catch-all rule above it.
+
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' data: https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' blob: data: https://cloudflareinsights.com; worker-src 'self' blob: data:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: accelerometer=(), camera=(), geolocation=(), gyroscope=(), microphone=(), payment=(), usb=()
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
+  Content-Signal: ai-train=no, search=no, ai-input=no
+
+# Bundles carry a content hash in the filename, so a new deploy is a new
+# URL: cache forever. Entry documents keep the catch-all no-cache above
+# so they always revalidate and point at the current hashes.
+# frame-ancestors is 'self' (not the site's 'none') because the Storybook
+# manager frames its own preview iframe.
+# Strict-Transport-Security is intentionally absent: the zone setting
+# owns HSTS and overwrites any value set here.
+
+/assets/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+# Storybook's own font files have stable names across deploys: serve
+# fresh for a month, then revalidate in the background for a week.
+# Never immutable without a hash in the filename.
+
+/*.woff2
+  ! Cache-Control
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=604800
