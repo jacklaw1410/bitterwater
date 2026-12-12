@@ -1,5 +1,5 @@
 /* Self-hosted fonts. Relative URLs resolve against this stylesheet, so the
-   same CSS works under /bitterwater and /pr-<n> previews. */
+   same CSS works at the root and under /pr-<n> previews. */
 @font-face {
   font-family: 'Itim';
   font-style: normal;
