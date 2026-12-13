@@ -28,7 +28,7 @@
     "docker:build": "DOCKER_BUILDKIT=1 docker build --platform linux/amd64 -t bitterwater-e2e . --progress=plain",
     "docker:run": "sh scripts/run-e2e-docker.sh",
     "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build",
+    "build-storybook": "storybook build && cp .storybook/production/_headers storybook-static/_headers && cp .storybook/production/robots.txt storybook-static/robots.txt",
     "generate:sitemap": "SITE_ORIGIN=https://www.bitterwater.dev bun run build && SITE_ORIGIN=https://www.bitterwater.dev bun scripts/generate-sitemap.ts",
     "generate:thumbnails": "bun scripts/generate-thumbnails.ts"
   },
@@ -65,7 +65,7 @@
     "vite": "8.4.2",
     "vite-plugin-devtools-json": "^1.1.0",
     "vitest": "5.1.2",
-    "wrangler": "4.172.1"
+    "wrangler": "4.173.1"
   },
   "engines": {
     "node": "^26.0.0"

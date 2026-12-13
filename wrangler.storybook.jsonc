@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bitterwater-storybook",
+  "compatibility_date": "2026-12-10",
+  "assets": {
+    "directory": "./storybook-static",
+    "html_handling": "auto-trailing-slash",
+  },
+  "routes": [
+    {
+      "pattern": "storybook.bitterwater.dev",
+      "custom_domain": true,
+    },
+  ],
+  "workers_dev": false,
+}
