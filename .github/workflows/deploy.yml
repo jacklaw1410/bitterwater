@@ -296,13 +296,6 @@ jobs:
           name: storybook-static
           path: storybook-static
 
-      # The build copied the site's headers and robots file into the
-      # output; replace both with the Storybook production versions.
-      - name: Install production Storybook headers
-        run: |
-          cp .storybook/production/_headers storybook-static/_headers
-          cp .storybook/production/robots.txt storybook-static/robots.txt
-
       - name: Deploy Storybook
         id: deployment
         env:

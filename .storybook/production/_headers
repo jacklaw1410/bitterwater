@@ -1,9 +1,9 @@
 # Headers for the deployed production Storybook.
 #
 # The Storybook build copies the site's static directory, including the
-# site's own _headers and robots.txt. The deploy job replaces both with
-# the versions in this directory before publishing, so these rules are
-# the ones the deployed Storybook actually serves.
+# site's own _headers and robots.txt. The build script replaces both
+# with the versions in this directory, so these rules are the ones the
+# deployed Storybook actually serves.
 #
 # Rules match on request path and apply in order; the "!" flag forces a
 # header to win over the catch-all rule above it.
