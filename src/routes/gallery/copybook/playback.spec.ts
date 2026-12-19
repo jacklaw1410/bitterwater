@@ -15,11 +15,11 @@ const DURATION = 12;
 const RATE = 41.6;
 
 describe('copybook playback', () => {
-  it('starts idle at zero and labels each phase', () => {
+  it('starts playing at zero and labels each phase', () => {
     const state = createPlayback(DURATION, RATE);
-    expect(state).toMatchObject({ time: 0, phase: 'idle', scrubbing: false, reduced: false });
-    expect(playbackLabel(state.phase)).toBe('Play the writing');
-    expect(playbackLabel('playing')).toBe('Pause the writing');
+    expect(state).toMatchObject({ time: 0, phase: 'playing', scrubbing: false, reduced: false });
+    expect(playbackLabel(state.phase)).toBe('Pause the writing');
+    expect(playbackLabel('idle')).toBe('Play the writing');
     expect(playbackLabel('ended')).toBe('Replay the writing');
   });
 
@@ -29,9 +29,11 @@ describe('copybook playback', () => {
   });
 
   it('toggles between playing and idle without moving time', () => {
-    const playing = togglePlayback(createPlayback(DURATION, RATE));
+    const playing = createPlayback(DURATION, RATE);
     expect(playing).toMatchObject({ time: 0, phase: 'playing' });
-    expect(togglePlayback(playing)).toMatchObject({ time: 0, phase: 'idle' });
+    const idle = togglePlayback(playing);
+    expect(idle).toMatchObject({ time: 0, phase: 'idle' });
+    expect(togglePlayback(idle)).toMatchObject({ time: 0, phase: 'playing' });
   });
 
   it('replays from the start once ended', () => {
@@ -45,7 +47,7 @@ describe('copybook playback', () => {
   });
 
   it('advances slowly at first, then at full speed after warm-up', () => {
-    const start = togglePlayback(createPlayback(DURATION, RATE));
+    const start = createPlayback(DURATION, RATE);
     const settled = tickPlayback(start, 1);
     expect(settled.time).toBeGreaterThan(0);
     expect(settled.time).toBeLessThan(0.2);
@@ -55,20 +57,20 @@ describe('copybook playback', () => {
   });
 
   it('ends playback at the final frame instead of overshooting', () => {
-    const nearEnd = { ...togglePlayback(createPlayback(DURATION, RATE)), time: DURATION - 0.1 };
+    const nearEnd = { ...createPlayback(DURATION, RATE), time: DURATION - 0.1 };
     expect(tickPlayback(nearEnd, 60)).toMatchObject({ time: DURATION, phase: 'ended' });
   });
 
   it('does not advance while idle or scrubbing', () => {
-    const idle = createPlayback(DURATION, RATE);
+    const idle = togglePlayback(createPlayback(DURATION, RATE));
     expect(tickPlayback(idle, 1)).toBe(idle);
 
-    const scrubbing = seekPlayback(togglePlayback(idle), 3);
+    const scrubbing = seekPlayback(createPlayback(DURATION, RATE), 3);
     expect(tickPlayback(scrubbing, 1)).toBe(scrubbing);
   });
 
   it('clamps seeks to the passage and ends playback at the final frame', () => {
-    const playing = togglePlayback(createPlayback(DURATION, RATE));
+    const playing = createPlayback(DURATION, RATE);
     expect(seekPlayback(playing, -5)).toMatchObject({ time: 0, scrubbing: true, phase: 'playing' });
     expect(seekPlayback(playing, 99)).toMatchObject({
       time: DURATION,
@@ -78,7 +80,7 @@ describe('copybook playback', () => {
   });
 
   it('resumes from the previewed frame on commit, unless it ended', () => {
-    const playing = togglePlayback(createPlayback(DURATION, RATE));
+    const playing = createPlayback(DURATION, RATE);
     const preview = seekPlayback(playing, 4);
     expect(commitSeek(preview, 4)).toMatchObject({ time: 4, scrubbing: false, phase: 'playing' });
     expect(commitSeek(preview, DURATION)).toMatchObject({
@@ -89,7 +91,7 @@ describe('copybook playback', () => {
   });
 
   it('jumps to the finished frame when reduced motion turns on, without rewinding when it turns off', () => {
-    const mid = { ...togglePlayback(createPlayback(DURATION, RATE)), time: 5 };
+    const mid = { ...createPlayback(DURATION, RATE), time: 5 };
     const reduced = setReducedMotion(mid, true);
     expect(reduced).toMatchObject({ time: DURATION, phase: 'ended', reduced: true });
     expect(setReducedMotion(reduced, false)).toMatchObject({

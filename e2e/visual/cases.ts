@@ -37,6 +37,8 @@ export const cases: readonly VisualCase[] = [
     route: 'gallery/pi-estimation',
     preset: 'deterministic',
     ready: async (page, runFor) => {
+      await page.getByRole('button', { name: 'Pause' }).click();
+      await page.getByRole('button', { name: 'Reset' }).click();
       await page.getByRole('button', { name: 'Play' }).click();
       await runFor(1_000);
       await page.getByRole('button', { name: 'Pause' }).click();
@@ -76,7 +78,22 @@ export const cases: readonly VisualCase[] = [
     route: 'gallery/copybook',
     preset: 'deterministic',
     ready: async (page, runFor) => {
-      await page.getByRole('button', { name: 'Play the writing' }).click();
+      const transport = page.getByRole('group', { name: 'Writing playback' });
+      if ((await transport.getAttribute('data-state')) === 'playing') {
+        await page.getByRole('button', { name: 'Pause the writing' }).click();
+      }
+      const scrubber = page.getByLabel('Seek through the writing');
+      await scrubber.evaluate((input) => {
+        const range = input as HTMLInputElement;
+        range.value = '0';
+        range.dispatchEvent(new Event('input', { bubbles: true }));
+        range.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      const label =
+        (await transport.getAttribute('data-state')) === 'ended'
+          ? 'Replay the writing'
+          : 'Play the writing';
+      await page.getByRole('button', { name: label }).click();
       await runFor(7_000);
       await page.getByRole('button', { name: 'Pause the writing' }).click();
     },

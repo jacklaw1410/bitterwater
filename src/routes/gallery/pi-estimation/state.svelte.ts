@@ -10,7 +10,7 @@ export const state = $state({
   darts: [] as Dart[],
   totalDarts: 0,
   dartsInsideCircle: 0,
-  playing: false,
+  playing: true,
 });
 
 export const reset = () => {

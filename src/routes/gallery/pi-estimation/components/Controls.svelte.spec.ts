@@ -15,18 +15,6 @@ describe('Controls.svelte', () => {
     let pauseButton = screen.queryByRole('button', { name: 'Pause' });
     let resetButton = screen.queryByRole('button', { name: 'Reset' });
 
-    expect(playButton).toBeVisible();
-    expect(playButton).toBeEnabled();
-    expect(pauseButton).not.toBeInTheDocument();
-    expect(resetButton).toBeVisible();
-    expect(resetButton).toBeEnabled();
-
-    await user.click(playButton!);
-
-    playButton = screen.queryByRole('button', { name: 'Play' });
-    pauseButton = screen.queryByRole('button', { name: 'Pause' });
-    resetButton = screen.queryByRole('button', { name: 'Reset' });
-
     expect(state.playing).toBe(true);
     expect(playButton).not.toBeInTheDocument();
     expect(pauseButton).toBeVisible();
@@ -44,6 +32,19 @@ describe('Controls.svelte', () => {
     expect(playButton).toBeVisible();
     expect(playButton).toBeEnabled();
     expect(pauseButton).not.toBeInTheDocument();
+    expect(resetButton).toBeVisible();
+    expect(resetButton).toBeEnabled();
+
+    await user.click(playButton!);
+
+    playButton = screen.queryByRole('button', { name: 'Play' });
+    pauseButton = screen.queryByRole('button', { name: 'Pause' });
+    resetButton = screen.queryByRole('button', { name: 'Reset' });
+
+    expect(state.playing).toBe(true);
+    expect(playButton).not.toBeInTheDocument();
+    expect(pauseButton).toBeVisible();
+    expect(pauseButton).toBeEnabled();
     expect(resetButton).toBeVisible();
     expect(resetButton).toBeEnabled();
 

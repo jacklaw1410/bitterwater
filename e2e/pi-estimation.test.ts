@@ -2,19 +2,20 @@ import { expect, test } from '@playwright/test';
 
 test('Pi Estimation page', async ({ page }) => {
   await page.goto('gallery/pi-estimation');
-  // Wait for client hydration so the first play click is handled.
+  // Wait for client hydration before checking playback.
   await page.waitForLoadState('networkidle');
 
   await expect(page).toHaveTitle('Bitter Water - π Estimation');
 
   await expect(page.getByRole('heading', { name: 'π Estimation' })).toBeVisible();
 
-  await expect(page.getByTestId('darts-fraction')).toHaveText('0 / 0');
-  await expect(page.getByTestId('darts-share')).toHaveText('—');
-  await expect(page.getByTestId('pi-estimate')).toHaveText('—');
-  await expect(page.getByText('No darts thrown yet.')).toBeVisible();
-
-  await page.getByRole('button', { name: 'Play' }).click();
+  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+  await expect
+    .poll(async () => {
+      const text = await page.getByTestId('darts-total').textContent();
+      return parseInt(text ?? '', 10);
+    })
+    .toBeGreaterThan(0);
 
   await page.waitForTimeout(1000);
   await page.screenshot({

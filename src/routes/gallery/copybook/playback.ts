@@ -26,7 +26,7 @@ export const createPlayback = (
   duration,
   rate,
   time: reduced ? duration : 0,
-  phase: reduced ? 'ended' : 'idle',
+  phase: reduced ? 'ended' : 'playing',
   scrubbing: false,
   reduced,
 });
