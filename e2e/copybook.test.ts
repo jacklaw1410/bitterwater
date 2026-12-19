@@ -19,14 +19,8 @@ test.describe('Copybook page', () => {
     await expect(page).toHaveTitle('Bitter Water - Copybook');
 
     const scrubber = page.getByLabel('Seek through the writing');
-    await expect(scrubber).toHaveValue('0');
-
-    await page.getByRole('button', { name: 'Play the writing' }).click();
     await expect(page.getByRole('button', { name: 'Pause the writing' })).toBeVisible();
-
-    await page.waitForTimeout(600);
-    const moved = Number(await scrubber.inputValue());
-    expect(moved).toBeGreaterThan(0);
+    await expect.poll(async () => Number(await scrubber.inputValue())).toBeGreaterThan(0);
 
     await page.getByRole('button', { name: 'Pause the writing' }).click();
     const paused = await scrubber.inputValue();
@@ -38,7 +32,7 @@ test.describe('Copybook page', () => {
     await expect(page.getByRole('button', { name: 'Pause the writing' })).toBeVisible();
 
     const restarted = Number(await scrubber.inputValue());
-    expect(restarted).toBeLessThan(moved);
+    expect(restarted).toBeLessThan(Number(paused));
   });
 
   test('follows the writing across pages on a narrow screen', async ({ page }) => {

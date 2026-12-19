@@ -15,13 +15,13 @@ export const thumbnailCases: readonly ThumbnailCase[] = [
   {
     name: 'pi-estimation',
     prepare: async (page) => {
-      await page.getByRole('button', { name: 'Play' }).click();
       await page.waitForTimeout(THUMBNAIL_PLAY_MS);
     },
   },
   {
     name: 'copybook',
     prepare: async (page) => {
+      await page.getByRole('button', { name: 'Pause the writing' }).click();
       // Photograph the moment the left page is complete: seek to its last stroke end.
       const leftPageEnd = await page
         .locator('.page-svg')

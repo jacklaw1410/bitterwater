@@ -32,10 +32,14 @@ const deterministicTime = new Date('2020-01-01T00:00:00.000Z');
 const preparePage = async (page: Page, preset: VisualPreset | undefined) => {
   await page.addInitScript((value) => {
     let state = value;
+    const reset = () => {
+      state = value;
+    };
     Math.random = () => {
       state = (state * 1664525 + 1013904223) % 4294967296;
       return state / 4294967296;
     };
+    window.__resetVisualRandom = reset;
   }, seed);
 
   if (preset === 'deterministic') {
@@ -56,6 +60,7 @@ interface LayoutState {
 declare global {
   interface Window {
     __visualLayout?: LayoutState;
+    __resetVisualRandom?: () => void;
   }
 }
 
@@ -117,6 +122,9 @@ export const test = base.extend<VisualRunnerTestFixtures, VisualRunnerWorkerFixt
 
         if (visualCase.preset === 'deterministic') {
           await pauseClock(page);
+          // Pages that play by default consume random values and advance timers while loading.
+          // Restore the seed after pausing so `ready` always starts from the same state.
+          await page.evaluate(() => window.__resetVisualRandom?.());
         }
 
         try {
