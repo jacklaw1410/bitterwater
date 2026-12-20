@@ -32,7 +32,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: canary
+          bun-version: 1.5.0
       - name: Cache Bun dependencies
         uses: actions/cache@v6
         with:
@@ -94,7 +94,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: canary
+          bun-version: 1.5.0
       - name: Cache Bun dependencies
         uses: actions/cache@v6
         with:
@@ -127,7 +127,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: canary
+          bun-version: 1.5.0
       - name: Cache Bun dependencies
         uses: actions/cache@v6
         with:
@@ -196,7 +196,7 @@ jobs:
         if: ${{ always() && !cancelled() && steps.creds.outcome == 'success' && needs.build.result == 'success' && needs.test-unit.result == 'success' && needs.test-e2e.result == 'success' }}
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: canary
+          bun-version: 1.5.0
       - name: Cache Bun dependencies
         if: ${{ always() && !cancelled() && steps.creds.outcome == 'success' && needs.build.result == 'success' && needs.test-unit.result == 'success' && needs.test-e2e.result == 'success' }}
         uses: actions/cache@v6
@@ -277,7 +277,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: canary
+          bun-version: 1.5.0
 
       - name: Cache Bun dependencies
         uses: actions/cache@v6
