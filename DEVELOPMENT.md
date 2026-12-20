@@ -3,12 +3,12 @@
 ## First-time Setup
 
 ```bash
-bun upgrade --canary
+curl -fsSL https://bun.sh/install | bash -s "bun-v1.5.0"
 bun install
 bunx playwright install --with-deps
 ```
 
-`bun fmt`, `bun lint`, and `bun check` are canary-only built-ins, so Bun canary (1.4.6+) is required.
+`bun fmt`, `bun lint`, and `bun check` require Bun 1.5.0 or newer.
 
 ## Build Commands
 

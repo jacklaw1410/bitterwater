@@ -9,8 +9,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     apt-get update && \
     apt-get install -y --no-install-recommends curl unzip
 
-# Bun canary is a rolling release tag; it has no per-build tag to pin.
-RUN curl -fsSL https://bun.sh/install | bash -s "canary" && \
+# Keep the Bun version aligned with the packageManager field in package.json.
+RUN curl -fsSL https://bun.sh/install | bash -s "bun-v1.5.0" && \
     mv /root/.bun/bin/bun /usr/local/bin/bun
 
 COPY package.json bun.lock ./
