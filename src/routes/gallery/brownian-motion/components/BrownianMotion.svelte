@@ -6,14 +6,21 @@
 
   // oxlint-disable-next-line no-unassigned-vars
   let canvasElement: HTMLCanvasElement;
-  let { particles, width, height, showTrails, particleSize, particleColor } = $props<{
+  let {
+    particles,
+    width,
+    height,
+    showTrails,
+    particleSize,
+    particleColor,
+  }: {
     particles: Particle[];
     width: number;
     height: number;
     showTrails: boolean;
     particleSize: number;
     particleColor: string;
-  }>();
+  } = $props();
 
   let paintedTheme: string | undefined;
 
