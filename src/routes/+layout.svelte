@@ -1,13 +1,15 @@
 <script lang="ts">
+  import { asset } from '$app/paths';
   import { page } from '$app/state';
-  import favicon from '#lib/assets/favicon.svg';
   import Header from '#lib/components/app/layout/Header.svelte';
   import RouteLoading from '#lib/components/app/RouteLoading.svelte';
   let { children } = $props();
 </script>
 
 <svelte:head>
-  <link rel="icon" href={favicon} />
+  <link rel="icon" type="image/x-icon" sizes="48x48" href={asset('favicon.ico')} />
+  <link rel="icon" type="image/png" sizes="48x48" href={asset('favicon-48x48.png')} />
+  <link rel="icon" type="image/png" sizes="192x192" href={asset('favicon-192x192.png')} />
 </svelte:head>
 
 <a class="skip-link" href="#main">Skip to content</a>
