@@ -118,6 +118,14 @@ export const absoluteUrl = (origin: string, path: string): string => {
 };
 
 /**
+ * Root-relative URL for a static asset, resolving page-relative paths (such as SvelteKit's
+ * prerendered `asset()` output) against the current page URL. Keeps nested and trailing-slash pages
+ * on the same stable asset URL while preserving a deployment base path.
+ */
+export const rootRelativeAssetUrl = (assetPath: string, pageUrl: string | URL): string =>
+  new URL(assetPath, pageUrl).pathname;
+
+/**
  * Serialize structured data as an inline JSON-LD script tag. Embedded `<` characters are escaped so
  * a value can never close the script element early (e.g. a literal `</script>` in a title).
  */

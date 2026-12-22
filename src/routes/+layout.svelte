@@ -3,16 +3,17 @@
   import { page } from '$app/state';
   import Header from '#lib/components/app/layout/Header.svelte';
   import RouteLoading from '#lib/components/app/RouteLoading.svelte';
+  import { rootRelativeAssetUrl } from '#lib/site.ts';
   let { children } = $props();
 
-  const iconHref = (file: Parameters<typeof asset>[0]) =>
-    new URL(asset(file), page.url.href).pathname;
+  const assetHref = (file: Parameters<typeof asset>[0]) =>
+    rootRelativeAssetUrl(asset(file), page.url.href);
 </script>
 
 <svelte:head>
-  <link rel="icon" type="image/x-icon" sizes="48x48" href={iconHref('favicon.ico')} />
-  <link rel="icon" type="image/png" sizes="48x48" href={iconHref('favicon-48x48.png')} />
-  <link rel="icon" type="image/png" sizes="192x192" href={iconHref('favicon-192x192.png')} />
+  <link rel="icon" type="image/x-icon" sizes="48x48" href={assetHref('favicon.ico')} />
+  <link rel="icon" type="image/png" sizes="48x48" href={assetHref('favicon-48x48.png')} />
+  <link rel="icon" type="image/png" sizes="192x192" href={assetHref('favicon-192x192.png')} />
 </svelte:head>
 
 <a class="skip-link" href="#main">Skip to content</a>
