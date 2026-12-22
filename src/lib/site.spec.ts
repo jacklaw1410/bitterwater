@@ -6,6 +6,7 @@ import {
   jsonLdScript,
   normalizeOrigin,
   resolveSiteConfig,
+  rootRelativeAssetUrl,
 } from './site';
 
 describe('resolveSiteConfig', () => {
@@ -141,6 +142,32 @@ describe('absoluteUrl', () => {
     expect(() => absoluteUrl('https://example.com/pr-1', '/rss.xml')).toThrow(
       'SITE_ORIGIN must be an origin without a path: https://example.com/pr-1',
     );
+  });
+});
+
+describe('rootRelativeAssetUrl', () => {
+  it('resolves page-relative asset paths to root-relative URLs', () => {
+    expect(
+      rootRelativeAssetUrl('../favicon.ico', 'https://www.bitterwater.dev/gallery/pixelation'),
+    ).toBe('/favicon.ico');
+    expect(rootRelativeAssetUrl('./favicon.ico', 'https://www.bitterwater.dev/')).toBe(
+      '/favicon.ico',
+    );
+  });
+
+  it('keeps a deployment base path', () => {
+    expect(
+      rootRelativeAssetUrl(
+        '../favicon-48x48.png',
+        'https://previews.example/pr-1/gallery/pixelation',
+      ),
+    ).toBe('/pr-1/favicon-48x48.png');
+  });
+
+  it('accepts a URL page value', () => {
+    expect(
+      rootRelativeAssetUrl('/pr-1/favicon.ico', new URL('https://previews.example/pr-1/')),
+    ).toBe('/pr-1/favicon.ico');
   });
 });
 
