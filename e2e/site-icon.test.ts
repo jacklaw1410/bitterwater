@@ -27,15 +27,19 @@ for (const pagePath of ['./', 'gallery/pixelation']) {
     await page.goto(pagePath);
 
     const icons = await page.evaluate(() =>
-      [...document.querySelectorAll('link[rel~="icon"]')].map((link) => ({
-        href: (link as HTMLLinkElement).href,
-        sizes: (link as HTMLLinkElement).sizes.value,
-        type: (link as HTMLLinkElement).type,
-      })),
+      [...document.head.getElementsByTagName('link')]
+        .filter((link) => link.relList.contains('icon'))
+        .map((link) => ({
+          attribute: link.getAttribute('href'),
+          href: link.href,
+          sizes: link.sizes.value,
+          type: link.type,
+        })),
     );
 
     expect(icons).toHaveLength(3);
     for (const icon of icons) {
+      expect(icon.attribute?.startsWith('/')).toBe(true);
       expect(new URL(icon.href).pathname).not.toContain('/_app/immutable/');
 
       const response = await request.get(icon.href, { headers: { 'user-agent': googlebot } });
@@ -61,6 +65,7 @@ for (const pagePath of ['./', 'gallery/pixelation']) {
         new URL(candidate.href).pathname.endsWith(expectedIcon.endsWith),
       );
       expect(icon).toEqual({
+        attribute: expect.stringMatching(/^\/.*favicon/),
         href: expect.any(String),
         sizes: expectedIcon.sizes,
         type: expectedIcon.type,
