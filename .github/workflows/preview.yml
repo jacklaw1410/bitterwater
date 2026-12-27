@@ -59,6 +59,8 @@ jobs:
           oauth-client-id: ${{ vars.TS_OAUTH_CLIENT_ID }}
           audience: ${{ vars.TS_AUDIENCE }}
           tags: tag:ci
+          # The preview host is addressed by IP; keep runner DNS unchanged.
+          args: --accept-dns=false
           ping: ${{ vars.PREVIEW_HOST }}
 
       - name: Configure SSH
